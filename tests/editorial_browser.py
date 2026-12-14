@@ -17,7 +17,7 @@ with sync_playwright() as p:
         if not loc.is_visible():
             contrast.append({'viewport':[width,height],'selector':selector,'note':'not rendered at this breakpoint'});return
         loc.scroll_into_view_if_needed()
-        color=loc.evaluate('e=>getComputedStyle(e).color');nums=[int(float(v)) for v in re.findall(r'\d+(?:\.\d+)?',color)[:3]]
+        color=loc.evaluate('e=>getComputedStyle(e).color');nums=[int(float(v)) for v in re.findall(r'[0-9]+(?:[.][0-9]+)?',color)[:3]]
         assert len(nums)==3,(selector,color)
         loc.evaluate("e=>{e.dataset.auditStyle=e.getAttribute('style')||'';e.style.setProperty('color','transparent','important');e.style.setProperty('text-shadow','none','important')}")
         im=Image.open(io.BytesIO(loc.screenshot())).convert('RGB')
