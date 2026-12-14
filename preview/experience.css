@@ -500,3 +500,9 @@ html[data-navigation=continuous] .finale-orbits{transform-origin:500px 250px;rot
 @media(prefers-reduced-motion:reduce){.motion-scene{--scene-phase:1!important}.motion-scene *{animation:none!important}html[data-navigation=continuous] .finale-orbits{rotate:none}}
 html[data-motion=paused] .motion-scene{--scene-phase:1!important}
 html[data-motion=paused] .motion-scene *{animation:none!important}
+
+/* Interactive controls must not move beneath a finger on focus or during scroll. */
+html[data-navigation=continuous] #services>.reveal:last-child[data-layer],html[data-navigation=continuous] #services>.reveal:last-child[data-layer]:focus-within{translate:none;scale:none;opacity:calc(.82 + .18*var(--layer-open,1))}
+@media(prefers-reduced-motion:reduce){html[data-navigation=continuous] #services>.reveal:last-child[data-layer]{opacity:1}}
+html[data-navigation=continuous][data-motion=paused] #services>.reveal:last-child[data-layer]{opacity:1}
+.service-scene .scene-bloom-symbol{transform-origin:0 0}
