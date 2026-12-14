@@ -17,3 +17,7 @@ Compact mid-distance mesh `detail=0`, shuffled depth strata, reversible `cameraF
 ## Cinematic Preview 0.6 / Optical Control
 
 `../preview/index.html` — separate full portfolio preview with live field and original interface; `cinematic-controller.mjs` maps scroll to camera progress, handles renderer fallback and reduced motion. Field Lab includes lighting direction, transmission and UV-root occlusion controls (GPU only). Actual native GLES renders and local Chromium Canvas preview tested. Root occlusion is not shadow mapping; main stays V0.3 pending production gates.
+
+## Cinematic Preview 0.8 / Editorial + adaptive runtime
+
+Module contracts: `botanical-mesh.mjs` returns indexed mesh attributes for species 0–5 and detail 0–3; `field-layout.mjs` owns deterministic instance data, grouping and camera projection; `field-shaders.mjs` exports GLSL sources; `field-renderer.mjs` exposes `createRenderer(canvas,groups,meshFactory)` with `draw(camera,time,mode,optics)` and `dispose()`; `cinematic-controller.mjs` owns scroll state, renderer lifecycle, adaptive DPR and fallback; `preview/experience.mjs` controls menu, navigation and motion preference; `preview/experience.css` owns the editorial design. Main remains V0.3. Current candidate uses 8968 plants and 18 batches. CI runs numerical and actual Chromium WebGL2 tests using SwiftShader software graphics, not physical iPhone hardware.
