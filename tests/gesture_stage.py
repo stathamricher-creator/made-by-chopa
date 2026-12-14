@@ -1,0 +1,68 @@
+"""Gesture-stage regression, using actual Chromium touch events and no document scroll."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+OUT=Path("gesture-test-results");OUT.mkdir(exist_ok=True)
+URL="http://127.0.0.1:8083/preview/"
+with sync_playwright() as p:
+    browser=p.chromium.launch(headless=True,args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
+    context=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,has_touch=True,is_mobile=True,record_video_dir=str(OUT),record_video_size={"width":390,"height":844})
+    page=context.new_page();errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.goto(URL,wait_until="load")
+    page.wait_for_function("document.documentElement.dataset.navigation==='stage' && document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
+    cdp=context.new_cdp_session(page)
+    def touch(kind,x=0,y=0):
+        cdp.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[] if kind in ["touchEnd","touchCancel"] else [{"x":x,"y":y,"id":1}]})
+    def settle(n):
+        page.wait_for_function("(n)=>Number(document.documentElement.dataset.sceneChapter)===n && Math.abs(Number(document.documentElement.dataset.scenePosition)-n)<.002",arg=n,timeout=60000)
+        assert page.evaluate("scrollY===0")
+        assert page.locator("main>section:not([inert])").count()==1
+    settle(0)
+    page.screenshot(path=str(OUT/"home.png"))
+    touch("touchStart",38,670)
+    page.wait_for_function("Number(document.documentElement.dataset.sceneInteraction)>.08",timeout=30000)
+    page.screenshot(path=str(OUT/"touch-light.png"))
+    for y in [635,590,540,470,400]:
+        touch("touchMove",38,y)
+        page.wait_for_timeout(70)
+    page.wait_for_function("Number(document.documentElement.dataset.scenePosition)>.2 && Number(document.documentElement.dataset.scenePosition)<.8")
+    page.screenshot(path=str(OUT/"drag.png"))
+    touch("touchEnd");settle(1)
+    page.screenshot(path=str(OUT/"works.png"))
+    # A downward swipe at the top reverses the chapter.
+    page.locator("#works").evaluate("e=>e.scrollTop=0")
+    touch("touchStart",12,240)
+    for y in [280,340,420,510]:
+        touch("touchMove",12,y);page.wait_for_timeout(70)
+    touch("touchEnd");settle(0)
+    page.locator(".stage-next").tap();settle(1)
+    page.locator("[data-project=account]").tap()
+    assert page.locator("dialog").is_visible()
+    page.locator("dialog .close").tap()
+    assert not page.locator("dialog").is_visible()
+    page.locator(".stage-next").tap();settle(2)
+    page.locator("#services summary").first.tap()
+    assert page.locator("#services details").first.evaluate("e=>e.open")
+    page.locator(".stage-next").tap();settle(3)
+    page.locator(".stage-next").tap();settle(4)
+    page.locator("#brief").tap()
+    assert page.locator("#brief-form").is_visible()
+    page.locator("dialog .close").tap()
+    page.screenshot(path=str(OUT/"finale.png"))
+    page.go_back();settle(3)
+    assert not errors,errors
+    print("Touch hold, live drag, forward/reverse, case, services, brief, history and zero document scroll passed",flush=True)
+    context.close()
+    page=browser.new_page(viewport={"width":1440,"height":810},reduced_motion="reduce")
+    page.goto(URL)
+    page.wait_for_function("document.documentElement.dataset.navigation==='stage'")
+    page.keyboard.press("ArrowDown")
+    page.wait_for_function("document.documentElement.dataset.scenePosition==='1.0000'")
+    page.locator(".stage-next").click()
+    page.wait_for_function("document.documentElement.dataset.scenePosition==='2.0000'")
+    assert page.evaluate("scrollY===0")
+    page.locator(".stage-linear").click()
+    assert "mode=document" in page.url
+    assert page.evaluate("document.documentElement.dataset.navigation!== 'stage'")
+    print("Reduced motion keyboard and document fallback passed",flush=True)
+    browser.close()
