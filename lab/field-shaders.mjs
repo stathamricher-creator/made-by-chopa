@@ -11,6 +11,7 @@ layout(location=6) in float aColor;
 uniform vec3 uCamera;
 uniform vec2 uOptics;
 uniform float uPitch,uTime;
+uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
 uniform bool uSprite;
 out vec3 vNormal,vView;
 out vec2 vUV;
@@ -18,7 +19,20 @@ out float vDepth,vType,vColor,vAge,vPhase;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  vec3 p=aPosition,n=aNormal;
- float wind=sin(uTime*.78+aPose.z+aOrigin.x*.16)*.065+sin(uTime*.37+aOrigin.z*.27)*.025;
+ // Two travelling gust fronts, slow coherent wind and independent local flutter.
+ float gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
+ float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25);
+ float local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
+ float wind=(.035+.065*gust*gust)*wave+.022*local;
+ float side=.022*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
+ float cp=cos(uPitch),sp=sin(uPitch);
+ vec3 origin=aOrigin.xyz+vec3(0.,aOrigin.w*.85,0.)-uCamera;
+ float depth=origin.y*sp+origin.z*cp;
+ vec2 screen=vec2(origin.x*uOptics.x,(origin.y*cp-origin.z*sp)*uOptics.y)/max(depth,.2);
+ vec2 delta=screen-uInteraction.xy;
+ float nearInfluence=exp(-dot(delta,delta)*9.)*uInteraction.z*(1.-smoothstep(8.,23.,depth));
+ wind+=clamp(delta.x*1.6,-.45,.45)*nearInfluence;
+ side+=nearInfluence*.09;
  if(uSprite){p.xy*=vec2(1.,1.35);p.y+=.60;p.y*=aPose.w;p.z=0.;}
  else {
   p.y*=aPose.w;n.y/=aPose.w;
@@ -26,7 +40,9 @@ void main(){
   p.xz=rot(aPose.x)*p.xz;n.xz=rot(aPose.x)*n.xz;
   float lean=-.55+.18*sin(aPose.z);p.yz=rot(lean)*p.yz;n.yz=rot(lean)*n.yz;
  }
- float h=max(0.,p.y);p.x+=wind*h*h;n.y-=2.*wind*h*n.x;
+ float h=max(0.,p.y);
+ p.x+=wind*h*h;p.z+=side*h*h;
+ n.y-=2.*h*(wind*n.x+side*n.z);
  vec3 d=aOrigin.xyz+p*aOrigin.w-uCamera;
  float c=cos(uPitch),s=sin(uPitch),y=d.y*c-d.z*s,z=d.y*s+d.z*c;
  float near=.2,far=120.;
