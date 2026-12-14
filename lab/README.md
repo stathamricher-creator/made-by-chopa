@@ -5,3 +5,7 @@ Open `/lab/` after Pages deploy. Six parametric indexed meshes, three detail lev
 ## Field Lab 0.2
 
 `field.html` — separate comparison page. `field-layout.mjs` returns deterministic instances and camera projection. `field-renderer.mjs` provides experimental WebGL2 instanced rendering; `field-viewer.mjs` controls quality comparison, pause and CPU fallback. `node lab/field-layout.test.mjs` checks layouts. Base configuration: 2856 plants, 18 batches; hybrid geometry 470568 triangles (calculated), sprites 5712. GPU validation pending; fallback is not the same rendering. No production integration yet.
+
+## Field Lab 0.3 / Optical Atmosphere
+
+`field-shaders.mjs` centralizes GLSL sources, compiled and rendered in native GLES 3.2 software rasterizer. 5768 plants; 18 batches; hybrid 603288 triangles, sprite-only 11536. Improved material response, normals, petal tilt, fog and horizon. See QA.md for actual rendering conditions and limitations; earlier numbers describe 0.2. Browser WebGL2 and target-device tests still required.
