@@ -5,14 +5,14 @@ export function createField(seed=2048,amount=1){
  const r=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
  const rows=[];
  for(let zone=0;zone<3;zone++){
-  const n=Math.round([96,360,2400][zone]*amount);
-  const a=[3.6,10.5,26][zone],b=[10.5,26,86][zone];
+  const n=Math.round([128,440,5200][zone]*amount);
+  const a=[3.3,10.5,26][zone],b=[10.5,26,86][zone];
   const cols=Math.ceil(Math.sqrt(n*2)),nr=Math.ceil(n/cols);
   for(let i=0;i<n;i++){
    const ix=i%cols,iz=Math.floor(i/cols),z=a+(b-a)*(iz+.16+r()*.68)/nr;
    const x=((ix+.12+r()*.76)/cols-.5)*z*3.1;
-   const ridge=.042*Math.pow(Math.abs(x),1.25)+.38*Math.sin(x*.15+z*.10)+.22*Math.cos(z*.23-x*.14);
-   const hue=r(),size=(.36+r()*.40)*(zone===0?1:zone===1?.90:.75);
+   const ridge=.045*Math.pow(Math.abs(x),1.25)+.032*x+.38*Math.sin(x*.15+z*.10)+.22*Math.cos(z*.23-x*.14);
+   const hue=r(),size=(.32+r()*.36)*(zone===0?1:zone===1?.98:.89);
    rows.push({x,y:ridge,z,size,age:.72+r()*.28,rotation:r()*Math.PI*2,tilt:(r()-.5)*.8,phase:r()*Math.PI*2,species:Math.floor(r()*6),color:hue<.78?0:hue<.9?1:hue<.96?2:3,lod:zone});
   }
  }
