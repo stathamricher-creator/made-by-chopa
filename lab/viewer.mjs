@@ -6,7 +6,7 @@ import {createFlowerMesh} from './botanical-mesh.mjs';
  const palettes=[[.93,.91,.95],[.22,.36,.29],[.29,.43,.32],[.80,.70,.46]],tints=[[1,1,1],[1,.98,.89],[.90,.84,1],[.96,.97,1],[1,.87,.91],[.85,.99,.96]];
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  function invalidate(){if(!pending){pending=true;requestAnimationFrame(draw)}}
- function regenerate(){mesh=createFlowerMesh(Number(species.value),Number(detail.value));metrics.textContent=mesh.petals+' лепестков\\n'+mesh.positions.length/3+' вершин\\n'+mesh.indices.length/3+' треугольников';invalidate()}
+ function regenerate(){mesh=createFlowerMesh(Number(species.value),Number(detail.value));metrics.textContent=mesh.petals+' лепестков\n'+mesh.positions.length/3+' вершин\n'+mesh.indices.length/3+' треугольников';invalidate()}
  function draw(){pending=false;if(!mesh)return;const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),W=Math.round(rect.width*dpr),H=Math.round(rect.height*dpr);if(!W||!H)return;if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  const az=+angle.value*Math.PI/180,el=+elevation.value*Math.PI/180,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el),dist=2.8,scale=Math.min(W,H)*1.78;
  const p=mesh.positions,n=mesh.normals,vs=[];
