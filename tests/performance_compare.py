@@ -7,7 +7,7 @@ OUT=Path('performance-results');OUT.mkdir(exist_ok=True)
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
     page=browser.new_page(viewport={'width':960,'height':540},bypass_csp=True)
-    page.goto('http://127.0.0.1:8086/preview/')
+    page.goto('http://127.0.0.1:8086/tests/') # neutral origin, no live background competing with benchmark
     result=page.evaluate("""async()=>{
       const [old,now,layout,mesh]=await Promise.all([
         import('/.baseline/lab/field-renderer.mjs'),import('/lab/field-renderer.mjs'),
@@ -31,7 +31,7 @@ with sync_playwright() as p:
         for(let i=0;i<3;i++){a.renderer.draw(cam,4+i/60,'hybrid',opts);b.renderer.draw(cam,4+i/60,'hybrid',{...opts,cull:true});a.gl.finish();b.gl.finish()}
         for(let i=0;i<8;i++){for(const [key,o] of (i%2?[['new',b],['old',a]]:[['old',a],['new',b]])){const t=performance.now();o.renderer.draw(cam,4+i/60,'hybrid',key==='new'?{...opts,cull:true}:opts);o.gl.finish();timings[key].push(performance.now()-t)}}
         const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
-        runs.push({size:[w,h],timings,medianOld:median(timings.old),medianNew:median(timings.new)});
+        runs.push({size:[w,h],timings,medianOld:median(timings.old),medianNew:median(timings.new),maxOld:Math.max(...timings.old),maxNew:Math.max(...timings.new)});
         a.renderer.dispose();b.renderer.dispose();
         a.gl.getExtension('WEBGL_lose_context')?.loseContext();b.gl.getExtension('WEBGL_lose_context')?.loseContext();
       }return runs;
