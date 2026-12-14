@@ -23,3 +23,11 @@ Chromium headless: desktop 1440×810 Canvas 2D; mobile viewport 390×844 Canvas 
 - GitHub/local source parity (FNV-1a UTF-16): index.html 3039485503 (3938 chars), viewer.mjs 4207977239 (3838), botanical-mesh.mjs 3300910861 (3330).
 - Chromium local test used self-contained preview with identical geometry/viewer logic inlined because navigation to local files/localhost was blocked in runtime. 1440×900 / 390×844: nonempty canvas (alpha coverage 8.32% / 11.28%), six species changes, High detail, rotation changes pixels, wire toggle/reset, zero page errors, no horizontal overflow. CPU projection is for inspecting one mesh, not production quality or FPS validation. Screenshot visually inspected for default Alba. All-six visual matrix pending.
 - Main index unchanged (blob 46e0a3fb8679aeb8d8637f8eb353fae389f0d29e). Public Pages URL could not be opened from verification environment; deployment, external module MIME, GPU field and Safari remain unverified. No claim of superiority to reference yet.
+
+## Field Lab 0.2 — 14.12.2026
+
+- Six-species CPU viewer contact sheet, local Chromium 1050×750, elevation 65°, Medium, zero page errors. Distinct silhouettes: B03 accepted; visible faceting and overlap artifacts remain. This is not the final material quality.
+- Fetched field sources executed in JS sandbox: deterministic layout, all instance values finite, groups preserve count, perspective projection finite for 3 densities and 4 viewport dimensions. Density .25/1/2 = 714/2856/5712 plants; predicted hybrid triangles 117264/470568/935368. Base 2229 white of 2856.
+- Mock WebGL2 API: 18 indexed instanced draws for each mode, 2856 instances, 470568 vs 5712 triangles. Mock does not compile shaders, draw pixels, or provide FPS. Null WebGL2 context error handled.
+- Mock DOM and Canvas: fallback disables hybrid, reports Canvas, drawImage invoked, pause stops scheduling. Timing from mock is not a measurement. Chromium WebGL2 unavailable even with tested SwiftShader flags. No real GPU shader compilation, field screenshot, context loss on active GPU, or iPhone measurements yet.
+- Main V0.3 unchanged. Public Pages and lab URL availability remain unconfirmed. Keep B04/B05/B06/B07/B08 and C tasks open until their visual/technical gates pass.
