@@ -22,6 +22,14 @@ with sync_playwright() as p:
         renderer=page.evaluate("document.documentElement.dataset.renderer")
         assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
         page.screenshot(path=str(OUT/f"{name}.png"))
+        if name=="desktop":
+            page.mouse.move(w*.57,h*.75)
+            page.wait_for_function("Number(document.documentElement.dataset.sceneInteraction)>.2",timeout=30000)
+            page.evaluate("window.scrollTo({top:innerHeight*.46,behavior:'instant'})")
+            page.wait_for_function("Math.abs(Number(document.documentElement.dataset.sceneProgress)-.5)<.06",timeout=60000)
+            page.screenshot(path=str(OUT/"cinematic-midpoint.png"))
+            page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+            page.wait_for_function("Number(document.documentElement.dataset.sceneProgress)<.04",timeout=60000)
         page.evaluate("window.scrollTo({top:innerHeight*1.1,behavior:'instant'})")
         page.wait_for_function("document.documentElement.dataset.sceneProgress==='1.000' && document.documentElement.dataset.sceneActive==='false'",timeout=60000)
         page.wait_for_timeout(400)
@@ -68,36 +76,42 @@ with sync_playwright() as p:
                 const c=document.createElement('canvas');c.width=640;c.height=360;
                 const r=createRenderer(c,groupField(createField()),createFlowerMesh);
                 const gl=c.getContext('webgl2'),cam=cameraFor(c.width,c.height);
-                const snap=(bloom)=>{
-                    const stats=r.draw(cam,0,'hybrid',{bloom});
+                const snap=(bloom,contact=.62,interaction=[0,0,0],time=0)=>{
+                    const stats=r.draw(cam,time,'hybrid',{bloom,contact,interaction});
                     const pixels=new Uint8Array(c.width*c.height*4);
                     gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
                     return {stats,pixels,png:c.toDataURL('image/png')};
                 };
                 try{
-                    const off=snap(0),on=snap(.24);
-                    let changed=0,halo=0,opaque=0,peak=0;
+                    const off=snap(0,0),on=snap(.24,0),shadow=snap(0,.62),wind=snap(0,0,[0,0,0],1.7),touch=snap(0,0,[0,-.55,1],0);
+                    let changed=0,halo=0,opaque=0,peak=0,shadowed=0,windChanged=0,touchChanged=0;
                     for(let i=0;i<off.pixels.length;i+=4){
                         const a=off.pixels,b=on.pixels;
                         if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>3)changed++;
                         if(a[i+3]===0&&b[i+3]>3)halo++;
                         if(a[i+3]===255&&b[i+3]===255)opaque++;
                         peak=Math.max(peak,b[i],b[i+1],b[i+2]);
+                        if(a[i+3]===255&&shadow.pixels[i+3]===255&&a[i]+a[i+1]+a[i+2]-shadow.pixels[i]-shadow.pixels[i+1]-shadow.pixels[i+2]>5)shadowed++;
+                        if(Math.max(...[0,1,2,3].map(k=>Math.abs(a[i+k]-wind.pixels[i+k])))>8)windChanged++;
+                        if(Math.max(...[0,1,2,3].map(k=>Math.abs(a[i+k]-touch.pixels[i+k])))>8)touchChanged++;
                     }
                     c.width=320;c.height=180;
                     const resized=r.draw(cameraFor(320,180),0,'hybrid',{bloom:.24});
                     const cheap=r.draw(cameraFor(320,180),0,'near',{bloom:.24});
                     return {off:off.stats,on:on.stats,changed,halo,opaque,peak,resized,cheap,
-                        offPng:off.png,onPng:on.png,error:gl.getError()};
+                        shadow:shadow.stats,shadowed,windChanged,touchChanged,offPng:off.png,onPng:on.png,shadowPng:shadow.png,windPng:wind.png,touchPng:touch.png,error:gl.getError()};
                 }finally{r.dispose()}
             }""")
             assert not optics["off"]["bloom"] and optics["on"]["bloom"],optics["on"]
             assert optics["on"]["postCalls"]==3 and optics["on"]["calls"]==optics["off"]["calls"]
             assert optics["changed"]>100 and optics["halo"]>20 and optics["opaque"]>100 and optics["peak"]>100
             assert optics["resized"]["bloom"] and not optics["cheap"]["bloom"] and optics["error"]==0
-            for key,filename in [("offPng","optics-no-bloom.png"),("onPng","optics-bloom.png")]:
+            assert optics["shadow"]["contact"] and not optics["shadow"]["bloom"] and optics["shadow"]["postCalls"]==1
+            assert not optics["off"]["contact"] and not optics["cheap"]["contact"]
+            assert optics["shadowed"]>20 and optics["windChanged"]>100 and optics["touchChanged"]>20,optics["shadowed"]
+            for key,filename in [("offPng","optics-no-bloom.png"),("onPng","optics-bloom.png"),("shadowPng","optics-contact.png"),("windPng","cinematic-wind.png"),("touchPng","cinematic-touch.png")]:
                 (OUT/filename).write_bytes(base64.b64decode(optics[key].split(",",1)[1]))
-            print("Optical bloom ablation", {k:v for k,v in optics.items() if not k.endswith("Png")},flush=True)
+            print("Optical and motion ablation", {k:v for k,v in optics.items() if not k.endswith("Png")},flush=True)
             can_lose=page.evaluate("""()=>{const gl=document.querySelector('#garden').getContext('webgl2');const ext=gl.getExtension('WEBGL_lose_context');if(!ext)return false;window.__testLoss=ext;ext.loseContext();return true}""")
             if can_lose:
                 page.wait_for_function("document.documentElement.dataset.renderer==='canvas2d'")
