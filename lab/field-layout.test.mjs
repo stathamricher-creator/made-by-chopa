@@ -1,4 +1,4 @@
-import {createField,cameraFor,project,groupField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,cameraFor,project,groupField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -19,3 +19,13 @@ console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timelin
   assert.equal(cameraFor(w,h,-1,0,1).x,cameraFor(w,h,1,0,1).x);
   console.log('Camera trajectory',w,h,{maxDelta,near:displacement(4),far:displacement(30)});
  }
+
+for(const density of [.25,1,2]){
+ const rows=createCinematicField(2048,density),base=createField(2048,density);
+ assert.equal(rows.length,base.length);assert.deepEqual(rows,createCinematicField(2048,density));
+ assert(rows.filter(p=>p.z<9.3).length>base.filter(p=>p.z<9.3).length);
+ for(const [w,h] of [[1440,810],[390,844],[844,390]])for(const t of [0,.3,.65,1]){
+  const cam=directedCamera(w,h,0,0,t,4.2);for(const p of rows){const q=project(cam,p.x,p.y+p.size,p.z);assert(q&&q.every(Number.isFinite))}
+ }
+}
+console.log('Reference-aligned foreground: fixed instance budget, deterministic distribution and valid camera projection');
