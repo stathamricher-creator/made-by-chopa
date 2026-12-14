@@ -5,7 +5,7 @@ if(menu&&nav){
  menu.hidden=false;menu.addEventListener('click',()=>{if(nav.classList.contains('open'))close();else{nav.classList.add('open');menu.setAttribute('aria-expanded','true');menu.textContent='×';menu.setAttribute('aria-label','Закрыть меню')}});
  nav.addEventListener('click',e=>{if(e.target.closest('a'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){close();menu.focus()}});
  document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))close()});matchMedia('(min-width:701px)').addEventListener?.('change',close);
- const links=[...nav.querySelectorAll('a[href^="#"]')];const update=()=>{let active='#home';for(const a of links){const section=$(a.hash);if(section&&section.getBoundingClientRect().top<=innerHeight*.42)active=a.hash}for(const a of links){if(a.hash===active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}};
+ const links=[...nav.querySelectorAll('a[href^="#"]')];const update=()=>{if(document.documentElement.dataset.navigation==='stage')return;let active='#home';for(const a of links){const section=$(a.hash);if(section&&section.getBoundingClientRect().top<=innerHeight*.42)active=a.hash}for(const a of links){if(a.hash===active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}};
  let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;update()})},{passive:true});update();
 }
 if(motion){motion.hidden=false;let paused=false;const apply=()=>{document.documentElement.dataset.motion=paused?'paused':'auto';motion.setAttribute('aria-pressed',String(paused));motion.textContent=paused?'Возобновить графику':'Остановить графику';dispatchEvent(new Event('scene-motion-change'))};motion.addEventListener('click',()=>{paused=!paused;apply()});apply()}
@@ -24,7 +24,7 @@ const choreograph=()=>{
   for(const card of cards){
    const b=card.getBoundingClientRect(),shot=still?1:ease((h*.94-b.top)/(h*.49));
    card.style.setProperty('--shot',shot.toFixed(3));card.dataset.caseShot=shot.toFixed(3);
-   const p=still||!fine.matches?null:pointer.get(card);
+   const p=still?null:pointer.get(card);
    card.style.setProperty('--tilt-x',p?(-p.y*4).toFixed(2)+'deg':'0deg');
    card.style.setProperty('--tilt-y',p?(p.x*5).toFixed(2)+'deg':'0deg');
    card.style.setProperty('--shine-x',p?(50+p.x*40).toFixed(1)+'%':'50%');
@@ -34,10 +34,10 @@ const choreograph=()=>{
  }
  const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(render)};
  for(const card of cards){
-  card.addEventListener('pointermove',e=>{if(reduced()||!fine.matches||e.pointerType!=='mouse')return;const b=card.getBoundingClientRect();pointer.set(card,{x:clamp((e.clientX-b.left)/b.width)*2-1,y:clamp((e.clientY-b.top)/b.height)*2-1});schedule()},{passive:true});
-  card.addEventListener('pointerleave',()=>{pointer.delete(card);schedule()},{passive:true});
+  card.addEventListener('pointermove',e=>{if(reduced()||(e.pointerType==='mouse'&&!fine.matches))return;const b=card.getBoundingClientRect();pointer.set(card,{x:clamp((e.clientX-b.left)/b.width)*2-1,y:clamp((e.clientY-b.top)/b.height)*2-1});schedule()},{passive:true});
+  for(const type of ['pointerleave','pointerup','pointercancel'])card.addEventListener(type,()=>{pointer.delete(card);schedule()},{passive:true});
  }
- addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});
+ addEventListener('scroll',schedule,{passive:true,capture:true});addEventListener('scene-navigation',schedule);addEventListener('resize',schedule,{passive:true});
  addEventListener('scene-motion-change',()=>{pointer.clear();schedule()});
  mq.addEventListener?.('change',schedule);fine.addEventListener?.('change',schedule);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;pointer.clear()}else schedule()});
