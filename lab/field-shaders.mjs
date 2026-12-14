@@ -13,7 +13,7 @@ uniform vec2 uOptics;
 uniform float uPitch,uTime;
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
 uniform bool uSprite;
-out vec3 vNormal,vView;
+out vec3 vNormal,vView,vWorld;
 out vec2 vUV;
 out float vDepth,vType,vColor,vAge,vPhase;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
@@ -48,11 +48,11 @@ void main(){
  float c=cos(uPitch),s=sin(uPitch),y=d.y*c-d.z*s,z=d.y*s+d.z*c;
  float near=.2,far=120.;
  gl_Position=vec4(d.x*uOptics.x,y*uOptics.y,((far+near)/(far-near))*z-2.*far*near/(far-near),z);
- vUV=aUV;vNormal=normalize(n);vView=-d;vDepth=z;vType=aMaterial;vColor=aColor;vAge=aPose.w;vPhase=aPose.z;
+ vUV=aUV;vNormal=normalize(n);vView=-d;vWorld=aOrigin.xyz+p*aOrigin.w;vDepth=z;vType=aMaterial;vColor=aColor;vAge=aPose.w;vPhase=aPose.z;
 }`;
 export const FRAGMENT = `#version 300 es
 precision highp float;
-in vec3 vNormal,vView;
+in vec3 vNormal,vView,vWorld;
 in vec2 vUV;
 in float vDepth,vType,vColor,vAge,vPhase;
 uniform bool uSprite;uniform float uSpecies;
@@ -68,7 +68,10 @@ vec3 emissionTint(float c,float phase){
 }
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
- vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);float crest=.5+.5*sin(uTime*.72-vDepth*.24+vPhase*.22);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
+ vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);
+ float zone=smoothstep(.15,.55,abs(vWorld.x)/max(1.,vWorld.z));
+ float foreground=1.-smoothstep(8.,30.,vDepth);
+ vec3 bankTint=mix(vec3(.30,.64,1.),vec3(.86,.38,1.),smoothstep(-2.,2.,vWorld.x));float crest=.5+.5*sin(uTime*.72-vDepth*.24+vPhase*.22);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
  if(uSprite){
   vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase,r=length(p);
   float count=petals(uSpecies);float petal=.33+.47*pow(abs(cos(a*count*.5)),1.6+.7*sin(vPhase));
@@ -90,11 +93,13 @@ void main(){
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*vec3(.58,.55,.69),color,root);
    float rootAO=1.-uOcclusion*.23*(1.-smoothstep(.06,.68,vUV.x));
-   color=base*veins*(.34+.42*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.10+.19*root+.21*rim);
+   float channels=pow(.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.),8.)*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
+   float edgeLight=pow(1.-abs(dot(n,view)),3.);
+   color=base*veins*(.34+.42*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.10+.19*root+.21*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels);
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.052,.15,.10):vec3(.11,.24,.17);
    float vein=vType>1.5?exp(-abs(vUV.y-.5)*28.)*.09:0.;
-   color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52);
+   color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52)+bankTint*uNeon*zone*foreground*(.035+.045*rim);
   }else{
    float granule=.84+.16*cos(vUV.x*55.)*cos(vUV.y*76.);
    color=vec3(.72,.60,.34)*granule*(.39+.61*diff)+neon*uNeon*.12;
