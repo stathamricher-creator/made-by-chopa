@@ -43,6 +43,7 @@ with sync_playwright() as p:
         for n in ["works","services","process","contact"]:
             page.locator("#"+n).evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
             page.wait_for_timeout(850)
+            page.wait_for_function("(id)=>Number(document.getElementById(id).dataset.chapterPhase)>.8",arg=n,timeout=30000)
             shot(n)
             if n=='services':
                 scene=page.locator('[data-motion-scene=services]')
@@ -54,6 +55,7 @@ with sync_playwright() as p:
                 summary.scroll_into_view_if_needed()
                 page.wait_for_function("document.querySelector('#services>.reveal:last-child').dataset.layerOpen && Number(document.querySelector('#services>.reveal:last-child').dataset.layerOpen)>.75")
                 assert row.evaluate("e=>{const s=getComputedStyle(e.parentElement);return s.translate==='none'&&s.scale==='none'}")
+                assert row.evaluate("e=>Number(e.dataset.rowPhase)>.7")
                 summary.click()
                 page.wait_for_function("document.querySelector('#services details').open",timeout=15000)
                 assert row.locator('.service-visual').is_visible()
@@ -127,6 +129,7 @@ with sync_playwright() as p:
         page.locator('dialog .close').click()
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.wait_for_function("scrollY===0 && Number(document.documentElement.dataset.scenePosition)<.05",timeout=60000)
+        page.wait_for_function("Number(document.querySelector('#works').dataset.chapterPhase)<.2")
         shot("reverse")
         assert page.locator('#home .hero-content').evaluate("e=>Number(getComputedStyle(e).opacity)>.98")
         assert not errors,errors

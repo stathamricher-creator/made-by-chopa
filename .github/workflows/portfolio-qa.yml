@@ -26,6 +26,9 @@ jobs:
           python-version: '3.12'
       - name: Numeric regressions
         run: |
+          node --check preview/experience.mjs
+          node --check preview/stage.mjs
+          node --check preview/interface.js
           node lab/botanical-mesh.test.mjs
           node lab/field-layout.test.mjs
           node lab/cinematic-state.test.mjs

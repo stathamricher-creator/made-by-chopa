@@ -23,6 +23,7 @@ const choreograph=()=>{
  if(isNative())for(const item of layers)item.dataset.layer='';
  const hero=$('#home'),root=document.documentElement,process=$('#process'),steps=[...document.querySelectorAll('#process .step')];
  const services=[...document.querySelectorAll('#services details.service-row')];
+ const chapters=[...document.querySelectorAll('main>section:not(#home)')];
  const scenes=[...document.querySelectorAll('[data-motion-scene]')];
  const cardObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries)entry.target.dataset.cardVisible=String(entry.isIntersecting)},{threshold:.01}):null;
  if(cardObserver)for(const card of cards)cardObserver.observe(card);
@@ -45,6 +46,16 @@ const choreograph=()=>{
    const yScroll=window.scrollY;
    const depart=still||!hero?0:ease(yScroll/Math.max(1,hero.offsetHeight*.72));
    write(root,'--hero-depart',depart.toFixed(4));
+   // Reversible chapter optics follow native scroll, not a second render loop.
+   for(const chapter of chapters){
+    const y=documentTop(chapter)-yScroll,phase=still?1:ease((h*.94-y)/(h*.66));
+    write(chapter,'--chapter-phase',phase.toFixed(4));state(chapter,'chapterPhase',phase.toFixed(4));
+   }
+   for(let i=0;i<services.length;i++){
+    const row=services[i],y=documentTop(row)-yScroll,phase=still?1:ease((h*.97-y)/(h*.45));
+    write(row,'--row-phase',phase.toFixed(4));state(row,'rowPhase',phase.toFixed(4));
+   }
+
    for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.06-stagger)-y)/(h*.38));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));}
   }
   if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));}
@@ -64,9 +75,9 @@ const choreograph=()=>{
    write(card,'--shine-x',p?(50+p.x*40).toFixed(1)+'%':'50%');
    write(card,'--shine-y',p?(50+p.y*40).toFixed(1)+'%':'35%');
   }
-  if(finale){const b=finale.getBoundingClientRect(),v=still?1:document.documentElement.dataset.navigation==='stage'?ease(1-Math.abs(4-(Number(document.documentElement.dataset.scenePosition)||0))*1.18):ease((h*.92-b.top)/(h*.66));write(finale,'--finale',v.toFixed(3));state(finale,'finaleShot',v.toFixed(3)}
+  if(finale){const b=finale.getBoundingClientRect(),v=still?1:document.documentElement.dataset.navigation==='stage'?ease(1-Math.abs(4-(Number(document.documentElement.dataset.scenePosition)||0))*1.18):ease((h*.92-b.top)/(h*.66));write(finale,'--finale',v.toFixed(3));state(finale,'finaleShot',v.toFixed(3));}
  }
- const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(render)});
+ const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(render)};
  for(const card of cards){
   card.addEventListener('pointermove',e=>{if(reduced()||(e.pointerType==='mouse'&&!fine.matches))return;const b=card.getBoundingClientRect();pointer.set(card,{x:clamp((e.clientX-b.left)/b.width)*2-1,y:clamp((e.clientY-b.top)/b.height)*2-1});schedule()},{passive:true});
   for(const type of ['pointerleave','pointerup','pointercancel'])card.addEventListener(type,()=>{pointer.delete(card);schedule()},{passive:true});
