@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 BASE = os.environ.get("CHOPA_BASE_URL", "http://127.0.0.1:8080/").rstrip("/")
 OUT = Path(os.environ.get("CHOPA_TEST_OUT", "test-results"))
 OUT.mkdir(parents=True, exist_ok=True)
-URL = BASE + "/preview/"
+URL = BASE + "/preview/?mode=document"
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
