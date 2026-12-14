@@ -17,9 +17,11 @@ with sync_playwright() as p:
         page.wait_for_function("(n)=>Number(document.documentElement.dataset.sceneChapter)===n && Math.abs(Number(document.documentElement.dataset.scenePosition)-n)<.002",arg=n,timeout=60000)
         assert page.evaluate("scrollY===0")
         assert page.locator("main>section:not([inert])").count()==1
+        assert float(page.locator("main>section:not([inert])").evaluate("e=>getComputedStyle(e).opacity"))>.99
     settle(0)
     assert page.locator('.stage-next').is_visible()
     assert page.locator('.stage-linear').is_visible()
+    page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
     page.screenshot(path=str(OUT/"home.png"))
     touch("touchStart",38,670)
     page.wait_for_function("Number(document.documentElement.dataset.sceneInteraction)>.08",timeout=30000)
@@ -28,6 +30,8 @@ with sync_playwright() as p:
         touch("touchMove",38,y)
         page.wait_for_timeout(70)
     page.wait_for_function("Number(document.documentElement.dataset.scenePosition)>.2 && Number(document.documentElement.dataset.scenePosition)<.8")
+    assert float(page.locator("#home").evaluate("e=>getComputedStyle(e).opacity"))<.85
+    assert abs(page.locator("#home").evaluate("e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).m42"))<180
     page.screenshot(path=str(OUT/"drag.png"))
     touch("touchEnd");settle(1)
     page.screenshot(path=str(OUT/"works.png"))
