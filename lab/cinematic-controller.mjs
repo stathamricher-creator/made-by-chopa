@@ -53,23 +53,23 @@ function mount(){
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const cam=directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(1-progress)],neon:.72-.27*progress,bloom:.46-.19*progress,adaptiveGlow:true,terrain:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress,.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.72-.27*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneGroundTriangles=String(stats.groundTriangles);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(root.dataset.navigation==='stage'?1-.45*progress:1-progress)],neon:.72-.27*progress,bloom:.46-.19*progress,adaptiveGlow:true,terrain:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress,.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.72-.27*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneGroundTriangles=String(stats.groundTriangles);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   const shot=transitionShot(progress,still),opacity=shot.opacity;
   canvas.style.transform=shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none';
   root.dataset.sceneLift=shot.lift.toFixed(3);
   root.style.setProperty('--field-lift',shot.lift.toFixed(3));
   root.dataset.sceneShot=Math.min(1,shotClock/4.2).toFixed(3);root.dataset.sceneCamera=[cam.x,cam.y,cam.z,cam.pitch].map(n=>n.toFixed(3)).join(',');
-  canvas.style.filter='brightness('+opacity.toFixed(3)+')';root.dataset.sceneInteraction=weight.toFixed(3);root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
+  canvas.style.filter='brightness('+opacity.toFixed(3)+')';root.style.setProperty('--touch-x',((ix+1)*50).toFixed(1)+'%');root.style.setProperty('--touch-y',((1-iy)*50).toFixed(1)+'%');root.style.setProperty('--touch-glow',(still?0:weight*.13).toFixed(3));root.dataset.sceneInteraction=weight.toFixed(3);root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
   if(renderer&&!still&&progress<.95&&raw>0&&raw<1000){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%45===0&&frames.length>=40){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality){quality=next;frames=[];resize()}}}
   const moving= Math.abs(target.progress-progress)>.0002;
-  const active=!still&&(target.progress<.999||moving);root.dataset.sceneActive=String(active);if(active)schedule();else last=null
+  const active=!still&&(target.progress<.999||moving||Math.abs(tw-weight)>.003||weight>.004);root.dataset.sceneActive=String(active);if(active)schedule();else last=null
  }
- function onScroll(){target=scrollState(window.scrollY,hero.offsetHeight,reduced());if(target.progress>.85){tw=0;px=py=0}schedule()}
- window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{onScroll();resize()},{passive:true});
+ function onScroll(){target=root.dataset.navigation==='stage'?{progress:Math.min(1,Number(root.dataset.scenePosition)||0)}:scrollState(window.scrollY,hero.offsetHeight,reduced());if(target.progress>.85&&root.dataset.navigation!=='stage'){tw=0;px=py=0}schedule()}
+ window.addEventListener('scene-navigation',onScroll);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{onScroll();resize()},{passive:true});
  function point(e){
-  if(reduced()||target.progress>.85)return;
+  if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage')||document.querySelector('dialog[open]'))return;
   tx=e.clientX/Math.max(1,innerWidth)*2-1;ty=1-e.clientY/Math.max(1,innerHeight)*2;
-  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1}
+  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'){px=tx*.7;py=-ty*.7}}
   schedule()
  }
  function release(){tw=0;px=py=0;schedule()}
