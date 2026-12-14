@@ -37,6 +37,7 @@ export function mountStage(){
   panels.forEach((p,i)=>{p.inert=i!==index;p.setAttribute('aria-hidden',String(i!==index));if(i===index)p.querySelectorAll('.reveal').forEach(e=>e.classList.add('visible'))});
   document.querySelectorAll('#site-nav a[href^="#"]').forEach(a=>{if(a.hash==='#'+ids[index])a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
   prev.disabled=index===0;next.disabled=index===panels.length-1;
+  controls.querySelector('.stage-linear').href=location.pathname+'?mode=document#'+ids[index];
   counter.textContent=String(index+1).padStart(2,'0')+' / '+String(panels.length).padStart(2,'0');
  }
  function tick(ms){
