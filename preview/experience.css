@@ -186,10 +186,10 @@ html[data-navigation=stage] .stage-controls{gap:4px;padding:3px 6px;border-radiu
 /* 0.21 — remove the two local dark scrims entirely, not just their borders.
    In the stage, typography floats in the actual field. */
 html[data-navigation=stage] #home .hero-content::before,
-html[data-navigation=stage] #home .hero p::before{content:none!important;background:none!important}
+html[data-navigation=stage] #home.hero p::before{content:none!important;background:none!important}
 html[data-navigation=stage] #home .hero-content{isolation:auto}
-html[data-navigation=stage] #home .hero h1{color:#f9fbff;text-shadow:0 2px 6px #020617,0 6px 24px #0206179c}
-html[data-navigation=stage] #home .hero p{color:#fff;text-shadow:0 1px 3px #010619,0 2px 9px #010619,0 0 18px #010619a8}
+html[data-navigation=stage] #home.hero h1{color:#f9fbff;text-shadow:0 2px 6px #020617,0 6px 24px #0206179c}
+html[data-navigation=stage] #home.hero p{color:#fff;text-shadow:0 1px 3px #010619,0 2px 9px #010619,0 0 18px #010619a8}
 html[data-navigation=stage] #home .eyebrow{color:#a7c7ff;text-shadow:0 2px 5px #020617}
 html[data-navigation=stage] #home .eyebrow::before{background:#75aaff;box-shadow:0 0 15px #3e8bff}
 html[data-navigation=stage] #home .round{background:#050e2c70;border-color:#95bbffb0;box-shadow:0 0 24px #337bff4a}

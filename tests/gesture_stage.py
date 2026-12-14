@@ -24,7 +24,7 @@ with sync_playwright() as p:
     page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
     assert page.locator(".brand-symbol").is_visible()
     assert page.locator("#home .hero-content").evaluate("e=>getComputedStyle(e,'::before').content==='none'")
-    assert page.locator("#home .hero p").evaluate("e=>getComputedStyle(e,'::before').content==='none'")
+    assert page.locator("#home.hero p").evaluate("e=>getComputedStyle(e,'::before').content==='none'")
     page.wait_for_function("document.documentElement.dataset.sceneShot==='1.000'",timeout=60000)
     idle=page.evaluate("document.documentElement.dataset.sceneCamera")
     page.screenshot(path=str(OUT/"home.png"))
@@ -44,6 +44,11 @@ with sync_playwright() as p:
       try{
         const stats=r.draw(cam,2,'hybrid',{bloom:.57,neon:.90,terrain:true});
         const data=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,data);
+        const png=c.toDataURL();
+        r.draw(cam,2,'hybrid',{bloom:.57,neon:.90,terrain:true,ripple:[-.35,-.65,.45,1],ripple2:[.4,-.4,.70,.9]});
+        const wave=new Uint8Array(data.length);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,wave);
+        let motionPixels=0;for(let i=0;i<data.length;i+=4){if(Math.max(...[0,1,2].map(k=>Math.abs(data[i+k]-wave[i+k])))>12)motionPixels++}
+        const wavePng=c.toDataURL();
         let blue=0,white=0,other=0;
         for(let i=0;i<data.length;i+=4){
           const [rr,g,b,a]=data.subarray(i,i+4);
@@ -52,12 +57,14 @@ with sync_playwright() as p:
           if(Math.min(rr,g,b)>220&&Math.max(rr,g,b)-Math.min(rr,g,b)<35)white++;
           if(rr>145&&rr>b*1.25)other++;
         }
-        return {blue,white,other,stats,png:c.toDataURL(),error:gl.getError()};
+        return {blue,white,other,stats,png,wavePng,motionPixels,error:gl.getError()};
       }finally{r.dispose()}
     }""")
     import base64
     (OUT/"electric-blue-gpu.png").write_bytes(base64.b64decode(colors.pop("png").split(",",1)[1]))
-    print("Electric blue GPU palette",colors,flush=True)
+    (OUT/"electric-blue-double-wave.png").write_bytes(base64.b64decode(colors.pop("wavePng").split(",",1)[1]))
+    print("Electric blue GPU palette and wave ablation",colors,flush=True)
+    assert colors["motionPixels"]>1000,colors
     assert colors["blue"]>2000 and colors["white"]>50 and colors["other"]<colors["blue"]*.02 and colors["error"]==0,colors
 
     touch("touchStart",100,710)

@@ -96,6 +96,8 @@ void main(){
   float alpha=max(flower,max(stem,leaf*.8));if(alpha<.35)discard;
   color=mix(vec3(.015,.04,.16),color*(.68+.32*clamp(r,0.,1.)),flower);
   float edge=smoothstep(.22,.65,r);
+  float contour=(1.-smoothstep(.015,.095,abs(petal-r)))*flower;
+  color+=vec3(.015,.21,.53)*contour*uNeon;
   color+=neon*flower*uNeon*pulse*(.10+.22*edge)*(1.-.55*smoothstep(15.,70.,vDepth));
   float heart=(1.-smoothstep(.085,.17,r))*flower;
   color=mix(color,vec3(1.,1.,1.),heart);
@@ -110,7 +112,9 @@ void main(){
    float rootAO=1.-uOcclusion*.23*(1.-smoothstep(.06,.68,vUV.x));
    float channels=pow(.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.),8.)*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
    float edgeLight=pow(1.-abs(dot(n,view)),3.);
-   color=base*veins*(.58+.27*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.20+.32*root+.30*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels);
+   float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
+   float tip=smoothstep(.76,1.,vUV.x);
+   color=base*veins*(.58+.27*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.20+.32*root+.30*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels)+vec3(.025,.25,.58)*uNeon*(contour*.65+tip*.32+channels*.23);
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.012,.035,.105):vec3(.023,.08,.23);
    float vein=vType>1.5?exp(-abs(vUV.y-.5)*28.)*.09:0.;
