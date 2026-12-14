@@ -79,11 +79,11 @@
 - [ ] **E08** Финальный CTA, подвал и единый язык бренда. **Приёмка:** Проверка всех состояний и ссылок.
 
 ### F. Portfolio Experience — Презентация реальных работ
-- [ ] **F01** Подключить проверенные ссылки на реальные проекты. **Приёмка:** Нет битых URL, ложных кейсов и заявлений.
+- [x] **F01** Подключить проверенные ссылки на реальные проекты. **Приёмка:** Нет битых URL, ложных кейсов и заявлений.
 - [x] **F02** Подготовить настоящие скриншоты проектов и адаптивные обложки. **Приёмка:** Оптимизированные изображения и alt.
 - [x] **F03** Пространственные карточки с устройствами/слоями. **Приёмка:** Визуальное качество выше базовых макетов.
 - [x] **F04** Интерактив карточек: фокус, hover, touch и стрелка. **Приёмка:** Доступность и отсутствие прыжков.
-- [ ] **F05** Детальные кейсы: задача, решение, функционал, результаты только при наличии доказательств. **Приёмка:** Реальные факты, рабочие ссылки.
+- [x] **F05** Детальные кейсы: задача, решение, функционал, результаты только при наличии доказательств. **Приёмка:** Реальные факты, рабочие ссылки.
 - [x] **F06** Навигация по кейсам и возврат в портфолио. **Приёмка:** Сохраняется положение и фокус.
 - [ ] **F07** Контакты и бриф с реальным маршрутом отправки. **Приёмка:** Проверка успешного и ошибочного сценариев; без фиктивной отправки.
 - [ ] **F08** Проверить клиентский путь от первого кадра до обращения. **Приёмка:** Нет тупиков; содержательный UX-отчёт.
@@ -169,3 +169,5 @@ A → B/C совместно → D → E/F → G непрерывно → H. П�
 14.12.2026 — 38/64. Continuous Meadow 0.24 c851881: Gesture and native meadow QA 49319461819 and Portfolio QA 49319461792 passed; review publication a40ab20 / Pages 49320364848 succeeded. Owner personally confirmed the new continuous architecture as the desired level, noted obsolete flowers flashing on opening, requested next animated process narrative. Active candidate cinematic/0.25 bd476c2 replaces legacy bitmap posters and implements scroll-driven four-stage process diagrams. Preserve reviewed 0.24 and stable root; latest 0.25 checks pending. No new roadmap points counted without gate evidence.
 
 14.12.2026 — 38/64. Owner requests additional roadmap work and review publication. Active cinematic/0.27 058b00a adds F05 case narratives with actual capture assets and pinned source versions, accessible named dialog and focus restoration; includes 0.25 startup poster correction and 0.26 service stories. 0.25 Portfolio QA 49321429005 passed, native-suite acceptance pending at this observation. 0.27 checks 49322475773/49322475669 pending. Owner-requested isolated review only; preserve root and 0.24. No extra gates accepted pending review and verification.
+
+14.12.2026 — 40/64. 0.28 adds the owner-requested real CHOPA meadow cover and full third case. F01/F05 accepted for verified source-repository links and factual case content: all three exact manifest commits fetched successfully, prior case captures confirmed, approved 0.24 frames and new crop checked visually, 0.27 portfolio QA passed, 0.28 static provenance gate passed. No claims of verified external live URLs or commercial outcomes. H05 implemented with same-origin CSP, externalized scripts, no data transmission/storage, bounded brief and static security scan; additional CSP-enforced customer route pending. Active cinematic/0.28 head 692463e5271f1271f676b4ddaae22cf1bc135a3a, latest runs 49324726291/49324726604 pending. Earlier 0.26/0.27 native tests failed service-stroke completion, 0.28 normalized each SVG stroke and replaced fixed-delay assertion; first 0.28 eval-based tests conflicted with strict CSP, separated legacy render probes from real-policy route without weakening deployed CSP. No 0.28 release until acceptance. Preserve root and public review 0.27.
