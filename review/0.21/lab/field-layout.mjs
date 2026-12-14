@@ -1,0 +1,123 @@
+// Deterministic field layout and common camera for mesh and sprite comparisons.
+export function createField(seed=2048,amount=1){
+ if(!Number.isInteger(seed)||!Number.isFinite(amount)||amount<.25||amount>2)throw RangeError('invalid field settings');
+ let state=seed>>>0;
+ const r=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ const rows=[];
+ for(let zone=0;zone<3;zone++){
+  const n=Math.round([128,440,8400][zone]*amount);
+  const a=[3.3,10.5,26][zone],b=[10.5,26,86][zone];
+  const cols=Math.ceil(Math.sqrt(n*2)),nr=Math.ceil(n/cols);
+  const strata=Array.from({length:n},(_,i)=>i);
+  if(zone>0)for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[strata[i],strata[j]]=[strata[j],strata[i]];}
+  for(let i=0;i<n;i++){
+   const ix=i%cols,iz=Math.floor(i/cols);
+   const q=zone===0?(iz+.06+r()*.88)/nr:(strata[i]+r())/n;
+   const z=zone===2?4.8+81.2*Math.pow(q,.83):a+(b-a)*q;
+   const x=((zone===0?(ix+.08+r()*.84)/cols:(i+r())/n)-.5)*z*3.1;
+   const ridge=meadowHeight(x,z);
+   const hue=r(),size=(.32+r()*.36)*(zone===0?1:zone===1?.98:.58+.31*Math.min(1,z/24));
+   rows.push({x,y:ridge,z,size,age:.72+r()*.28,rotation:r()*Math.PI*2,tilt:(r()-.5)*.8,phase:r()*Math.PI*2,species:Math.floor(r()*6),color:hue<.78?0:hue<.9?1:hue<.96?2:3,lod:zone});
+  }
+ }
+ return rows;
+}
+export function cameraFor(width,height,offsetX=0,offsetY=0,progress=0){
+ if(!(width>0&&height>0))throw RangeError('invalid viewport');
+ const clamp=t=>Math.max(0,Math.min(1,t));
+ const ease=v=>{const x=clamp(v);return x*x*x*(x*(x*6-15)+10)};
+ const t=clamp(Number.isFinite(progress)?progress:0);
+ const approach=ease(t/.67),reveal=ease((t-.20)/.80),dolly=ease(t);
+ const dip=approach*(1-reveal);
+ const aspect=width/height,portrait=clamp((1.1-aspect)*1.5);
+ const fov=51+portrait*6+5*dip-2*reveal;
+ const f=1/Math.tan(fov*Math.PI/360);
+ const ox=clamp((offsetX+1)/2)*2-1,oy=clamp((offsetY+1)/2)*2-1;
+ const parallax=(1-reveal)*(.30-.13*portrait);
+ return {width,height,aspect,f,x:ox*parallax+.16*dip,y:2.1+oy*parallax*.4-.48*dip+.25*reveal,z:1.04*dolly,pitch:-.075-.025*dip-.32*reveal};
+}
+export function project(camera,x,y,z){
+ const dx=x-camera.x,dy=y-camera.y,dz=z-camera.z,c=Math.cos(camera.pitch),s=Math.sin(camera.pitch),v=dy*c-dz*s,d=dy*s+dz*c;
+ if(d<=.2)return null;
+ return [camera.width*.5+dx/d*camera.f*camera.height*.5,camera.height*.5-v/d*camera.f*camera.height*.5,d];
+}
+export function groupField(rows){
+ const groups=Array.from({length:18},()=>[]);
+ for(const p of rows)groups[p.lod*6+p.species].push(p);
+ return groups.map((plants,i)=>({lod:Math.floor(i/6),species:i%6,plants}));
+}
+
+/** Director layer: a finite autonomous opening shot, then reversible scroll choreography.
+ *  cameraFor remains the baseline laboratory camera for controlled comparisons.
+ */
+export function directedCamera(width,height,offsetX=0,offsetY=0,progress=0,seconds=4,still=false){
+ const cam=cameraFor(width,height,offsetX,offsetY,progress);
+ if(still)return cam;
+ const clamp=x=>Math.min(1,Math.max(0,x));
+ const ease=x=>{x=clamp(x);return x*x*x*(x*(x*6-15)+10)};
+ const p=clamp(progress),opening=ease(seconds/4.2),live=1-ease(p/.85);
+ const arc=Math.sin(Math.PI*ease(p));
+ const drift=Math.sin(seconds*.22)*.10*live*opening;
+ const fov=2*Math.atan(1/cam.f)*180/Math.PI+5*(1-opening)*live+3*arc;
+ return {...cam,
+  x:cam.x+(-.46*(1-opening)+drift)*live+.32*arc,
+  y:cam.y-.58*(1-opening)*live-.25*arc,
+  z:cam.z-.78*(1-opening)*live+.62*ease(p),
+  pitch:cam.pitch+.055*(1-opening)*live-.055*arc,
+  f:1/Math.tan(fov*Math.PI/360)
+ };
+}
+/** Make the foreground read as separate close-up flowers, not uniform noise.
+ * Keep deterministic plant IDs, group structure and conservative depth range.
+ */
+export function createCinematicField(seed=2048,amount=1){
+ const rows=createField(seed,amount).map(p=>{
+  const flank=Math.abs(p.x)/p.z, foreground=1-Math.min(1,Math.max(0,(p.z-3.3)/9));
+  const hero=foreground*Math.min(1,Math.max(0,(flank-.22)/.42));
+  const variation=.5+.5*Math.sin(p.phase*2.7+p.x*.18);
+  const distant=Math.min(1,Math.max(0,(p.z-25)/35));
+  const accent=hero>.25&&variation>.48?(p.x<0?(variation>.78?2:1):(variation>.79?3:1)):p.color;
+  return {...p,color:accent,size:p.size*(1+hero*(.22+.42*variation))*(1-.12*distant),
+   y:cinematicHeight(p.x,p.z)};
+ });
+ // Reallocate distant impostors into a continuous, irregular foreground carpet.
+ // This keeps the total instance budget constant rather than multiplying density.
+ let state=(seed^0x73c2a419)>>>0;
+ const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ const n=Math.round(480*amount),eligible=rows.map((p,i)=>p.lod===2&&p.z>35?i:-1).filter(i=>i>=0);
+ const cols=Math.ceil(Math.sqrt(n*1.6)),depthRows=Math.ceil(n/cols);
+ for(let i=0;i<Math.min(n,eligible.length);i++){
+  const k=eligible[Math.floor(i*eligible.length/n)],p=rows[k];
+  const q=(Math.floor(i/cols)+.1+.8*rand())/depthRows;
+  const z=2.45+7.25*Math.pow(q,1.02);
+  const lane=(i%cols+.07+.86*rand())/cols-.5;
+  const x=(lane+Math.sin(z*.76+lane*7)*.035)*z*2.85;
+  const v=rand(),h=rand(),size=(.19+.26*v)*(1+.20*Math.sin(x*.65+z));
+  rows[k]={...p,x,z,y:cinematicHeight(x,z),size,age:.85+.15*rand(),
+   color:h<.72?0:h<.86?1:h<.95?2:3,lod:i%7===0?1:2};
+ }
+ return rows;
+}
+
+/** Shared height field: ground and plants agree at every world coordinate. */
+export function meadowHeight(x,z){return .045*Math.pow(Math.abs(x),1.25)+.032*x+.38*Math.sin(x*.15+z*.10)+.22*Math.cos(z*.23-x*.14)}
+export function cinematicHeight(x,z){
+ const middle=.44*Math.exp(-Math.pow(x/(1.3+z*.13),2))*Math.exp(-Math.pow((z-10)/5.5,2));
+ return meadowHeight(x,z)+.22*Math.sin(z*.24+x*.15)*(1-Math.min(1,Math.max(0,(z-3.3)/9)))+middle;
+}
+// A continuous camera, not a CSS translation of the canvas. Chapter zero
+// has a slow orbit and breathing dolly; subsequent scenes keep subtle depth.
+export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=4.2,still=false){
+ const p=Math.max(0,Math.min(1,chapter)),cam=directedCamera(width,height,offsetX,offsetY,p,seconds,still);
+ const portrait=Math.max(0,Math.min(1,(1.05-cam.aspect)*1.5));
+ const live=1-p,phase=seconds*.48,arc=Math.sin(Math.PI*p);
+ cam.pitch-=.048*portrait*live;
+ if(still)return cam;
+ const intro=Math.min(1,seconds/4.2);const depth=.18+.82*live;
+ cam.x+=intro*Math.sin(phase)*.34*depth + offsetX*.20*live;
+ cam.y+=intro*Math.sin(phase*.73+.7)*.14*depth + .12*arc;
+ cam.z+=intro*(.19*Math.sin(phase*.66)+.09*Math.sin(phase*1.17))*depth+.20*arc;
+ cam.pitch+=intro*.016*Math.sin(phase*.86)*depth-.065*arc;
+ cam.f*=1+.018*Math.sin(phase*.7)*depth+.07*arc;
+ return cam;
+}
