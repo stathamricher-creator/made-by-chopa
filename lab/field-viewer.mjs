@@ -2,8 +2,8 @@ import {createField,cameraFor,project,groupField} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 (function startField(){
- const $=s=>document.querySelector(s),mode=$('#mode'),pause=$('#pause'),metrics=$('#metrics'),status=$('#status');
- let canvas=$('#field'),renderer=null,ctx=null,raf=0,last=0,elapsed=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,px=0,py=0,sx=0,sy=0,lastReport=0,samples=[];
+ const $=s=>document.querySelector(s),mode=$('#mode'),pause=$('#pause'),metrics=$('#metrics'),status=$('#status'),timeline=$('#timeline');
+ let canvas=$('#field'),renderer=null,ctx=null,raf=0,last=0,elapsed=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,px=0,py=0,sx=0,sy=0,lastReport=0,samples=[],progress=0;
  const rows=createField(),groups=groupField(rows),ordered=[...rows].sort((a,b)=>b.z-a.z);
  const colors=['#efede8','#d8c6f4','#c4e7df','#f2d1e0'],names=['#172f24','#223c2d'];
  const atlas=colors.map((color,c)=>Array.from({length:6},(_,k)=>{
@@ -20,7 +20,7 @@ import {createRenderer} from './field-renderer.mjs';
   ctx.globalAlpha=1-Math.max(0,Math.min(1,(pt[2]-8)/84))*.72;ctx.drawImage(atlas[p.color][p.species],pt[0]-sz*.5,pt[1]-sz*.5,sz,sz*1.35);visible++;
  }ctx.globalAlpha=1;return{instances:visible,calls:null,triangles:null}}
  function schedule(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
- function frame(ms){raf=0;if(document.hidden)return;let dt=last?Math.min(.06,(ms-last)/1000):0;last=ms;if(!paused)elapsed+=dt;const damp=paused?1:1-Math.exp(-dt*5);sx+=(px-sx)*damp;sy+=(py-sy)*damp;const cam=cameraFor(canvas.width,canvas.height,sx,sy);let stats;
+ function frame(ms){raf=0;if(document.hidden)return;let dt=last?Math.min(.06,(ms-last)/1000):0;last=ms;if(!paused)elapsed+=dt;const damp=paused?1:1-Math.exp(-dt*5);sx+=(px-sx)*damp;sy+=(py-sy)*damp;const target=Number(timeline.value)/100;progress+=(target-progress)*(paused?1:1-Math.exp(-dt*8));if(Math.abs(target-progress)<.0001)progress=target;const cam=cameraFor(canvas.width,canvas.height,sx,sy,progress);let stats;
   const start=performance.now();try{stats=renderer?renderer.draw(cam,elapsed,mode.value):ctx?fallbackDraw(cam,elapsed):null}catch(e){fallback(e.message);return}
   samples.push(performance.now()-start);if(samples.length>120)samples.shift();
   if(stats&&(ms-lastReport>500||paused||!lastReport)){lastReport=ms;const sorted=[...samples].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)];metrics.textContent=(renderer?'WebGL2 · '+stats.calls+' draw calls · '+stats.triangles.toLocaleString('ru-RU')+' triangles · ':'Canvas · ')+stats.instances+' растений · CPU submit p95 '+p95.toFixed(2)+' мс (не GPU/FPS)'}
@@ -28,7 +28,7 @@ import {createRenderer} from './field-renderer.mjs';
  }
  function pointer(e){const r=canvas.getBoundingClientRect();px=(e.clientX-r.left)/r.width*2-1;py=(e.clientY-r.top)/r.height*2-1;schedule()}
  document.querySelector('.stage').addEventListener('pointermove',pointer,{passive:true});document.querySelector('.stage').addEventListener('pointerleave',()=>{px=py=0;schedule()});
- pause.textContent=paused?'Продолжить':'Пауза';pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Продолжить':'Пауза';last=0;schedule()};$('#reset').onclick=()=>{px=py=sx=sy=elapsed=0;schedule()};mode.onchange=()=>{samples=[];schedule()};
+ pause.textContent=paused?'Продолжить':'Пауза';pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Продолжить':'Пауза';last=0;schedule()};$('#reset').onclick=()=>{px=py=sx=sy=elapsed=progress=0;timeline.value=0;schedule()};mode.onchange=()=>{samples=[];schedule()};timeline.addEventListener('input',schedule);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=0}else schedule()});addEventListener('resize',resize,{passive:true});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback('context lost')},{once:true});
  try{renderer=createRenderer(canvas,groups,createFlowerMesh);document.documentElement.dataset.renderer='webgl2';status.textContent='WebGL2 · experimental mesh / sprite comparison'}catch(e){fallback(e.message)}
