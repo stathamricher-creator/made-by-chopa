@@ -20,5 +20,25 @@
     },
     "network": "local assets only",
     "title": "ATELIER NOIR — студия маникюра · демо-проект"
+  },
+  {
+    "id": "chopa",
+    "repository": "stathamricher-creator/made-by-chopa",
+    "commit": "c8518818711be083b0ced93b7caeca791b01d4c9",
+    "run": 49319461819,
+    "artifact": 16768704704,
+    "images": {
+      "desktop": "chopa-desktop.jpg",
+      "mobile": "chopa-mobile.jpg",
+      "cover": "chopa-cover.jpg"
+    },
+    "cover_crop": [
+      520,
+      452,
+      1440,
+      806
+    ],
+    "title": "MADE BY CHOPA — Continuous Meadow",
+    "network": "recorded Chromium WebGL frames"
   }
 ]
