@@ -15,7 +15,7 @@ export function mountStage(){
  const footer=document.querySelector('footer');
  if(footer)panels.at(-1).append(footer);
  const controls=document.createElement('nav');controls.className='stage-controls';controls.setAttribute('aria-label','Переключение сцен');
- controls.innerHTML='<button type="button" class="stage-prev" aria-label="Предыдущая сцена">↑</button><span class="stage-counter" aria-live="polite"></span><button type="button" class="stage-next" aria-label="Следующая сцена">↓</button><a class="stage-linear" href="?mode=document">Обычная версия</a>';
+ controls.innerHTML='<button type="button" class="stage-prev" aria-label="Предыдущая сцена">↑</button><span class="stage-counter" aria-live="polite"></span><button type="button" class="stage-next" aria-label="Следующая сцена">↓</button><a class="stage-linear" href="?mode=document" aria-label="Обычная версия сайта" title="Обычная версия сайта">Обычная версия</a>';
  document.body.append(controls);
  const prev=controls.querySelector('.stage-prev'),next=controls.querySelector('.stage-next'),counter=controls.querySelector('.stage-counter');
  const lookup=()=>Math.max(0,ids.indexOf(location.hash.slice(1)));
