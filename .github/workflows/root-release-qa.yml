@@ -38,6 +38,31 @@ jobs:
           if test -f /tmp/chopa-public.html; then
             grep -q 'release/0.10/experience.css' /tmp/chopa-public.html && echo 'Expected root release marker found' || echo 'Expected root release marker not verified'
           fi
+      - name: Validate rollback locally without altering production
+        run: |
+          git fetch origin refs/heads/rollback/v0.3-20261214
+          git show FETCH_HEAD:index.html > /tmp/chopa-v03.html
+          test "$(git hash-object /tmp/chopa-v03.html)" = 46e0a3fb8679aeb8d8637f8eb353fae389f0d29e
+          mkdir -p /tmp/chopa-rollback
+          cp /tmp/chopa-v03.html /tmp/chopa-rollback/index.html
+          python -m http.server 8082 --directory /tmp/chopa-rollback > /tmp/chopa-rollback-http.log 2>&1 &
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={"width":390,"height":844},java_script_enabled=False)
+              assert page.goto("http://127.0.0.1:8082/").ok
+              assert page.locator(".hero h1").is_visible()
+              assert page.locator("#garden-poster").is_visible()
+              print("Rollback snapshot restored and rendered locally")
+              browser.close()
+          PY
+      - name: Verify live HTTPS and HTTP redirect
+        run: |
+          curl -fsSL --max-time 25 -o /tmp/chopa-live.html -w "HTTPS status %{http_code}\n" 'https://stathamricher-creator.github.io/made-by-chopa/'
+          grep -q 'release/0.10/experience.css' /tmp/chopa-live.html
+          curl -fsSL --max-time 25 -o /tmp/chopa-redirect.html -w "HTTP final URL %{url_effective} status %{http_code}\n" 'http://stathamricher-creator.github.io/made-by-chopa/'
+          grep -q 'release/0.10/experience.css' /tmp/chopa-redirect.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
