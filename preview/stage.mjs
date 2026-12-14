@@ -14,7 +14,8 @@ export function gestureDestination(index,dy,velocity,height,count){
 }
 export function mountStage(){
  const root=document.documentElement;
- if(new URLSearchParams(location.search).get('mode')==='document')return;
+ const mode=new URLSearchParams(location.search).get('mode');
+ if(mode!=='stage'){root.dataset.navigation=mode==='document'?'document':'continuous';return;}
  const main=document.querySelector('main'),panels=[...main.querySelectorAll(':scope > section[id]')];
  if(panels.length<2)return;
  const ids=panels.map(p=>p.id),motion=matchMedia('(prefers-reduced-motion: reduce)');

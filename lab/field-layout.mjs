@@ -131,3 +131,15 @@ export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  cam.f*=1+.018*Math.sin(phase*.7)*depth+.07*arc;
  return cam;
 }
+
+/** A single meadow behind the natural document. Camera remains in the same
+ * composition: slow breathing, a restrained pullback and gentle scroll parallax. */
+export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=4.2,still=false){
+ const n=Math.max(0,Math.min(4,chapter)),u=Math.min(1,n),a=u*u*(3-2*u);
+ const cam=livingCamera(width,height,offsetX*.82,offsetY*.82,0,seconds,still);
+ const portrait=Math.max(0,Math.min(1,(1.05-cam.aspect)*1.5));
+ cam.y+=.35*a+.10*n/4;cam.z-=.40*a+.18*n/4;cam.pitch-=.025*a+.015*n/4;
+ cam.f*=1-.045*a;cam.x+=.12*Math.sin(n*Math.PI/2);
+ if(!still){const drift=Math.min(1,seconds/4.2);cam.x+=drift*.07*Math.sin(seconds*.35+n*.5);cam.pitch+=drift*.008*Math.sin(seconds*.40+n*.3);cam.y+=.035*offsetY*(1-.5*portrait)}
+ return cam;
+}

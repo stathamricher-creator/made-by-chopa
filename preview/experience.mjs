@@ -18,9 +18,16 @@ const choreograph=()=>{
  const reduced=()=>mq.matches||document.documentElement.dataset.motion==='paused';
  const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
  let frame=0;const pointer=new Map();
+ const layers=[...document.querySelectorAll('#works>.section-index,#works>.display,#works .project,#services .split-heading,#services>.reveal:last-child,#process>.section-index,#process>.display,#process .step,#contact .finale-copy')];
+ const isNative=()=>document.documentElement.dataset.navigation==='continuous';
+ if(isNative())for(const item of layers)item.dataset.layer='';
+ function documentTop(el){let y=0;for(let n=el;n;n=n.offsetParent)y+=n.offsetTop;return y}
  function render(){
   frame=0;if(document.hidden)return;
   const h=innerHeight,still=reduced();
+  if(isNative()){
+   for(const item of layers){const y=documentTop(item)-window.scrollY;const open=still?1:ease((h*.99-y)/(h*.25));item.style.setProperty('--layer-open',open.toFixed(4));}
+  }
   for(const card of cards){
    const b=card.getBoundingClientRect(),stage=document.documentElement.dataset.navigation==='stage',chapter=Number(document.documentElement.dataset.scenePosition)||0,shot=still?1:stage?ease(1-Math.abs(1-chapter)*1.22):ease((h*.94-b.top)/(h*.49));
    card.style.setProperty('--shot',shot.toFixed(3));card.dataset.caseShot=shot.toFixed(3);

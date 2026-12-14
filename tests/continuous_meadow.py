@@ -1,0 +1,76 @@
+"""Owner-directed native scroll and permanent touch-responsive meadow."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+OUT=Path("continuous-test-results");OUT.mkdir(exist_ok=True)
+URL="http://127.0.0.1:8083/preview/"
+with sync_playwright() as p:
+    browser=p.chromium.launch(headless=True,args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
+    for mobile in [True,False]:
+        label="mobile" if mobile else "desktop"
+        ctx=browser.new_context(viewport={"width":390 if mobile else 1440,"height":844 if mobile else 810},device_scale_factor=1,has_touch=mobile,is_mobile=mobile,record_video_dir=str(OUT),record_video_size={"width":390 if mobile else 960,"height":844 if mobile else 540})
+        page=ctx.new_page();errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        page.goto(URL,wait_until="load")
+        page.wait_for_function("document.documentElement.dataset.navigation==='continuous' && document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
+        assert page.locator(".stage-controls").count()==0
+        assert not page.locator("#home .round").is_visible()
+        assert page.locator("#home .hero-content").evaluate("e=>getComputedStyle(e,'::before').content==='none'")
+        assert page.evaluate("document.documentElement.scrollHeight>innerHeight*2 && document.documentElement.scrollWidth<=innerWidth")
+        def fixed():
+            return page.locator("#garden").evaluate("e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return Math.abs(b.top)<1&&Math.abs(b.left)<1&&Math.abs(b.height-innerHeight)<2&&s.position==='fixed'&&s.transform==='none'}")
+        def shot(name):
+            assert fixed()
+            assert float(page.evaluate("document.documentElement.dataset.sceneIllumination"))>.30
+            assert page.evaluate("document.documentElement.dataset.renderer==='webgl2'")
+            page.screenshot(path=str(OUT/f"{label}-{name}.png"))
+        page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
+        shot("home")
+        if mobile:
+            cdp=ctx.new_cdp_session(page)
+            def touch(kind,x=0,y=0):
+                cdp.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[] if kind in ["touchEnd","touchCancel"] else [{"x":x,"y":y,"id":1}]})
+            touch("touchStart",25,700)
+            for y in [650,570,490,410,330,240]:
+                touch("touchMove",25,y);page.wait_for_timeout(65)
+            touch("touchEnd")
+        else:
+            page.mouse.wheel(0,650)
+        page.wait_for_function("scrollY>100",timeout=30000)
+        shot("native-scroll")
+        for n in ["works","services","process","contact"]:
+            page.locator("#"+n).evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
+            page.wait_for_timeout(850)
+            shot(n)
+        assert page.evaluate("document.documentElement.dataset.sceneActive==='true'")
+        before=page.evaluate("document.documentElement.dataset.scenePaints")
+        page.wait_for_function("(old)=>Number(document.documentElement.dataset.scenePaints)>Number(old)",arg=before,timeout=30000)
+        page.wait_for_function("Number(document.documentElement.dataset.sceneRippleStrength)===0",timeout=30000)
+        if mobile:
+            touch("touchStart",18,inner_y:=int(844*.70));page.wait_for_function("Number(document.documentElement.dataset.sceneRippleStrength)>.5",timeout=30000);touch("touchEnd")
+        else:
+            page.mouse.click(15,600)
+            page.wait_for_function("Number(document.documentElement.dataset.sceneRippleStrength)>.5",timeout=30000)
+        page.wait_for_function("Number(document.documentElement.dataset.sceneRippleAge)>.20 && Number(document.documentElement.dataset.sceneRippleStrength)>.5",timeout=30000)
+        shot("contact-touch")
+        page.locator("#brief").click()
+        assert page.locator("#brief-form").is_visible()
+        page.locator("dialog .close").click()
+        page.locator("#works").evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
+        page.locator("[data-project=account]").click()
+        assert page.locator("dialog").is_visible()
+        page.locator("dialog .close").click()
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        page.wait_for_function("scrollY===0 && Number(document.documentElement.dataset.scenePosition)<.05",timeout=60000)
+        shot("reverse")
+        assert not errors,errors
+        print(label,"native scroll, fixed live garden, contact ripple, reverse and dialog checks passed",flush=True)
+        ctx.close()
+    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    page.goto(URL)
+    page.wait_for_function("document.documentElement.dataset.sceneActive==='false'")
+    page.locator("#services").scroll_into_view_if_needed()
+    assert page.evaluate("scrollY>100")
+    assert page.locator("#services .split-heading").evaluate("e=>getComputedStyle(e).opacity==='1'")
+    assert not page.locator("#home .round").is_visible()
+    page.screenshot(path=str(OUT/"reduced-motion.png"))
+    browser.close()

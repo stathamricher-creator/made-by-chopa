@@ -32,7 +32,7 @@ jobs:
       - name: Install browser
         run: |
           python -m pip install playwright==1.57.0
-          python -m playwright install --with-deps chromium
+          for attempt in 1 2 3; do python -m playwright install --with-deps chromium && break; test "$attempt" -lt 3 || exit 1; sleep 5; done
       - name: Browser regressions
         run: |
           python -m http.server 8080 > /tmp/portfolio-http.log 2>&1 &

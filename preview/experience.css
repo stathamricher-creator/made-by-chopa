@@ -235,3 +235,52 @@ html[data-navigation=stage].js main>section .reveal,
 html[data-navigation=stage].js main>section .reveal:not(.visible){transform:none;transition:none;opacity:1}
 html[data-navigation=stage].js main>section :is(.section-index,.display).reveal{opacity:clamp(0,calc(var(--chapter-reveal,1)*1.45),1)}
 html[data-navigation=stage] #home.hero h1,html[data-navigation=stage] #home.hero p{animation:none}
+
+/* 0.24 — Continuous Meadow. Natural document flow, one fixed interactive garden.
+   No fullscreen section switching, artificial scroll lock, or arrows on the hero. */
+html:not([data-navigation=stage]):not([data-navigation=document]) .hero .round{display:none}
+html:not([data-navigation=stage]):not([data-navigation=document]) .hero-meta{display:none}
+html[data-navigation=continuous]{overflow-x:clip;scroll-padding-top:84px;scroll-behavior:smooth}
+html[data-navigation=continuous] body{overflow-x:clip;touch-action:pan-y pinch-zoom}
+html[data-navigation=continuous] #garden,html[data-navigation=continuous] #garden-fallback{position:fixed;inset:0;z-index:0;pointer-events:none;transform:none!important;will-change:auto}
+html[data-navigation=continuous] #garden-poster{filter:brightness(var(--meadow-light,.65))!important}
+html[data-navigation=continuous] main{position:relative;z-index:2;isolation:isolate}
+html[data-navigation=continuous] .hero{min-height:92svh;padding-bottom:72px;overflow:clip}
+html[data-navigation=continuous] .hero-content{isolation:auto;transform:translateY(-5svh)}
+html[data-navigation=continuous] .hero-content::before,html[data-navigation=continuous] .hero p::before{content:none!important;background:none!important}
+html[data-navigation=continuous] .hero h1{color:#f9fbff;text-shadow:0 2px 6px #020617,0 6px 24px #0206179c}
+html[data-navigation=continuous] .hero p{color:#fff;text-shadow:0 1px 3px #010619,0 2px 9px #010619,0 0 18px #010619a8}
+html[data-navigation=continuous] .hero .eyebrow{color:#b4d2ff;text-shadow:0 2px 6px #020617}
+html[data-navigation=continuous] .hero .eyebrow::before{background:#75aaff;box-shadow:0 0 15px #3e8bff}
+html[data-navigation=continuous] .work{padding-top:clamp(34px,5.5vw,84px)}
+html[data-navigation=continuous] .section{background:none;border-radius:0}
+html[data-navigation=continuous] .section:not(.hero){padding-bottom:clamp(70px,8vw,130px)}
+html[data-navigation=continuous] .services::before,html[data-navigation=continuous] .process::after,html[data-navigation=continuous] .contact::before{content:none}
+html[data-navigation=continuous] .section-index{color:#b8d2ff;text-shadow:0 2px 8px #020613}
+html[data-navigation=continuous] .section-index::before{color:#8fbbff}
+html[data-navigation=continuous] .display{text-shadow:0 2px 12px #020613,0 0 35px #02061380}
+html[data-navigation=continuous] .split-heading p{color:#d5e0f6;text-shadow:0 1px 6px #020613}
+html[data-navigation=continuous] .work .project{background:linear-gradient(145deg,#101d39ce,#050b1bd6 78%);border-color:#9bbaff38;box-shadow:0 18px 48px #02040d66,inset 0 1px 0 #e1edff13}
+html[data-navigation=continuous] .work .art{background:radial-gradient(ellipse at 38% 30%,rgba(var(--case-rgb),.19),transparent 62%),linear-gradient(145deg,#101a2dc9,#070e1caa)}
+html[data-navigation=continuous] .work .project:hover,html[data-navigation=continuous] .work .project:focus-within{border-color:#a9c8ff99}
+html[data-navigation=continuous] #services>.reveal:last-child{padding:0 clamp(16px,3vw,34px);border:1px solid #9bbaff35;border-radius:22px;background:linear-gradient(135deg,#10213bc7,#050b1bd1);box-shadow:0 18px 48px #02040d66,inset 0 1px 0 #e1edff19}
+html[data-navigation=continuous] .service-row:first-child{border-top:0}
+html[data-navigation=continuous] .service-row:last-child{border-bottom:0}
+html[data-navigation=continuous] .service-row p,html[data-navigation=continuous] .service-row span,html[data-navigation=continuous] .step p{color:#c6d6ef}
+html[data-navigation=continuous] .process .step{border-color:#9bbaff35;background:linear-gradient(150deg,#10203acd,#060c1bd6);box-shadow:0 12px 32px #02040d55,inset 0 1px 0 #e1edff13}
+html[data-navigation=continuous] .process .step strong{color:#c6daff}
+html[data-navigation=continuous] .finale-copy::before{background:radial-gradient(ellipse,#020817b5 0%,#0208177a 42%,transparent 77%)}
+html[data-navigation=continuous] .finale-art{opacity:calc(.12 + var(--finale)*.38)}
+html[data-navigation=continuous] .veil{background:radial-gradient(ellipse at 50% 65%,rgba(28,100,255,calc(var(--world-flow,0)*.10)),transparent 65%),radial-gradient(circle at var(--wave-x,50%) var(--wave-y,50%),transparent max(0%,calc(var(--wave-radius,0%)*.83)),rgba(38,120,255,var(--wave-energy,0)) var(--wave-radius,0%),transparent calc(var(--wave-radius,0%)*1.12 + 2%)),radial-gradient(ellipse at var(--touch-x,50%) var(--touch-y,50%),rgba(28,108,255,var(--touch-glow,0)),transparent 35%),linear-gradient(180deg,#02051044,transparent 30%,transparent 80%,#02051022)}
+/* Animate individual glass surfaces and headings as a layer above the meadow,
+   not the full section or the canvas. Content remains present without JS. */
+html[data-navigation=continuous].js main>section .reveal,
+html[data-navigation=continuous].js main>section .reveal:not(.visible){opacity:1;transform:none;transition:none}
+html[data-navigation=continuous] [data-layer]{opacity:calc(.28 + .72*var(--layer-open,1));translate:0 calc((var(--layer-open,1) - 1)*26px);scale:calc(.975 + .025*var(--layer-open,1))}
+html[data-navigation=continuous] [data-layer]:focus-within{opacity:1;translate:none;scale:none}
+@supports((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
+ @media(min-width:701px){html[data-navigation=continuous] .work .project,html[data-navigation=continuous] #services>.reveal:last-child{backdrop-filter:blur(9px) saturate(1.18);-webkit-backdrop-filter:blur(9px) saturate(1.18)}}
+}
+@media(max-width:700px){html[data-navigation=continuous] .hero{min-height:91svh}html[data-navigation=continuous] .hero-content{transform:translateY(-7svh)}html[data-navigation=continuous] .work{padding-top:22px}html[data-navigation=continuous] #services>.reveal:last-child{border-radius:16px;padding-inline:14px}html[data-navigation=continuous] [data-layer]{translate:0 calc((var(--layer-open,1) - 1)*16px)}}
+@media(prefers-reduced-motion:reduce){html[data-navigation=continuous]{scroll-behavior:auto}html[data-navigation=continuous] [data-layer]{opacity:1;translate:none;scale:none}}
+html[data-navigation=continuous][data-motion=paused] [data-layer]{opacity:1;translate:none;scale:none}

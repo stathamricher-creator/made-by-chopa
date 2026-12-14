@@ -1,8 +1,8 @@
 name: Gesture stage QA
 on:
   push:
-    branches: ['cinematic/0.17', 'cinematic/0.18', 'cinematic/0.19', 'cinematic/0.20', 'cinematic/0.21', 'cinematic/0.22', 'cinematic/0.23']
-    paths: ['lab/**','preview/**','tests/gesture_stage.py','.github/workflows/gesture-stage.yml']
+    branches: ['cinematic/0.17', 'cinematic/0.18', 'cinematic/0.19', 'cinematic/0.20', 'cinematic/0.21', 'cinematic/0.22', 'cinematic/0.23', 'cinematic/0.24']
+    paths: ['lab/**','preview/**','tests/gesture_stage.py','tests/continuous_meadow.py','.github/workflows/gesture-stage.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,13 +20,16 @@ jobs:
           python-version: '3.12'
       - run: |
           python -m pip install playwright==1.57.0
-          python -m playwright install --with-deps chromium
+          for attempt in 1 2 3; do python -m playwright install --with-deps chromium && break; test "$attempt" -lt 3 || exit 1; sleep 5; done
       - run: |
           python -m http.server 8083 > /tmp/gesture-http.log 2>&1 &
           python tests/gesture_stage.py
+          python tests/continuous_meadow.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: gesture-stage
-          path: gesture-test-results/
+          path: |
+            gesture-test-results/
+            continuous-test-results/
           if-no-files-found: warn
