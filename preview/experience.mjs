@@ -21,12 +21,17 @@ const choreograph=()=>{
  const layers=[...document.querySelectorAll('#works>.section-index,#works>.display,#works .project,#services .split-heading,#services>.reveal:last-child,#process>.section-index,#process>.display,#process .step,#contact .finale-copy')];
  const isNative=()=>document.documentElement.dataset.navigation==='continuous';
  if(isNative())for(const item of layers)item.dataset.layer='';
+ const hero=$('#home'),root=document.documentElement;
+ const layerOffset=item=>item.matches('.project,.step')?Math.min(3,[...item.parentElement.children].indexOf(item))*.045:0;
  function documentTop(el){let y=0;for(let n=el;n;n=n.offsetParent)y+=n.offsetTop;return y}
  function render(){
   frame=0;if(document.hidden)return;
   const h=innerHeight,still=reduced();
   if(isNative()){
-   for(const item of layers){const y=documentTop(item)-window.scrollY;const open=still?1:ease((h*.99-y)/(h*.25));item.style.setProperty('--layer-open',open.toFixed(4));}
+   const yScroll=window.scrollY;
+   const depart=still||!hero?0:ease(yScroll/Math.max(1,hero.offsetHeight*.72));
+   root.style.setProperty('--hero-depart',depart.toFixed(4));
+   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffset(item),open=still?1:ease((h*(1.06-stagger)-y)/(h*.38));item.style.setProperty('--layer-open',open.toFixed(4));item.dataset.layerOpen=open.toFixed(4);}
   }
   for(const card of cards){
    const b=card.getBoundingClientRect(),stage=document.documentElement.dataset.navigation==='stage',chapter=Number(document.documentElement.dataset.scenePosition)||0,shot=still?1:stage?ease(1-Math.abs(1-chapter)*1.22):ease((h*.94-b.top)/(h*.49));

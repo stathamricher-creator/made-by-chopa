@@ -32,7 +32,15 @@ jobs:
       - name: Install browser
         run: |
           python -m pip install playwright==1.57.0
-          for attempt in 1 2 3; do python -m playwright install --with-deps chromium && break; test "$attempt" -lt 3 || exit 1; sleep 5; done
+          # Runner already ships browser system libraries. Avoid unrelated apt repositories.
+          for attempt in 1 2 3; do python -m playwright install chromium && break; test "$attempt" -lt 3 || exit 1; sleep 5; done
+          if ! python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"; then
+            # Only on this ephemeral runner, disable the unrelated Microsoft apt source that returned 403.
+            for f in /etc/apt/sources.list.d/*; do
+              if [ -f "$f" ] && grep -q 'packages.microsoft.com' "$f"; then sudo mv "$f" "$f.disabled"; fi
+            done
+            python -m playwright install-deps chromium
+          fi
       - name: Browser regressions
         run: |
           python -m http.server 8080 > /tmp/portfolio-http.log 2>&1 &

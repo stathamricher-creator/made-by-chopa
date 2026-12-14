@@ -20,11 +20,12 @@ with sync_playwright() as p:
             return page.locator("#garden").evaluate("e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return Math.abs(b.top)<1&&Math.abs(b.left)<1&&Math.abs(b.height-innerHeight)<2&&s.position==='fixed'&&s.transform==='none'}")
         def shot(name):
             assert fixed()
-            assert float(page.evaluate("document.documentElement.dataset.sceneIllumination"))>.30
+            assert float(page.evaluate("document.documentElement.dataset.sceneIllumination"))>.50
             assert page.evaluate("document.documentElement.dataset.renderer==='webgl2'")
             page.screenshot(path=str(OUT/f"{label}-{name}.png"))
         page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
         shot("home")
+        page.evaluate("window.__garden= document.querySelector('#garden')")
         if mobile:
             cdp=ctx.new_cdp_session(page)
             def touch(kind,x=0,y=0):
@@ -41,7 +42,11 @@ with sync_playwright() as p:
             page.locator("#"+n).evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
             page.wait_for_timeout(850)
             shot(n)
-        assert page.evaluate("document.documentElement.dataset.sceneActive==='true'")
+            if n=='works':
+                assert page.locator('#works').evaluate("e=>getComputedStyle(e).backgroundImage==='none'")
+                assert page.locator('#works .project').first.evaluate("e=>getComputedStyle(e).backgroundImage.includes('rgba')")
+        assert page.evaluate("document.documentElement.dataset.sceneActive==='true' && window.__garden===document.querySelector('#garden')")
+        assert page.evaluate("[...document.querySelectorAll('main>section')].every(e=>getComputedStyle(e).position!=='fixed')")
         before=page.evaluate("document.documentElement.dataset.scenePaints")
         page.wait_for_function("(old)=>Number(document.documentElement.dataset.scenePaints)>Number(old)",arg=before,timeout=30000)
         page.wait_for_function("Number(document.documentElement.dataset.sceneRippleStrength)===0",timeout=30000)
@@ -62,6 +67,7 @@ with sync_playwright() as p:
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.wait_for_function("scrollY===0 && Number(document.documentElement.dataset.scenePosition)<.05",timeout=60000)
         shot("reverse")
+        assert page.locator('#home .hero-content').evaluate("e=>Number(getComputedStyle(e).opacity)>.98")
         assert not errors,errors
         print(label,"native scroll, fixed live garden, contact ripple, reverse and dialog checks passed",flush=True)
         ctx.close()

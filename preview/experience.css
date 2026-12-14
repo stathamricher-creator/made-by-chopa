@@ -284,3 +284,27 @@ html[data-navigation=continuous] [data-layer]:focus-within{opacity:1;translate:n
 @media(max-width:700px){html[data-navigation=continuous] .hero{min-height:91svh}html[data-navigation=continuous] .hero-content{transform:translateY(-7svh)}html[data-navigation=continuous] .work{padding-top:22px}html[data-navigation=continuous] #services>.reveal:last-child{border-radius:16px;padding-inline:14px}html[data-navigation=continuous] [data-layer]{translate:0 calc((var(--layer-open,1) - 1)*16px)}}
 @media(prefers-reduced-motion:reduce){html[data-navigation=continuous]{scroll-behavior:auto}html[data-navigation=continuous] [data-layer]{opacity:1;translate:none;scale:none}}
 html[data-navigation=continuous][data-motion=paused] [data-layer]{opacity:1;translate:none;scale:none}
+
+/* Continuous Meadow refinement: the garden is visible through and around the UI.
+   Keep the top edges optically lit, not framed as separate full-screen pages. */
+html[data-navigation=continuous] #home .hero-content{opacity:calc(1 - var(--hero-depart,0)*.62);translate:0 calc(var(--hero-depart,0)*-3vh)}
+html[data-navigation=continuous] .work .project{background:linear-gradient(145deg,#10213ba1,#071020bc 78%);border-color:#a8cbff45;box-shadow:0 18px 48px #02040d44,inset 0 1px 0 #e1edff29}
+html[data-navigation=continuous] .work .art{background:radial-gradient(ellipse at 38% 30%,rgba(var(--case-rgb),.16),transparent 62%),linear-gradient(145deg,#101d347d,#060e1e9c)}
+html[data-navigation=continuous] .work .project::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:4;background:linear-gradient(125deg,#d9ebff14,transparent 36%,transparent 80%,#78b3ff0b);box-shadow:inset 0 1px 0 #e1edff40}
+html[data-navigation=continuous] .work .info{background:linear-gradient(180deg,transparent,#040a164d)}
+html[data-navigation=continuous] .work .info p{color:#d8e3f7;text-shadow:0 1px 4px #020613}
+html[data-navigation=continuous] #services>.reveal:last-child{background:linear-gradient(135deg,#10213ba6,#050b1bb0);border-color:#a8cbff45;box-shadow:0 18px 48px #02040d44,inset 0 1px 0 #e1edff40}
+html[data-navigation=continuous] .process .step{background:linear-gradient(150deg,#10203aab,#060c1bbd);border-color:#a8cbff45;box-shadow:0 12px 32px #02040d44,inset 0 1px 0 #e1edff35}
+html[data-navigation=continuous] .step p,html[data-navigation=continuous] .service-row p,html[data-navigation=continuous] .service-row span{color:#d5e0f4;text-shadow:0 1px 3px #020613}
+html[data-navigation=continuous] [data-layer]{opacity:calc(.48 + .52*var(--layer-open,1));translate:0 calc((var(--layer-open,1) - 1)*42px);scale:calc(.965 + .035*var(--layer-open,1));transform-origin:50% 0}
+html[data-navigation=continuous] :is(.section-index,.display)[data-layer]{scale:none;translate:0 calc((var(--layer-open,1) - 1)*22px)}
+html[data-navigation=continuous] [data-layer]:focus-within{opacity:1;translate:none;scale:none}
+html[data-navigation=continuous] header.scrolled{background:#071021a8;border-color:#a9c8ff23;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@supports((backdrop-filter:blur(6px)) or (-webkit-backdrop-filter:blur(6px))){
+ @media(min-width:701px){html[data-navigation=continuous] .work .project,html[data-navigation=continuous] #services>.reveal:last-child{-webkit-backdrop-filter:blur(6px) saturate(1.16);backdrop-filter:blur(6px) saturate(1.16)}}
+ @media(max-width:700px){html[data-navigation=continuous] #services>.reveal:last-child{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}}
+}
+@media(max-width:700px){html[data-navigation=continuous] [data-layer]{translate:0 calc((var(--layer-open,1) - 1)*28px)}html[data-navigation=continuous] :is(.section-index,.display)[data-layer]{translate:0 calc((var(--layer-open,1) - 1)*14px)}}
+@media(prefers-reduced-motion:reduce){html[data-navigation=continuous] #home .hero-content{opacity:1;translate:none}html[data-navigation=continuous] [data-layer],html[data-navigation=continuous] :is(.section-index,.display)[data-layer]{opacity:1;translate:none;scale:none}}
+html[data-navigation=continuous][data-motion=paused] #home .hero-content{opacity:1;translate:none}
+html[data-navigation=continuous][data-motion=paused] [data-layer],html[data-navigation=continuous][data-motion=paused] :is(.section-index,.display)[data-layer]{opacity:1;translate:none;scale:none}

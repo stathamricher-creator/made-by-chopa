@@ -11,8 +11,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   gesture:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [gesture_stage, continuous_meadow]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,15 +24,22 @@ jobs:
           python-version: '3.12'
       - run: |
           python -m pip install playwright==1.57.0
-          for attempt in 1 2 3; do python -m playwright install --with-deps chromium && break; test "$attempt" -lt 3 || exit 1; sleep 5; done
+          # Runner already ships browser system libraries. Avoid unrelated apt repositories.
+          for attempt in 1 2 3; do python -m playwright install chromium && break; test "$attempt" -lt 3 || exit 1; sleep 5; done
+          if ! python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"; then
+            # Only on this ephemeral runner, disable the unrelated Microsoft apt source that returned 403.
+            for f in /etc/apt/sources.list.d/*; do
+              if [ -f "$f" ] && grep -q 'packages.microsoft.com' "$f"; then sudo mv "$f" "$f.disabled"; fi
+            done
+            python -m playwright install-deps chromium
+          fi
       - run: |
           python -m http.server 8083 > /tmp/gesture-http.log 2>&1 &
-          python tests/gesture_stage.py
-          python tests/continuous_meadow.py
+          python tests/${{ matrix.suite }}.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gesture-stage
+          name: ${{ matrix.suite }}
           path: |
             gesture-test-results/
             continuous-test-results/
