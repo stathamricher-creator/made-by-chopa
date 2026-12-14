@@ -11,11 +11,12 @@ layout(location=6) in float aColor;
 uniform vec3 uCamera;
 uniform vec2 uOptics;
 uniform float uPitch,uTime;
+uniform vec4 uRipple; // origin in NDC, age, strength
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
 uniform bool uSprite;
 out vec3 vNormal,vView,vWorld;
 out vec2 vUV;
-out float vDepth,vType,vColor,vAge,vPhase;
+out float vDepth,vType,vColor,vAge,vPhase,vRipple;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  vec3 p=aPosition,n=aNormal;
@@ -32,7 +33,13 @@ void main(){
  vec2 screen=vec2(origin.x*uOptics.x,(origin.y*cp-origin.z*sp)*uOptics.y)/max(depth,.2);
  vec2 delta=screen-uInteraction.xy;
  float nearInfluence=exp(-dot(delta,delta)*9.)*uInteraction.z*(1.-smoothstep(8.,23.,depth));
- wind+=clamp(delta.x*1.6,-.45,.45)*nearInfluence;
+ float radius=length((screen-uRipple.xy)*vec2(uOptics.y/uOptics.x,1.));
+ float front=uRipple.z*.85;
+ float wavefront=exp(-pow((radius-front)/.16,2.))*exp(-uRipple.z*.85)*uRipple.w;
+ float ripple=wavefront*(1.-smoothstep(20.,58.,depth));
+ wind+=clamp(delta.x*1.6,-.45,.45)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.43;
+ side+=ripple*.17;
+ vRipple=ripple;
  side+=nearInfluence*.09;
  if(uSprite){p.xy*=vec2(1.,1.35);p.y+=.60;p.y*=aPose.w;p.z=0.;}
  else {
@@ -54,7 +61,7 @@ export const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vNormal,vView,vWorld;
 in vec2 vUV;
-in float vDepth,vType,vColor,vAge,vPhase;
+in float vDepth,vType,vColor,vAge,vPhase,vRipple;
 uniform bool uSprite;uniform float uSpecies;
 uniform vec3 uLight;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
@@ -105,6 +112,7 @@ void main(){
    color=vec3(.72,.60,.34)*granule*(.39+.61*diff)+neon*uNeon*.12;
   }
  }
+ color+=neon*vRipple*(uSprite?.38:(vType<.5?.47:.12));
  color=mix(color,vec3(.025,.027,.049),fog*.40);
  color=color/(1.+.65*max(color-vec3(.78),vec3(0.)));
  outColor=vec4(clamp(color,0.,1.),1.);
