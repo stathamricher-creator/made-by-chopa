@@ -1,6 +1,7 @@
 // Field Lab: shared GLSL ES 3.00 shaders and instanced WebGL2 renderer.
 import {VERTEX,FRAGMENT} from './field-shaders.mjs';
 import {createPollen} from './pollen.mjs';
+import {createMeadow} from './meadow.mjs';
 export function createRenderer(canvas,groups,meshFactory){
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
  if(!gl)throw Error('WebGL2 unavailable');
@@ -27,7 +28,7 @@ export function createRenderer(canvas,groups,meshFactory){
 
  // Bounded, half-resolution, separable highlight bloom. Scene is RGBA8,
  // not HDR; preserve transparent background and the opaque petal detail.
- let post=null,postFailed=false,pollen=null,pollenFailed=false;
+ let post=null,postFailed=false,pollen=null,pollenFailed=false,meadow=null,meadowFailed=false;
  const fullscreen=`#version 300 es
  precision highp float;out vec2 uv;
  void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
@@ -131,14 +132,17 @@ export function createRenderer(canvas,groups,meshFactory){
   const optical=(mode==='hybrid'||(mode==='near'&&optics.adaptiveGlow===true))&&(strength>0||contact>0)&&preparePost(canvas.width,canvas.height);
   const pollenAmount=Math.max(0,Math.min(1,optics.pollen??0));
   gl.bindFramebuffer(gl.FRAMEBUFFER,optical?post.scene.fbo:null);
-  gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));
+  gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  let groundTriangles=0;
+  if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}
+  gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));
   const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);gl.uniform1f(u.uNeon,neon);
   let calls=0,triangles=0,instances=0;
   for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:b.sprite;gl.bindVertexArray(a.vao);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,a.instances);calls++;triangles+=a.count/3*a.instances;instances+=a.instances}
   gl.bindVertexArray(null);
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount)}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
-  if(optical)finishPost(strength,contact,cam,neon);const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);return {calls,triangles,instances,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0};
+  if(optical)finishPost(strength,contact,cam,neon);const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);return {calls,triangles,instances,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles};
  }
- function dispose(){pollen?.dispose();pollen=null;freePost();for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
+ function dispose(){meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
  return {draw,dispose};
 }
