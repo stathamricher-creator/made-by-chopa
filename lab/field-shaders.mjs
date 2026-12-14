@@ -56,12 +56,18 @@ in vec2 vUV;
 in float vDepth,vType,vColor,vAge,vPhase;
 uniform bool uSprite;uniform float uSpecies;
 uniform vec3 uLight;
-uniform float uTransmission,uOcclusion;
+uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
 vec3 tint(float c){if(c<.5)return vec3(.99,.97,.94);if(c<1.5)return vec3(.88,.82,.98);if(c<2.5)return vec3(.78,.93,.91);return vec3(.96,.83,.88);}
+vec3 emissionTint(float c,float phase){
+ if(c<.5)return mix(vec3(.43,.56,1.),vec3(.88,.52,1.),.5+.5*sin(phase));
+ if(c<1.5)return vec3(.72,.30,1.);
+ if(c<2.5)return vec3(.22,.86,1.);
+ return vec3(1.,.32,.68);
+}
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
- vec3 color=tint(vColor);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
+ vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);float pulse=.86+.14*sin(uTime*.64+vPhase+vDepth*.075);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
  if(uSprite){
   vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase,r=length(p);
   float count=petals(uSpecies);float petal=.33+.47*pow(abs(cos(a*count*.5)),1.6+.7*sin(vPhase));
@@ -71,7 +77,9 @@ void main(){
   float leaf=max(1.-smoothstep(.75,1.,length(l)),1.-smoothstep(.75,1.,length(l2)));
   float alpha=max(flower,max(stem,leaf*.8));if(alpha<.35)discard;
   color=mix(vec3(.085,.18,.13),color*(.68+.30*clamp(r,0.,1.)),flower);
-  if(r<.12)color=vec3(.69,.61,.43);
+  float edge=smoothstep(.22,.65,r);
+  color+=neon*flower*uNeon*pulse*(.12+.30*edge);
+  if(r<.12)color=mix(vec3(.69,.61,.43),neon*.82,uNeon*.45);
  }else{
   vec3 n=normalize(vNormal),view=normalize(vView);if(dot(n,view)<0.)n=-n;
   vec3 light=normalize(uLight);float nl=dot(n,light),diff=max(nl,0.);
@@ -81,17 +89,17 @@ void main(){
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*vec3(.58,.55,.69),color,root);
    float rootAO=1.-uOcclusion*.23*(1.-smoothstep(.06,.68,vUV.x));
-   color=base*veins*(.34+.42*diff+.12*hemi+transmitted)*rootAO+color*rim*.065;
+   color=base*veins*(.34+.42*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.12+.22*root+.24*rim);
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.052,.15,.10):vec3(.11,.24,.17);
    float vein=vType>1.5?exp(-abs(vUV.y-.5)*28.)*.09:0.;
    color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52);
   }else{
    float granule=.84+.16*cos(vUV.x*55.)*cos(vUV.y*76.);
-   color=vec3(.72,.60,.34)*granule*(.39+.61*diff);
+   color=vec3(.72,.60,.34)*granule*(.39+.61*diff)+neon*uNeon*.12;
   }
  }
  color=mix(color,vec3(.025,.027,.049),fog*.44);
- color=color/(1.+.12*max(color-vec3(.72),vec3(0.)));
+ color=color/(1.+.65*max(color-vec3(.78),vec3(0.)));
  outColor=vec4(clamp(color,0.,1.),1.);
 }`;
