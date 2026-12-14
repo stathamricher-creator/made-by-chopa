@@ -22,6 +22,37 @@ with sync_playwright() as p:
         renderer=page.evaluate("document.documentElement.dataset.renderer")
         assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
         page.screenshot(path=str(OUT/f"{name}.png"))
+        if name in ("desktop","mobile"):
+            # Freeze only the graphics scheduler, retain the actual rendered backdrop.
+            page.evaluate("Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))")
+            sub=page.locator(".hero p")
+            sub.scroll_into_view_if_needed()
+            page.wait_for_timeout(300)
+            fg=sub.evaluate("e=>getComputedStyle(e).color")
+            original=sub.screenshot(path=str(OUT/f"hero-subtitle-{name}.png"))
+            old=sub.evaluate("""e=>{const before=e.getAttribute('style');e.style.setProperty('color','transparent','important');e.style.setProperty('text-shadow','none','important');return before}""")
+            backdrop=sub.screenshot()
+            sub.evaluate("(e,old)=>old===null?e.removeAttribute('style'):e.setAttribute('style',old)",old)
+            page.evaluate("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))")
+            contrast=page.evaluate("""async ({a,b,fg})=>{
+                async function pixels(src){
+                    const img=new Image();img.src='data:image/png;base64,'+src;await img.decode();
+                    const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+                    const x=c.getContext('2d');x.drawImage(img,0,0);return x.getImageData(0,0,c.width,c.height).data;
+                }
+                const A=await pixels(a),B=await pixels(b),F=fg.match(/[0-9.]+/g).slice(0,3).map(Number);
+                const lum=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+                const L=lum(F),ratios=[];
+                for(let i=0;i<A.length;i+=4){
+                    const p=[A[i],A[i+1],A[i+2]],q=[B[i],B[i+1],B[i+2]];
+                    if(p.every((v,k)=>Math.abs(v-F[k])<28)&&Math.max(...p.map((v,k)=>Math.abs(v-q[k])))>45){
+                        const l=lum(q);ratios.push((Math.max(L,l)+.05)/(Math.min(L,l)+.05));
+                    }
+                }
+                ratios.sort((x,y)=>x-y);return {samples:ratios.length,p05:ratios[Math.floor(ratios.length*.05)]||0,min:ratios[0]||0};
+            }""",{"a":base64.b64encode(original).decode(),"b":base64.b64encode(backdrop).decode(),"fg":fg})
+            print("Hero subtitle sampled contrast",name,contrast,flush=True)
+            assert contrast["samples"]>30 and contrast["p05"]>=4.5,contrast
         if name=="desktop":
             page.evaluate("Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))")
             page.wait_for_timeout(350)
@@ -105,6 +136,29 @@ with sync_playwright() as p:
             else:
                 assert boxes[1]["y"]>boxes[0]["y"] and boxes[0]["w"]>280,boxes
             page.locator("#works").screenshot(path=str(OUT/f"gallery-{name}.png"))
+            page.locator("#process").scroll_into_view_if_needed()
+            page.wait_for_timeout(800)
+            steps=page.locator("#process .step")
+            assert steps.count()==4
+            sizes=steps.evaluate_all("es=>es.map(e=>({x:e.offsetLeft,y:e.offsetTop,w:e.offsetWidth,h:e.offsetHeight,text:e.innerText,overflow:e.scrollWidth>e.clientWidth+2}))")
+            assert all(x["text"] and not x["overflow"] for x in sizes),sizes
+            assert len({x["y"] for x in sizes})==(1 if name=="desktop" else 2),sizes
+            page.locator("#process").screenshot(path=str(OUT/f"process-{name}.png"))
+            print("Process layout",name,sizes,flush=True)
+            if name=="desktop":
+                action=page.locator(".hero .round")
+                action.scroll_into_view_if_needed()
+                action.focus()
+                assert action.evaluate("e=>getComputedStyle(e).outlineStyle==='solid'&&parseFloat(getComputedStyle(e).outlineWidth)>=2")
+                action.hover()
+                page.wait_for_timeout(400)
+                assert action.evaluate("e=>getComputedStyle(e).boxShadow!=='none'")
+                page.mouse.down()
+                page.wait_for_timeout(350)
+                transform=action.evaluate("e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).a")
+                page.mouse.up()
+                assert .91<=transform<=.98,transform
+                print("Focus, hover and active feedback passed",flush=True)
         if name=="mobile":
             page.locator(".real-case img").last.scroll_into_view_if_needed()
             page.locator("#works").scroll_into_view_if_needed()
@@ -145,7 +199,7 @@ with sync_playwright() as p:
                     return {stats,pixels,png:c.toDataURL('image/png')};
                 };
                 try{
-                    const off=snap(0,0),on=snap(.24,0),shadow=snap(0,.62),wind=snap(0,0,[0,0,0],1.7),touch=snap(0,0,[0,-.55,1],0),lit=snap(.52,.62,[0,0,0],0,.68);
+                    const off=snap(0,0),on=snap(.24,0),shadow=snap(0,.62),wind=snap(0,0,[0,0,0],1.7),touch=snap(0,0,[0,-.55,1],0),lit=snap(.43,.62,[0,0,0],0,.68);
                     let changed=0,halo=0,opaque=0,peak=0,shadowed=0,windChanged=0,touchChanged=0,neonChanged=0,neonHalo=0;
                     for(let i=0;i<off.pixels.length;i+=4){
                         const a=off.pixels,b=on.pixels;
@@ -192,6 +246,7 @@ with sync_playwright() as p:
     page.goto(URL,wait_until="load")
     page.wait_for_function("document.documentElement.dataset.renderer==='canvas2d'")
     assert page.locator(".scene-intro").evaluate("e=>getComputedStyle(e).display")=="none"
+    assert page.locator(".hero .round").evaluate("e=>getComputedStyle(e).transitionDuration.split(',').every(s=>parseFloat(s)===0)")
     page.locator("#menu-toggle").click()
     page.locator("#site-nav a[href='#works']").click()
     page.locator("[data-project=account]").click()
