@@ -35,8 +35,12 @@ with sync_playwright() as p:
             page.keyboard.press("Escape")
             assert not page.locator("#site-nav").is_visible()
         if name=="mobile":
+            page.locator("#works").scroll_into_view_if_needed()
+            page.wait_for_function("[...document.querySelectorAll(\'.real-case img\')].length===4 && [...document.querySelectorAll(\'.real-case img\')].every(i=>i.complete&&i.naturalWidth>0)")
+            page.screenshot(path=str(OUT/"real-cases-mobile.png"))
             page.locator("[data-project=account]").click()
             assert page.locator("dialog").is_visible()
+            page.wait_for_function("[...document.querySelectorAll(\'.case-detail img\')].length===2 && [...document.querySelectorAll(\'.case-detail img\')].every(i=>i.complete&&i.naturalWidth>0)")
             page.keyboard.press("Escape")
             assert not page.locator("dialog").is_visible()
             assert page.locator("[data-project=account]").evaluate("e=>e===document.activeElement")
