@@ -1,4 +1,4 @@
-// Optical Atmosphere 0.1 — shared GLSL ES 3.00 source.
+// Optical Atmosphere 0.2 — shared GLSL ES 3.00 source.
 export const VERTEX = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPosition;
@@ -39,6 +39,8 @@ in vec3 vNormal,vView;
 in vec2 vUV;
 in float vDepth,vType,vColor,vAge;
 uniform bool uSprite;uniform float uSpecies;
+uniform vec3 uLight;
+uniform float uTransmission,uOcclusion;
 out vec4 outColor;
 vec3 tint(float c){if(c<.5)return vec3(.99,.97,.94);if(c<1.5)return vec3(.88,.82,.98);if(c<2.5)return vec3(.78,.93,.91);return vec3(.96,.83,.88);}
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
@@ -56,13 +58,14 @@ void main(){
   if(r<.12)color=vec3(.69,.61,.43);
  }else{
   vec3 n=normalize(vNormal),view=normalize(vView);if(dot(n,view)<0.)n=-n;
-  vec3 light=normalize(vec3(-.43,.79,-.44));float nl=dot(n,light),diff=max(nl,0.);
+  vec3 light=normalize(uLight);float nl=dot(n,light),diff=max(nl,0.);
   float hemi=.5+.5*n.y;float rim=pow(1.-abs(dot(n,view)),2.5);
   if(vType<.5){
    float root=smoothstep(.02,.65,vUV.x);float veins=.96+.04*cos((vUV.y-.5)*24.+vUV.x*5.);
-   float transmitted=max(-nl,0.)*(.30+.24*root);
+   float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*vec3(.58,.55,.69),color,root);
-   color=base*veins*(.34+.42*diff+.12*hemi+transmitted)+color*rim*.065;
+   float rootAO=1.-uOcclusion*.23*(1.-smoothstep(.06,.68,vUV.x));
+   color=base*veins*(.34+.42*diff+.12*hemi+transmitted)*rootAO+color*rim*.065;
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.052,.15,.10):vec3(.11,.24,.17);
    float vein=vType>1.5?exp(-abs(vUV.y-.5)*28.)*.09:0.;
@@ -73,5 +76,6 @@ void main(){
   }
  }
  color=mix(color,vec3(.025,.027,.049),fog*.57);
+ color=color/(1.+.12*max(color-vec3(.72),vec3(0.)));
  outColor=vec4(clamp(color,0.,1.),1.);
 }`;
