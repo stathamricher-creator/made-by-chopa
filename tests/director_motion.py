@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(URL,wait_until="load")
     page.wait_for_function("document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
-    page.wait_for_function("Number(document.documentElement.dataset.scenePollen)===180",timeout=30000)
+    page.wait_for_function("Number(document.documentElement.dataset.scenePollen)===180 && Number(document.documentElement.dataset.sceneGroundTriangles)>20000",timeout=30000)
     first=page.evaluate("document.documentElement.dataset.sceneCamera")
     page.screenshot(path=str(OUT/"opening.png"))
     page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
@@ -30,6 +30,43 @@ with sync_playwright() as p:
     page.wait_for_function("Number(document.documentElement.dataset.sceneProgress)<.04",timeout=60000)
     assert not errors,errors
     print("Autonomous shot, depth-aware pollen, three scroll stops and reverse passed",first,end,flush=True)
+    # Frozen same-camera terrain ablation and LOD comparison; timings are
+    # synchronous software GPU draw+finish, not physical-device FPS.
+    metrics=page.evaluate("""async ()=>{
+      const {createRenderer}=await import('../lab/field-renderer.mjs');
+      const {createCinematicField,directedCamera,groupField}=await import('../lab/field-layout.mjs');
+      const {createFlowerMesh}=await import('../lab/botanical-mesh.mjs');
+      const c=document.createElement('canvas');c.width=640;c.height=360;
+      const r=createRenderer(c,groupField(createCinematicField()),createFlowerMesh),gl=c.getContext('webgl2');
+      const cam=directedCamera(640,360,0,0,0,4.2);
+      const opts={bloom:.46,contact:.62,neon:.72,pollen:0};
+      function snap(mode,terrain){
+        const o={...opts,terrain,adaptiveGlow:true};
+        r.draw(cam,2,mode,o);gl.finish();
+        let stats,times=[];
+        for(let i=0;i<5;i++){const t=performance.now();stats=r.draw(cam,2,mode,o);gl.finish();times.push(performance.now()-t)}
+        const pixels=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        return {stats,times,pixels,png:c.toDataURL('image/png')};
+      }
+      try{
+        const bare=snap('hybrid',false),ground=snap('hybrid',true),near=snap('near',true),sprites=snap('sprites',true);
+        let covered=0,changed=0;
+        for(let i=0;i<bare.pixels.length;i+=4){
+          if(bare.pixels[i+3]<8&&ground.pixels[i+3]>245)covered++;
+          if(Math.max(...[0,1,2].map(k=>Math.abs(bare.pixels[i+k]-ground.pixels[i+k])))>8)changed++;
+        }
+        const summary=v=>({stats:v.stats,times:v.times,png:v.png});
+        return {bare:summary(bare),ground:summary(ground),near:summary(near),sprites:summary(sprites),covered,changed,error:gl.getError()};
+      }finally{r.dispose()}
+    }""")
+    import base64
+    for name in ['bare','ground','near','sprites']:
+        item=metrics[name]
+        (OUT/f"field-{name}.png").write_bytes(base64.b64decode(item.pop("png").split(",",1)[1]))
+    assert metrics["covered"]>1000 and metrics["changed"]>1000 and metrics["error"]==0,metrics
+    assert metrics["ground"]["stats"]["groundTriangles"]>20000
+    assert metrics["ground"]["stats"]["triangles"]>metrics["near"]["stats"]["triangles"]>metrics["sprites"]["stats"]["triangles"]
+    print("Terrain and LOD ablation",metrics,flush=True)
     context.close()
     for name,w,h in [("mobile",390,844),("fullhd",1920,1080)]:
         page=browser.new_page(viewport={"width":w,"height":h},reduced_motion="reduce")
