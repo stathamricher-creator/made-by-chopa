@@ -53,8 +53,13 @@ function mount(){
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const cam=directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(root.dataset.navigation==='stage'?1-.45*progress:1-progress)],neon:.72-.27*progress,bloom:.46-.19*progress,adaptiveGlow:true,terrain:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress,.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.72-.27*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneGroundTriangles=String(stats.groundTriangles);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
-  const shot=transitionShot(progress,still),opacity=shot.opacity;
+  const stage=root.dataset.navigation==='stage',chapter=stage?Math.max(0,Math.min(4,Number(root.dataset.scenePosition)||0)):0;
+  const levels=[1,.31,.16,.19,.30],k=Math.min(3,Math.floor(chapter)),mix=chapter-k;
+  const chapterLight=levels[k]+(levels[k+1]-levels[k])*mix;
+  if(stage&&!still&&chapter>.8){cam.x+=sx*.10*weight;cam.y+=sy*.065*weight;}
+  const glowLift=stage&&!still?weight*.11:0;
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(root.dataset.navigation==='stage'?1-.45*progress:1-progress)],neon:.72-.27*progress,bloom:.46-.19*progress+glowLift,adaptiveGlow:true,terrain:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress+(stage?ix*weight*.25:0),.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.72-.27*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneGroundTriangles=String(stats.groundTriangles);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  const shot=transitionShot(progress,still),opacity=stage&&chapter>=1?chapterLight+glowLift:shot.opacity;
   canvas.style.transform=shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none';
   root.dataset.sceneLift=shot.lift.toFixed(3);
   root.style.setProperty('--field-lift',shot.lift.toFixed(3));
