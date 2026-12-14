@@ -550,3 +550,28 @@ html[data-navigation=continuous] .process .step .process-diagram{opacity:calc(.7
 @media(prefers-reduced-motion:reduce){.chapter-optic i,.service-row summary::before{transform:none!important}.chapter-optic b{left:auto;right:0;transform:none!important}}
 html[data-motion=paused] .chapter-optic i,html[data-motion=paused] .service-row summary::before{transform:none!important}
 html[data-motion=paused] .chapter-optic b{left:auto;right:0;transform:none!important}
+
+/* 0.34: optical choreography across all chapters; no new WebGL context or hit target. */
+html[data-navigation=continuous] .work-scene{margin:clamp(12px,2.5vw,25px) auto clamp(20px,3vw,40px);width:min(100%,1000px)}
+.work-scene svg{max-height:150px}
+.work-scene .frame-left,.work-scene .frame-right{transform-box:fill-box;transform-origin:center}
+.work-scene .frame-left{transform:translateX(calc((var(--scene-phase) - 1)*65px)) rotate(calc((1 - var(--scene-phase))*-12deg));opacity:calc(.35 + .65*var(--scene-phase))}
+.work-scene .frame-right{transform:translateX(calc((1 - var(--scene-phase))*65px)) rotate(calc((1 - var(--scene-phase))*12deg));opacity:calc(.35 + .65*var(--scene-phase))}
+.work-scene .frame-curves{opacity:calc(.24 + .76*var(--scene-phase))}
+.work-scene[data-scene-visible=true] .frame-focus{animation:frame-focus-breathe 3.6s ease-in-out infinite alternate}
+@keyframes frame-focus-breathe{from{opacity:.55}to{opacity:1}}
+.glass-light{display:none}
+html[data-navigation=continuous] :is(.project,.step,.service-row summary)>.glass-light{display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:5;opacity:0;transition:opacity .42s ease}
+.glass-light i{position:absolute;left:0;top:0;width:180px;height:180px;margin:-90px 0 0 -90px;border-radius:50%;background:radial-gradient(circle,#d9f3ff31 0%,#65a7ff1c 32%,#568cff07 55%,transparent 72%);transform:translate3d(var(--optic-x,0px),var(--optic-y,0px),0);pointer-events:none}
+html[data-navigation=continuous] [data-optic-active=true]>.glass-light{opacity:1;transition:opacity .14s ease}
+html[data-navigation=continuous] .work .project{border-color:#b1d4ff58;box-shadow:0 20px 50px #01081755,inset 0 1px 0 #e1edff3b,inset 0 -1px 0 #6e9eff18}
+html[data-navigation=continuous] .process .step{border-color:#a8cbff55;box-shadow:0 12px 32px #02040d44,inset 0 1px 0 #e1edff40,inset 0 -1px 0 #6e9eff18}
+html[data-navigation=continuous] .finale-art[data-finale-visible=true] .finale-stars{animation:finale-star-breathe 4s ease-in-out infinite alternate}
+html[data-navigation=continuous] .finale-art[data-finale-visible=true] .finale-orbits{animation:finale-orbit-drift 19s ease-in-out infinite alternate;transform-box:view-box;transform-origin:500px 250px}
+@keyframes finale-star-breathe{0%{opacity:.35}100%{opacity:.95}}
+@keyframes finale-orbit-drift{0%{transform:rotate(-5deg)}100%{transform:rotate(5deg)}}
+html[data-page-hidden=true] :is(.frame-focus,.finale-stars,.finale-orbits){animation-play-state:paused!important}
+html[data-motion=paused] :is(.frame-focus,.finale-stars,.finale-orbits){animation:none!important}
+html[data-motion=paused] .glass-light{display:none!important}
+@media(prefers-reduced-motion:reduce){.glass-light{display:none!important}.frame-focus,.finale-stars,.finale-orbits{animation:none!important}}
+@media(max-width:700px){html[data-navigation=continuous] .work-scene{margin:10px auto 22px}.work-scene svg{max-height:100px}.glass-light i{width:128px;height:128px;margin:-64px 0 0 -64px}}

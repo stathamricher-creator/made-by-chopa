@@ -1,7 +1,7 @@
 name: Cross-browser customer route
 on:
   push:
-    branches: ['cinematic/0.29', 'cinematic/0.30', 'cinematic/0.31', 'cinematic/0.32', 'cinematic/0.33']
+    branches: ['cinematic/0.29', 'cinematic/0.30', 'cinematic/0.31', 'cinematic/0.32', 'cinematic/0.33', 'cinematic/0.34']
     paths: ['preview/**','lab/**','tests/cross_browser.py','.github/workflows/cross-browser.yml']
   workflow_dispatch:
 permissions:

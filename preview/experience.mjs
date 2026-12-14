@@ -24,6 +24,12 @@ const choreograph=()=>{
  const hero=$('#home'),root=document.documentElement,process=$('#process'),steps=[...document.querySelectorAll('#process .step')];
  const services=[...document.querySelectorAll('#services details.service-row')];
  const chapters=[...document.querySelectorAll('main>section:not(#home)')];
+ const opticalTargets=[...document.querySelectorAll('.project,.step,.service-row summary')];
+ let activeOptic=null,opticPoint=null;
+ const finaleArt=$('.finale-art');
+ const finaleObserver=typeof IntersectionObserver==='function'&&finaleArt?new IntersectionObserver(([entry])=>state(finaleArt,'finaleVisible',String(entry.isIntersecting)),{threshold:.05}):null;
+ if(finaleObserver)finaleObserver.observe(finaleArt);
+
  const scenes=[...document.querySelectorAll('[data-motion-scene]')];
  const cardObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries)entry.target.dataset.cardVisible=String(entry.isIntersecting)},{threshold:.01}):null;
  if(cardObserver)for(const card of cards)cardObserver.observe(card);
@@ -75,17 +81,37 @@ const choreograph=()=>{
    write(card,'--shine-x',p?(50+p.x*40).toFixed(1)+'%':'50%');
    write(card,'--shine-y',p?(50+p.y*40).toFixed(1)+'%':'35%');
   }
+  if(activeOptic&&opticPoint&&!still){
+   write(activeOptic,'--optic-x',Math.round(opticPoint.x)+'px');
+   write(activeOptic,'--optic-y',Math.round(opticPoint.y)+'px');
+   state(activeOptic,'opticActive','true');
+  }
   if(finale){const b=finale.getBoundingClientRect(),v=still?1:document.documentElement.dataset.navigation==='stage'?ease(1-Math.abs(4-(Number(document.documentElement.dataset.scenePosition)||0))*1.18):ease((h*.92-b.top)/(h*.66));write(finale,'--finale',v.toFixed(3));state(finale,'finaleShot',v.toFixed(3));}
  }
  const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(render)};
+ function clearOptic(target=activeOptic){if(target&&activeOptic===target){state(target,'opticActive','false');activeOptic=null;opticPoint=null}}
+ function moveOptic(e){
+  if(reduced()||(e.pointerType==='mouse'&&!fine.matches)||!isNative())return;
+  const target=e.currentTarget;
+  if(activeOptic!==target){clearOptic();activeOptic=target}
+  const b=target.getBoundingClientRect();
+  opticPoint={x:Math.max(0,Math.min(b.width,e.clientX-b.left)),y:Math.max(0,Math.min(b.height,e.clientY-b.top))};
+  schedule();
+ }
+ for(const target of opticalTargets){
+  for(const name of ['pointermove','pointerdown'])target.addEventListener(name,moveOptic,{passive:true});
+  for(const name of ['pointerleave','pointercancel'])target.addEventListener(name,()=>clearOptic(target),{passive:true});
+  target.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')clearOptic(target)},{passive:true});
+ }
+
  for(const card of cards){
   card.addEventListener('pointermove',e=>{if(reduced()||(e.pointerType==='mouse'&&!fine.matches))return;const b=card.getBoundingClientRect();pointer.set(card,{x:clamp((e.clientX-b.left)/b.width)*2-1,y:clamp((e.clientY-b.top)/b.height)*2-1});schedule()},{passive:true});
   for(const type of ['pointerleave','pointerup','pointercancel'])card.addEventListener(type,()=>{pointer.delete(card);schedule()},{passive:true});
  }
  addEventListener('scroll',schedule,{passive:true,capture:true});addEventListener('scene-navigation',schedule);addEventListener('resize',invalidateGeometry,{passive:true});
- addEventListener('scene-motion-change',()=>{pointer.clear();schedule()});addEventListener('scene-layout-change',invalidateGeometry);
- mq.addEventListener?.('change',schedule);fine.addEventListener?.('change',schedule);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;pointer.clear()}else schedule()});
+ addEventListener('scene-motion-change',()=>{pointer.clear();clearOptic();schedule()});addEventListener('scene-layout-change',invalidateGeometry);
+ mq.addEventListener?.('change',()=>{clearOptic();schedule()});fine.addEventListener?.('change',schedule);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;pointer.clear();clearOptic()}else schedule()});
  schedule();
 };
 choreograph();
