@@ -1,0 +1,71 @@
+"""Browser regression suite. Run against an HTTP-served checkout."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get("CHOPA_BASE_URL", "http://127.0.0.1:8080/").rstrip("/")
+OUT = Path(os.environ.get("CHOPA_TEST_OUT", "test-results"))
+OUT.mkdir(parents=True, exist_ok=True)
+URL = BASE + "/preview/"
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True, args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
+    for name,w,h in [("desktop",1440,810),("mobile",390,844),("fullhd",1920,1080),("landscape",844,390)]:
+        page=browser.new_page(viewport={"width":w,"height":h},device_scale_factor=1)
+        errors=[]
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        page.goto(URL,wait_until="load")
+        page.wait_for_function("['webgl2','canvas2d'].includes(document.documentElement.dataset.renderer)")
+        page.wait_for_timeout(1200)
+        renderer=page.evaluate("document.documentElement.dataset.renderer")
+        assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
+        page.screenshot(path=str(OUT/f"{name}.png"))
+        page.evaluate("window.scrollTo({top:innerHeight*1.1,behavior:'instant'})")
+        page.wait_for_function("Number(document.documentElement.dataset.sceneProgress)>.96")
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        page.wait_for_function("Number(document.documentElement.dataset.sceneProgress)<.04")
+        if w<701:
+            page.locator("#menu-toggle").click()
+            assert page.locator("#site-nav").is_visible()
+            page.keyboard.press("Escape")
+            assert not page.locator("#site-nav").is_visible()
+        if name=="mobile":
+            page.locator("[data-project=account]").click()
+            assert page.locator("dialog").is_visible()
+            page.keyboard.press("Escape")
+            assert not page.locator("dialog").is_visible()
+            page.locator("details.service-row summary").first.click()
+            assert page.locator("details.service-row").first.evaluate("e=>e.open")
+            page.locator("#brief").click()
+            assert page.locator("#brief-form").is_visible()
+            page.keyboard.press("Escape")
+            page.locator("#motion-control").click()
+            page.wait_for_function("document.documentElement.dataset.sceneProgress==='0.000'")
+            assert page.evaluate("document.documentElement.dataset.motion")=="paused"
+        if name=="desktop" and renderer=="webgl2":
+            can_lose=page.evaluate("""()=>{const gl=document.querySelector('#garden').getContext('webgl2');const ext=gl.getExtension('WEBGL_lose_context');if(!ext)return false;window.__testLoss=ext;ext.loseContext();return true}""")
+            if can_lose:
+                page.wait_for_function("document.documentElement.dataset.renderer==='canvas2d'")
+                page.evaluate("window.__testLoss.restoreContext()")
+                page.wait_for_function("document.documentElement.dataset.renderer==='webgl2'",timeout=15000)
+                print("context loss and restore passed",flush=True)
+            else: print("context loss extension unavailable",flush=True)
+        assert not errors,errors
+        print(name,renderer,flush=True)
+        if name=="desktop" and os.getenv("CHOPA_REQUIRE_GPU")=="1": assert renderer=="webgl2","WebGL2 required"
+        page.close()
+    page=browser.new_page(viewport={"width":390,"height":844},java_script_enabled=False)
+    page.goto(URL,wait_until="load")
+    assert page.locator(".hero h1").is_visible()
+    assert page.locator("details.service-row summary").count()==5
+    assert page.locator("#garden-poster").is_visible()
+    page.screenshot(path=str(OUT/"no-js.png"))
+    page.close()
+    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    page.add_init_script("HTMLCanvasElement.prototype.getContext=function(){return null}")
+    page.goto(URL,wait_until="load")
+    page.wait_for_function("document.documentElement.dataset.renderer==='poster'")
+    assert page.locator("#garden-poster").is_visible()
+    page.screenshot(path=str(OUT/"poster.png"))
+    page.close()
+    browser.close()
