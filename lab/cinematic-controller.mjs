@@ -1,4 +1,4 @@
-import {createCinematicField,directedCamera,livingCamera,meadowCamera,worldFlow,project,groupField} from './field-layout.mjs';
+import {createCinematicField,directedCamera,livingCamera,meadowCamera,worldFlow,meadowFlow,project,groupField} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
@@ -67,15 +67,14 @@ function mount(){
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const stage=root.dataset.navigation==='stage',native=continuous(),live=stage||native,chapter=stage?Math.max(0,Math.min(4,Number(root.dataset.scenePosition)||0)):native?chapterPosition:0;
   const cam=native?meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
-  const flow=live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
-  if(native){const sectionPulse=Math.pow(Math.sin(Math.PI*(chapter-Math.floor(chapter))),2);flow.energy*=.40*Math.min(1,scrollTravel+.20);flow.energy+=.13*sectionPulse*Math.min(1,scrollTravel+.12);}
+  const flow=native?meadowFlow(chapter,scrollTravel,still):live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
   const chapterLight=native?meadowLighting(chapter):chapterIllumination(chapter);
   const travel=still?0:native?Math.min(1,scrollTravel):stage?Math.min(1,Number(root.dataset.sceneTravel)||0):0;
   // In settled secondary chapters the background stays alive at a bounded paint cadence.
   const idleStage=live&&chapter>.85&&travel<.025&&Math.abs(chapterTarget-chapterPosition)<.01&&weight<.03&&ripple[3]===0&&ripple2[3]===0;
   if(renderer&&!still&&idleStage&&ms-lastPaintGPU<32){schedule();return}lastPaintGPU=ms;
   if(stage&&!still&&chapter>.8){cam.x+=sx*.10*weight;cam.y+=sy*.065*weight;}
-  const glowLift=live&&!still?weight*.11+travel*.055+flow.energy*.12:0;
+  const glowLift=live&&!still?weight*.11+travel*.055+flow.energy*.14:0;
   try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:.57-(native?.12:.23)*progress+glowLift,adaptiveGlow:true,cull:native,sceneFlow:[flow.phase,flow.energy,flow.sign],terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:[-.55+.55*progress+(live?ix*weight*.25:0),.79,-.44]});setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   const shot=transitionShot(progress,still),opacity=live?Math.min(1.12,chapterLight+glowLift):shot.opacity;
   setData('sceneIllumination',opacity.toFixed(3));

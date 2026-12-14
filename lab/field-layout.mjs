@@ -140,6 +140,22 @@ export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  const portrait=Math.max(0,Math.min(1,(1.05-cam.aspect)*1.5));
  cam.y+=.35*a+.10*n/4;cam.z-=.40*a+.18*n/4;cam.pitch-=.025*a+.015*n/4;
  cam.f*=1-.045*a;cam.x+=.12*Math.sin(n*Math.PI/2);
- if(!still){const drift=Math.min(1,seconds/4.2);cam.x+=drift*.07*Math.sin(seconds*.35+n*.5);cam.pitch+=drift*.008*Math.sin(seconds*.40+n*.3);cam.y+=.035*offsetY*(1-.5*portrait)}
+ // A modest bridge arc separates editorial chapters without moving the canvas.
+ // The hero-to-works shot has the most depth; later chapters remain restrained.
+ if(!still){
+  const drift=Math.min(1,seconds/4.2),flow=worldFlow(n),bridge=flow.energy,first=1-.55*a;
+  cam.x+=drift*.07*Math.sin(seconds*.35+n*.5)+flow.sign*.20*bridge*(1-.45*portrait);
+  cam.pitch+=drift*.008*Math.sin(seconds*.40+n*.3)-.021*bridge*first;
+  cam.y+=.035*offsetY*(1-.5*portrait)+.11*bridge*first;
+  cam.z+=.28*bridge*first;cam.f*=1+.022*bridge*first;
+ }
  return cam;
+}
+
+/** Scroll choreography in world space. Settled chapters have no travelling crest;
+ * the entire envelope is reversible and continuous at chapter boundaries. */
+export function meadowFlow(chapter,travel=0,still=false){
+ const f=worldFlow(chapter);
+ const speed=Math.max(0,Math.min(1,Number.isFinite(travel)?travel:0));
+ return {...f,energy:still?0:f.energy*(.12+.66*speed)};
 }

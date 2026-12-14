@@ -40,6 +40,8 @@ with sync_playwright() as p:
             page.mouse.wheel(0,650)
         page.wait_for_function("scrollY>100",timeout=30000)
         shot("native-scroll")
+        page.wait_for_function("Number(document.documentElement.dataset.scenePosition)>0",timeout=30000)
+        assert page.evaluate("Number(document.documentElement.dataset.sceneFlow)>=0 && Number(document.documentElement.dataset.sceneFlow)<=.781")
         for n in ["works","services","process","contact"]:
             page.locator("#"+n).evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
             page.wait_for_timeout(850)
