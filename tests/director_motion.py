@@ -2,7 +2,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 OUT=Path("director-test-results");OUT.mkdir(exist_ok=True)
-URL="http://127.0.0.1:8082/preview/"
+URL="http://127.0.0.1:8082/preview/?mode=document"
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
     context=browser.new_context(viewport={"width":960,"height":540},record_video_dir=str(OUT),record_video_size={"width":960,"height":540})
