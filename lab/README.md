@@ -13,3 +13,7 @@ Open `/lab/` after Pages deploy. Six parametric indexed meshes, three detail lev
 ## Field Lab 0.4 / Organic Valley & Camera
 
 Compact mid-distance mesh `detail=0`, shuffled depth strata, reversible `cameraFor(..., progress)` with manual timeline scrubber. 5768 plants, 18 batches, 405152 hybrid triangles. Native GLES software renders verified; no real browser GPU or target-device FPS claim. Scroll integration is still pending. Main page unchanged.
+
+## Cinematic Preview 0.6 / Optical Control
+
+`../preview/index.html` — separate full portfolio preview with live field and original interface; `cinematic-controller.mjs` maps scroll to camera progress, handles renderer fallback and reduced motion. Field Lab includes lighting direction, transmission and UV-root occlusion controls (GPU only). Actual native GLES renders and local Chromium Canvas preview tested. Root occlusion is not shadow mapping; main stays V0.3 pending production gates.
