@@ -55,8 +55,8 @@
 - [x] **C04** Окклюзия и контактные тени без избыточной стоимости. **Приёмка:** Сравнение с/без эффекта.
 - [x] **C05** Туман по глубине и плавное затухание дальнего поля. **Приёмка:** Тёмный горизонт без плоской стены.
 - [x] **C06** Контролируемый bloom и тонмаппинг, без белой каши. **Приёмка:** Светлые лепестки сохраняют детали.
-- [ ] **C07** Локальный световой акцент на главном кадре. **Приёмка:** Читаемость заголовка и фокуса.
-- [ ] **C08** Собственная световая палитра и эталонные кадры. **Приёмка:** Сравнительный визуальный отчёт.
+- [x] **C07** Локальный световой акцент на главном кадре. **Приёмка:** Читаемость заголовка и фокуса.
+- [x] **C08** Собственная световая палитра и эталонные кадры. **Приёмка:** Сравнительный визуальный отчёт.
 
 ### D. Cinematic Direction — Режиссура и движение
 - [x] **D01** Вступление с темноты, без блокировки первого взаимодействия. **Приёмка:** Заголовок и поле проявляются плавно; reduced-motion.
@@ -74,7 +74,7 @@
 - [x] **E03** Премиальная шапка, навигация, состояния кнопок. **Приёмка:** Клавиатура, touch, scroll.
 - [ ] **E04** Сетка, ритм отступов, дизайн-токены и контраст. **Приёмка:** Аудит всех секций.
 - [x] **E05** Интерактивная таблица услуг без выдуманных цен. **Приёмка:** Мобильная раскладка и понятный CTA.
-- [ ] **E06** Четыре этапа работы с собственной графической подачей. **Приёмка:** Сканируемость и адаптация.
+- [x] **E06** Четыре этапа работы с собственной графической подачей. **Приёмка:** Сканируемость и адаптация.
 - [ ] **E07** Система микровзаимодействий и деликатных эффектов. **Приёмка:** Hover, focus, active, reduced motion.
 - [ ] **E08** Финальный CTA, подвал и единый язык бренда. **Приёмка:** Проверка всех состояний и ссылок.
 
@@ -141,3 +141,5 @@ A → B/C совместно → D → E/F → G непрерывно → H. П�
 14.12.2026 — Owner-authorized root promotion 0.10: main index updated in 89d523b, verified 0.10 source 5ed46ed and successful run 49283010096. Runtime assets frozen at release/0.10 (seven matching blob SHAs), four case JPEGs matched verified source, root paths adapted. V0.3 rollback branch rollback/v0.3-20261214 points to 34a2e78. Root is a visual release; public Pages HTTP/HTTPS and real contact delivery not confirmed, A08/H07/F07 remain open. Preview remains independent for 0.11. D02 accepted for existing camera: 1001-point trajectory on three aspects, max adjacent parameter change .00195; near/far horizontal parallax ratio >7.3, existing live forward/reverse/settlement tests and midpoint screenshots. 32/64. No physical FPS claim. 0.11 run 49285586743 failed active feedback: intro animation fill-mode both owned transform; f767b46 changed it to backwards. Desktop subtitle sample p05 15.97 and four-step geometry passed before failure, mobile and remaining checks pending. Portfolio QA 49286401712 and independent Root release QA 49286447625 are running. Do not mark C07/C08/E06/E07 until acceptance.
 
 14.12.2026 — Root release QA 49286447625 completed successfully: actual root path under /made-by-chopa/ rendered in Chromium WebGL2 desktop/mobile, case images and modal/brief/no-JS checks passed. CI job 151642282989 directly fetched public HTTPS https://stathamricher-creator.github.io/made-by-chopa/ and reported HTTP 200 plus expected release/0.10/experience.css marker. Thus public 0.10 is confirmed. Rollback branch root SHA verified equal to old V0.3 blob. Added safe local rollback rendering and strict HTTP/HTTPS live checks in b8bffcd; A08/H07 pending those checks. F07 remains open: brief copy only, no verified contact delivery.
+
+14.12.2026 — 0.11 scoped acceptance: run 49286401712 passed desktop/mobile/fullHD before landscape overflow; artifact 16749644653 downloaded and visually reviewed (hero desktop/mobile, frozen neon vs no-bloom and process desktop/mobile). C07 accepted: sampled subtitle contrast p05 15.97 desktop / 14.74 mobile, minimum sampled 13.67 / 6.53; readable focal composition. C08 accepted: comparison shows controlled lavender/cyan/rose light, less blown out than previous 0.10, petal shape preserved; further art direction welcome, no claim of reference superiority. E06 accepted: 4 readable steps, desktop 4×292px and mobile 2×163px columns, no internal overflow. 35/64. Full suite NOT green: landscape root scrollWidth exceeded innerWidth; hero focal vignette extended beyond narrow viewport, containment fix 1c914dd submitted, needs rerun. E07 remains open until reduced-motion and full regression pass, even though desktop focus/hover/press passed. Public 0.10 remains pinned; 0.11 only preview. Root rollback and HTTP redirect tests pending. No physical device FPS claim.
