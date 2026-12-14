@@ -463,3 +463,10 @@ html[data-navigation=continuous] .finale-copy .brief-hint{color:#d1e0f6}
 html[data-navigation=continuous] .footer-nav a,html[data-navigation=continuous] .footer-controls a,html[data-navigation=continuous] .footer-controls button{font-size:12px}
 @media(max-width:700px){html[data-navigation=continuous]{--section-space:76px;--panel-gap:14px}html[data-navigation=continuous] .process .steps{gap:12px}html[data-navigation=continuous] .process .step p{font-size:13px}html[data-navigation=continuous] .process .step h3{font-size:15px;overflow-wrap:anywhere}html[data-navigation=continuous] .hero h1{letter-spacing:-.058em}}
 @media(max-width:360px){html[data-navigation=continuous] .process .steps{grid-template-columns:1fr}html[data-navigation=continuous] .process .step{min-height:0}html[data-navigation=continuous] .process .step .process-diagram{max-width:180px}}
+
+/* Local optical contrast, without a hero-wide scrim or a new opaque section. */
+html[data-navigation=continuous] .hero p{display:table;width:fit-content;max-width:min(100%,520px);padding:5px 10px;border-radius:12px;background:#020715c9;text-shadow:0 1px 5px #020613}
+html[data-navigation=continuous] .finale-copy .brief-hint{background:#020715cb;border-radius:12px;padding:8px 12px}
+html[data-navigation=continuous] footer{background:linear-gradient(180deg,#040b1ab8,#040b1ae8);padding-inline:clamp(12px,2vw,24px);border:1px solid #a8c9ff36;border-radius:16px;margin-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+html[data-navigation=continuous] .footer-nav a,html[data-navigation=continuous] .footer-controls a,html[data-navigation=continuous] .footer-controls button{text-shadow:0 1px 4px #010613}
+@media(max-width:700px){html[data-navigation=continuous] .hero p{max-width:min(100%,315px);font-size:13px}html[data-navigation=continuous] footer{padding-top:16px;padding-bottom:12px}}
