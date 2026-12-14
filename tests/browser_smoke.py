@@ -1,6 +1,7 @@
 """Browser regression suite. Run against an HTTP-served checkout."""
 import os
 from pathlib import Path
+import base64
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("CHOPA_BASE_URL", "http://127.0.0.1:8080/").rstrip("/")
@@ -59,6 +60,44 @@ with sync_playwright() as p:
             assert page.evaluate("document.documentElement.dataset.renderer") in ["webgl2","canvas2d"]
             page.screenshot(path=str(OUT/"mobile-rotated.png"))
         if name=="desktop" and renderer=="webgl2":
+            # Isolate a frozen camera: the same field with bloom disabled/enabled.
+            optics=page.evaluate("""async ()=>{
+                const {createRenderer}=await import('../lab/field-renderer.mjs');
+                const {createField,groupField,cameraFor}=await import('../lab/field-layout.mjs');
+                const {createFlowerMesh}=await import('../lab/botanical-mesh.mjs');
+                const c=document.createElement('canvas');c.width=640;c.height=360;
+                const r=createRenderer(c,groupField(createField()),createFlowerMesh);
+                const gl=c.getContext('webgl2'),cam=cameraFor(c.width,c.height);
+                const snap=(bloom)=>{
+                    const stats=r.draw(cam,0,'hybrid',{bloom});
+                    const pixels=new Uint8Array(c.width*c.height*4);
+                    gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+                    return {stats,pixels,png:c.toDataURL('image/png')};
+                };
+                try{
+                    const off=snap(0),on=snap(.24);
+                    let changed=0,halo=0,opaque=0,peak=0;
+                    for(let i=0;i<off.pixels.length;i+=4){
+                        const a=off.pixels,b=on.pixels;
+                        if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>3)changed++;
+                        if(a[i+3]===0&&b[i+3]>3)halo++;
+                        if(a[i+3]===255&&b[i+3]===255)opaque++;
+                        peak=Math.max(peak,b[i],b[i+1],b[i+2]);
+                    }
+                    c.width=320;c.height=180;
+                    const resized=r.draw(cameraFor(320,180),0,'hybrid',{bloom:.24});
+                    const cheap=r.draw(cameraFor(320,180),0,'near',{bloom:.24});
+                    return {off:off.stats,on:on.stats,changed,halo,opaque,peak,resized,cheap,
+                        offPng:off.png,onPng:on.png,error:gl.getError()};
+                }finally{r.dispose()}
+            }""")
+            assert not optics["off"]["bloom"] and optics["on"]["bloom"],optics["on"]
+            assert optics["on"]["postCalls"]==3 and optics["on"]["calls"]==optics["off"]["calls"]
+            assert optics["changed"]>100 and optics["halo"]>20 and optics["opaque"]>100 and optics["peak"]>100
+            assert optics["resized"]["bloom"] and not optics["cheap"]["bloom"] and optics["error"]==0
+            for key,filename in [("offPng","optics-no-bloom.png"),("onPng","optics-bloom.png")]:
+                (OUT/filename).write_bytes(base64.b64decode(optics[key].split(",",1)[1]))
+            print("Optical bloom ablation", {k:v for k,v in optics.items() if not k.endswith("Png")},flush=True)
             can_lose=page.evaluate("""()=>{const gl=document.querySelector('#garden').getContext('webgl2');const ext=gl.getExtension('WEBGL_lose_context');if(!ext)return false;window.__testLoss=ext;ext.loseContext();return true}""")
             if can_lose:
                 page.wait_for_function("document.documentElement.dataset.renderer==='canvas2d'")
