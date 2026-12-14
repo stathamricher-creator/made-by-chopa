@@ -104,3 +104,33 @@ html[data-motion=paused] .hero .round{transition:none!important}
 @media(prefers-reduced-motion:reduce){.hero .round:hover,.hero .round:active{translate:none!important;transform:none!important}}
 html[data-motion=paused] .hero .round:hover,html[data-motion=paused] .hero .round:active{translate:none!important;transform:none!important}
 .work .display{text-shadow:0 2px 22px #080710}
+
+/* 0.16 — case choreography: each screen enters its own optical plane.
+   Native link/button semantics and the verified image pixels stay intact. */
+.work .project{--shot:1;--tilt-x:0deg;--tilt-y:0deg;--shine-x:50%;--shine-y:35%}
+.work .art{isolation:isolate;perspective:1050px}
+.work .art::before{inset:0;z-index:3;background:radial-gradient(ellipse at var(--shine-x) var(--shine-y),rgba(var(--case-rgb),.14),transparent 58%);mix-blend-mode:screen;opacity:.65}
+.work .real-case .desktop{transform:translate3d(calc((1 - var(--shot))*-7%),calc(-52% + (1 - var(--shot))*18%),0) rotate(calc(-4deg - (1 - var(--shot))*8deg)) rotateY(var(--tilt-y)) rotateX(var(--tilt-x))}
+.work .real-case .phone{transform:translate3d(calc((1 - var(--shot))*18%),calc(-39% + (1 - var(--shot))*24%),22px) rotate(calc(7deg + (1 - var(--shot))*9deg)) rotateY(var(--tilt-y)) rotateX(var(--tilt-x))}
+.work .real-case .case-device{transition:box-shadow .45s,border-color .3s;will-change:transform}
+@media(hover:hover) and (pointer:fine){.work .project:hover .desktop,.work .project:focus-within .desktop{transform:translate3d(-1%,-55%,12px) rotate(-5deg) rotateY(var(--tilt-y)) rotateX(var(--tilt-x)) scale(1.035)}.work .project:hover .phone,.work .project:focus-within .phone{transform:translate3d(3%,-42%,32px) rotate(9deg) rotateY(var(--tilt-y)) rotateX(var(--tilt-x)) scale(1.045)}}
+.work .art.concept .sheet.left{transform:translateX(calc(-42% - var(--shot)*8%)) rotate(calc(-12deg - var(--shot)*3deg)) scale(.9)}
+.work .art.concept .sheet.right{transform:translateX(calc(42% + var(--shot)*8%)) rotate(calc(12deg + var(--shot)*3deg)) scale(.9)}
+.work .art.concept .sheet.center{transform:translateY(calc(10% - var(--shot)*13%)) rotate(-1deg)}
+.work .info .meta{display:flex;align-items:center;gap:8px}
+.work .info .meta::before{content:"";width:5px;height:5px;flex:none;border-radius:50%;background:rgb(var(--case-rgb));box-shadow:0 0 11px rgba(var(--case-rgb),.65)}
+.contact{--finale:0;position:relative;min-height:84svh;overflow:clip;isolation:isolate;align-items:center}
+.finale-art{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:-1;overflow:hidden;opacity:calc(.20 + var(--finale)*.62)}
+.finale-art svg{width:min(1160px,125%);height:auto;max-height:92%;overflow:visible;transform:scale(calc(.80 + .20*var(--finale))) rotate(calc(-12deg + 12deg*var(--finale)));filter:drop-shadow(0 0 10px #a98dff55)}
+.finale-art .finale-orbits{transform-origin:500px 250px;transform:rotate(calc(var(--finale)*22deg))}
+.finale-copy{position:relative;max-width:760px;margin:auto;padding:clamp(26px,5vw,62px);isolation:isolate}
+.finale-copy::before{content:"";position:absolute;inset:-10% -12%;z-index:-1;background:radial-gradient(ellipse,#06050de8 10%,#06050db0 47%,transparent 75%);pointer-events:none}
+.finale-copy .display{font-size:clamp(48px,8vw,116px);text-shadow:0 3px 36px #050409}
+.finale-copy p{color:#e1d8eb;line-height:1.55}
+.finale-copy .actions{justify-content:center;flex-wrap:wrap}
+.finale-copy .pill:not(.dark){box-shadow:0 0 36px #d6c3ff30}
+@media(max-width:700px){.contact{min-height:76svh}.finale-art svg{width:160%;max-width:none;max-height:none}.finale-copy{padding:24px 0}.finale-copy::before{inset:-12% -15%}.finale-copy .display{font-size:clamp(46px,12vw,80px)}}
+@media(prefers-reduced-motion:reduce){.work .project{--shot:1!important;--tilt-x:0deg!important;--tilt-y:0deg!important}.contact{--finale:1!important}.finale-art svg,.finale-art .finale-orbits{transform:none!important}}
+html[data-motion=paused] .work .project{--shot:1!important;--tilt-x:0deg!important;--tilt-y:0deg!important}
+html[data-motion=paused] .contact{--finale:1!important}
+html[data-motion=paused] .finale-art svg,html[data-motion=paused] .finale-art .finale-orbits{transform:none!important}
