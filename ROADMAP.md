@@ -69,14 +69,14 @@
 - [x] **D08** Оригинальная финальная кульминация у CTA. **Приёмка:** Видеозапись полного прохода; не копировать TikTok-заставку.
 
 ### E. Editorial Interface — Дизайн и типографика
-- [ ] **E01** Выбрать легальную гарнитуру, оптические размеры и кириллицу. **Приёмка:** Проверка лицензии и читаемости.
+- [x] **E01** Выбрать легальную гарнитуру, оптические размеры и кириллицу. **Приёмка:** Проверка лицензии и читаемости.
 - [x] **E02** Настроить hero по контрольным кадрам и сделать собственную композицию. **Приёмка:** Сравнение desktop/mobile.
 - [x] **E03** Премиальная шапка, навигация, состояния кнопок. **Приёмка:** Клавиатура, touch, scroll.
 - [ ] **E04** Сетка, ритм отступов, дизайн-токены и контраст. **Приёмка:** Аудит всех секций.
 - [x] **E05** Интерактивная таблица услуг без выдуманных цен. **Приёмка:** Мобильная раскладка и понятный CTA.
 - [x] **E06** Четыре этапа работы с собственной графической подачей. **Приёмка:** Сканируемость и адаптация.
 - [x] **E07** Система микровзаимодействий и деликатных эффектов. **Приёмка:** Hover, focus, active, reduced motion.
-- [ ] **E08** Финальный CTA, подвал и единый язык бренда. **Приёмка:** Проверка всех состояний и ссылок.
+- [x] **E08** Финальный CTA, подвал и единый язык бренда. **Приёмка:** Проверка всех состояний и ссылок.
 
 ### F. Portfolio Experience — Презентация реальных работ
 - [x] **F01** Подключить проверенные ссылки на реальные проекты. **Приёмка:** Нет битых URL, ложных кейсов и заявлений.
@@ -100,9 +100,9 @@
 
 ### H. Release & Quality Gates — Сравнение и выпуск
 - [ ] **H01** Матрица сравнения с эталоном по композиции, геометрии, свету, движению, интерфейсу и содержанию. **Приёмка:** Кадры 2/8/10/14/22/30/36 с.
-- [ ] **H02** Тесты полного маршрута Chromium, Firefox, WebKit. **Приёмка:** Отчёт, ошибки устранены или явно отмечены.
+- [x] **H02** Тесты полного маршрута Chromium, Firefox, WebKit. **Приёмка:** Отчёт, ошибки устранены или явно отмечены.
 - [ ] **H03** Ручной тест iPhone, Android и desktop. **Приёмка:** Устройства, FPS и скриншоты.
-- [ ] **H04** SEO, favicon, соцпревью, метаданные и лицензии. **Приёмка:** Проверка assets и ссылок.
+- [x] **H04** SEO, favicon, соцпревью, метаданные и лицензии. **Приёмка:** Проверка assets и ссылок.
 - [x] **H05** Security/privacy: формы, внешние ссылки, зависимости и секреты. **Приёмка:** Нет секретов; минимизация данных.
 - [ ] **H06** Сравнительная запись финального сайта и независимая оценка владельца. **Приёмка:** Нет подмены качества количеством задач.
 - [ ] **H07** Релиз через Pages, проверка HTTP/HTTPS, smoke test и rollback. **Приёмка:** Публичная версия подтверждена.
@@ -175,3 +175,5 @@ A → B/C совместно → D → E/F → G непрерывно → H. П�
 14.12.2026 — 41/64. H05 accepted for scoped security/privacy criteria on 692463e: Portfolio QA 49324726291 passed, including production CSP-enforced customer route, all three cases/pinned links, native accordion, copy-only brief, zero external requests or CSP/runtime errors; static scan passed. No backend submission or real contact configured. Native meadow QA 49324726604 failed sequential modal test after earlier service/cover/process checks passed; actual mobile captures inspected (artifact 16773839355), including real CHOPA cover. c4206da corrects delayed close effects, makes first modal frame visible and waits for actual dialog states; repeat QA 49325893567/49325893212 pending. Owner requested isolated review 0.28. Stable root unchanged; not final acceptance.
 
 14.12.2026 — 41/64. Continuous Meadow 0.28 c4206da: Portfolio QA 49325893567 and Gesture/native QA 49325893212 succeeded, review Pages 49326056020 succeeded, owner approved. Active candidate 0.29 81a7623022036d466319802ece82cedac6e030a6 extends E08/G01/G06/H02: unified finale and footer, honest copy-only brief notice, improved keyboard/skip target and safe-area/mobile-landscape layout, cross-browser routes on Chromium/Firefox/WebKit. Real physical iPhone test and confirmed contact route remain open. No new gates accepted pending tests and screenshots. Preserve review/0.28 and root.
+
+14.12.2026 — 45/64. Four scoped gates accepted: E01 system-only font stack, optical sizing requested, no font files redistributed, Cyrillic visually checked in actual WebKit captures 16774839901; E08 final CTA and branded footer present in 0.29/0.30 and full customer routes passed, all HTML fragment targets verified, local copy-only brief explicitly disclosed; H02 actual Chromium/Firefox/WebKit matrix 49328004198 and 49328859414 passed four reduced-motion viewports and default-motion mobile route in each, Firefox default used working Canvas2D fallback, Chromium/WebKit WebGL2; H04 review metadata, original SVG favicon, existing real social JPEG (1440x810, blob 51d9711), matching OG/Twitter URL, local asset/provenance and links verified statically. Review intentionally noindex; production indexing/canonical/social crawler live validation remain release work, no verified external social crawler claim. E04 remains open: new rhythm tokens and local text contrast implemented, full section audit pending. Candidate d2fb30c, repeat QA 49329270019/49329269958/49329269832 pending. Owner-requested isolated 0.30 review only; root and 0.28 preserved.
