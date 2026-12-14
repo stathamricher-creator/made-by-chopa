@@ -23,14 +23,88 @@ export function createRenderer(canvas,groups,meshFactory){
  }
  const quad={positions:new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),normals:new Float32Array([0,0,-1,0,0,-1,0,0,-1,0,0,-1]),uvs:new Float32Array([0,0,1,0,1,1,0,1]),materials:new Uint8Array(4),indices:new Uint16Array([0,1,2,0,2,3])};
  for(const g of groups){if(!g.plants.length)continue;const sprite=build(g,quad,true);const mesh=g.lod<2?build(g,meshFactory(g.species,g.lod===0?2:0),false):null;batch.push({sprite,mesh})}
+
+ // Bounded, half-resolution, separable highlight bloom. Scene is RGBA8,
+ // not HDR; preserve transparent background and the opaque petal detail.
+ let post=null,postFailed=false;
+ const fullscreen=`#version 300 es
+ precision highp float;out vec2 uv;
+ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
+ const blur=`#version 300 es
+ precision highp float;in vec2 uv;out vec4 outColor;
+ uniform sampler2D source;uniform vec2 stepUV;uniform bool extract;
+ vec3 sampleLight(vec2 p){vec4 c=texture(source,p);float m=max(c.r,max(c.g,c.b));return extract?c.rgb*smoothstep(.35,.76,m):c.rgb;}
+ void main(){vec3 b=sampleLight(uv)*.227027;
+ b+=(sampleLight(uv+stepUV*1.384615)+sampleLight(uv-stepUV*1.384615))*.316216;
+ b+=(sampleLight(uv+stepUV*3.230769)+sampleLight(uv-stepUV*3.230769))*.070270;
+ outColor=vec4(b,1.);}`;
+ const composite=`#version 300 es
+ precision highp float;in vec2 uv;out vec4 outColor;
+ uniform sampler2D scene,halo;uniform float strength;
+ void main(){vec4 c=texture(scene,uv);vec3 g=texture(halo,uv).rgb*strength;
+ float a=max(c.a,max(g.r,max(g.g,g.b)));
+ vec3 rgb=c.rgb+g*(1.-c.rgb)*(.52+.48*(1.-c.a));
+ outColor=vec4(min(rgb,vec3(a)),a);}`;
+ function postProgram(fragment){
+  const p=gl.createProgram();let vs,fs;
+  try{vs=shader(gl.VERTEX_SHADER,fullscreen);fs=shader(gl.FRAGMENT_SHADER,fragment);gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
+  catch(e){gl.deleteProgram(p);throw e}
+  finally{if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs)}
+ }
+ function freePost(){
+  if(!post)return;
+  for(const t of post.targets){gl.deleteFramebuffer(t.fbo);gl.deleteTexture(t.tex)}
+  if(post.depth)gl.deleteRenderbuffer(post.depth);
+  if(post.blur)gl.deleteProgram(post.blur);
+  if(post.comp)gl.deleteProgram(post.comp);
+  if(post.vao)gl.deleteVertexArray(post.vao);
+  post=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ }
+ function preparePost(w,h){
+  if(postFailed||w*h>3200000||w>gl.getParameter(gl.MAX_TEXTURE_SIZE)||h>gl.getParameter(gl.MAX_TEXTURE_SIZE))return false;
+  if(post?.w===w&&post?.h===h)return true;
+  freePost();post={w,h,bw:Math.max(1,Math.ceil(w/2)),bh:Math.max(1,Math.ceil(h/2)),targets:[]};
+  try{
+   post.blur=postProgram(blur);post.comp=postProgram(composite);post.vao=gl.createVertexArray();
+   function target(tw,th,depth){
+    const t={tex:gl.createTexture(),fbo:gl.createFramebuffer()};post.targets.push(t);
+    gl.bindTexture(gl.TEXTURE_2D,t.tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,tw,th,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,t.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t.tex,0);
+    if(depth){post.depth=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,post.depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,tw,th);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,post.depth)}
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Optical framebuffer incomplete');
+    return t;
+   }
+   post.scene=target(w,h,true);post.a=target(post.bw,post.bh,false);post.b=target(post.bw,post.bh,false);
+   post.bu=Object.fromEntries(['source','stepUV','extract'].map(k=>[k,gl.getUniformLocation(post.blur,k)]));
+   post.cu=Object.fromEntries(['scene','halo','strength'].map(k=>[k,gl.getUniformLocation(post.comp,k)]));
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);return true;
+  }catch{freePost();postFailed=true;gl.getError();return false}
+ }
+ function finishPost(strength){
+  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(post.vao);gl.useProgram(post.blur);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(post.bu.source,0);
+  gl.viewport(0,0,post.bw,post.bh);
+  function pass(dest,src,x,y,extract){gl.bindFramebuffer(gl.FRAMEBUFFER,dest.fbo);gl.bindTexture(gl.TEXTURE_2D,src.tex);gl.uniform2f(post.bu.stepUV,x,y);gl.uniform1i(post.bu.extract,extract?1:0);gl.drawArrays(gl.TRIANGLES,0,3)}
+  pass(post.a,post.scene,1.5/post.w,0,true);pass(post.b,post.a,0,1/post.bh,false);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,post.w,post.h);gl.useProgram(post.comp);
+  gl.bindTexture(gl.TEXTURE_2D,post.scene.tex);gl.uniform1i(post.cu.scene,0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,post.b.tex);gl.uniform1i(post.cu.halo,1);gl.uniform1f(post.cu.strength,strength);
+  gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);
+ }
+
  function draw(cam,time,mode,optics={}){
   if(gl.isContextLost())throw Error('context lost');
+  const strength=Math.max(0,Math.min(.5,optics.bloom??.24));
+  const optical=mode==='hybrid'&&strength>0&&preparePost(canvas.width,canvas.height);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,optical?post.scene.fbo:null);
   gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);
   const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);
   let calls=0,triangles=0,instances=0;
   for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:b.sprite;gl.bindVertexArray(a.vao);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,a.instances);calls++;triangles+=a.count/3*a.instances;instances+=a.instances}
-  gl.bindVertexArray(null);const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);return {calls,triangles,instances};
+  gl.bindVertexArray(null);if(optical)finishPost(strength);const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);return {calls,triangles,instances,bloom:!!optical,postCalls:optical?3:0};
  }
- function dispose(){for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
+ function dispose(){freePost();for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
  return {draw,dispose};
 }
