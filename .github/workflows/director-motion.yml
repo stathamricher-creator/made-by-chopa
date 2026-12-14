@@ -1,7 +1,7 @@
 name: Director Motion QA
 on:
   push:
-    branches: ['cinematic/0.12', 'cinematic/0.13']
+    branches: ['cinematic/0.12', 'cinematic/0.13', 'cinematic/0.14']
     paths: ['lab/**','preview/**','tests/director_motion.py','.github/workflows/director-motion.yml']
   workflow_dispatch:
 permissions:
