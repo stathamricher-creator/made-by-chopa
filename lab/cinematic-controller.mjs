@@ -17,7 +17,7 @@ export function chapterIllumination(chapter){const n=Math.max(0,Math.min(4,chapt
 export function documentChapter(y,anchors){if(!anchors.length)return 0;for(let i=0;i<anchors.length-1;i++){if(y<anchors[i+1])return i+Math.max(0,Math.min(1,(y-anchors[i])/Math.max(1,anchors[i+1]-anchors[i])))}return anchors.length-1}
 export function meadowLighting(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k,t=u*u*(3-2*u),levels=[1,.65,.56,.59,.69];return levels[k]+(levels[k+1]-levels[k])*t}
 export function mobileRenderProfile(tier){return [{scale:.92,interval:31,economy:true},{scale:1.04,interval:15,economy:true},{scale:1.20,interval:0,economy:false}][Math.max(0,Math.min(2,tier|0))]}
-export function renderTier(tier,p95,goodWindows=0){return p95>38?Math.max(0,tier-1):p95<19&&goodWindows>=3?Math.min(2,tier+1):tier}
+export function renderTier(tier,p95,goodWindows=0){return p95>38?Math.max(0,tier-1):p95<(tier===0?36:19)&&goodWindows>=3?Math.min(2,tier+1):tier}
 export function qualityStep(current,p95){return p95>32?Math.max(.7,current-.15):p95<18?Math.min(1,current+.1):current}
 function mount(){
  const root=document.documentElement,gpuCanvas=document.querySelector('#garden'),poster=document.querySelector('#garden-poster'),hero=document.querySelector('.hero');
@@ -96,8 +96,8 @@ function mount(){
    if(delta>0&&delta<1000&&!idleStage){drawTimes.push(delta);if(drawTimes.length>=24){
     const sorted=drawTimes.slice().sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],median=sorted[Math.floor(sorted.length/2)];
     setData('sceneFrameP95',p95.toFixed(1));setData('sceneRenderedFPS',(1000/median).toFixed(1));
-    goodWindows=p95<19?goodWindows+1:0;drawTimes=[];
-    if(phone&&now-lastTierAt>2500){const next=renderTier(tier,p95,goodWindows);if(next!==tier){tier=next;lastTierAt=now;lastDrawAt=0;goodWindows=0;resize()}}
+    goodWindows=p95<(tier===0?36:19)?goodWindows+1:0;drawTimes=[];
+    if(phone&&now-lastTierAt>(tier===0?9000:2500)){const next=renderTier(tier,p95,goodWindows);if(next!==tier){tier=next;lastTierAt=now;lastDrawAt=0;goodWindows=0;resize()}}
    }}
    setData('sceneTier',String(tier));
   }

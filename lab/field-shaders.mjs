@@ -126,7 +126,7 @@ void main(){
   color+=vec3(.015,.21,.53)*contour*uNeon;
   color+=neon*flower*uNeon*pulse*(.10+.22*edge)*(1.-.55*smoothstep(15.,70.,vDepth));
   float heart=(1.-smoothstep(.085,.17,r))*flower;
-  if(uBotanical){
+  if(uBotanical&&vDepth<32.){
    // Analytic petal volume, radial veins and sculpted blue rim, only on sprites.
    float sector=cos(a*count);
    float valley=clamp(.5+.5*sector,0.,1.);

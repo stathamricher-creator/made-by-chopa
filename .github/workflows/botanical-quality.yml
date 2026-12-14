@@ -1,0 +1,36 @@
+name: Botanical quality and performance
+on:
+  push:
+    branches: ['cinematic/0.38']
+    paths: ['lab/**','tests/botanical_compare.py','.github/workflows/botanical-quality.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: botanical-quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 919097863659a5b911b80543c6f8ce078cf50401
+          path: .baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install chromium
+      - run: |
+          python -m http.server 8086 > /tmp/perf-http.log 2>&1 &
+          python tests/botanical_compare.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: botanical-comparison
+          path: botanical-results/

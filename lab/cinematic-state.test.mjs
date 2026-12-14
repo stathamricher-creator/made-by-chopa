@@ -21,3 +21,5 @@ assert.equal(renderTier(0,16,2),0);assert.equal(renderTier(0,16,3),1);
 assert(mobileRenderProfile(0).scale>=.9&&mobileRenderProfile(0).interval<=33.33);
 assert(mobileRenderProfile(2).scale>mobileRenderProfile(1).scale);
 console.log('Bounded mobile frame governor and recovery hysteresis passed');
+
+assert.equal(renderTier(0,34,3),1);assert.equal(renderTier(0,37,3),0);
