@@ -7,7 +7,7 @@ export function createRenderer(canvas,groups,meshFactory){
  const v=shader(gl.VERTEX_SHADER,VERTEX),f=shader(gl.FRAGMENT_SHADER,FRAGMENT),prog=gl.createProgram();
  gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);gl.deleteShader(v);gl.deleteShader(f);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
- gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uPitch','uTime','uSprite','uSpecies','uLight','uTransmission','uOcclusion','uInteraction'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+ gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uPitch','uTime','uSprite','uSpecies','uLight','uTransmission','uOcclusion','uInteraction','uNeon'].map(k=>[k,gl.getUniformLocation(prog,k)]));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
  const resources=[],batch=[];
  function build(g,mesh,sprite){
@@ -40,7 +40,7 @@ export function createRenderer(canvas,groups,meshFactory){
  outColor=vec4(b,1.);}`;
  const composite=`#version 300 es
  precision highp float;in vec2 uv;out vec4 outColor;
- uniform sampler2D scene,halo,depthMap;uniform float strength,contact;
+ uniform sampler2D scene,halo,depthMap;uniform float strength,contact,glowTint;
  uniform vec2 pixelSize;uniform float focal;
  // Screen-space contact occlusion: only nearby geometry in front of this
  // fragment contributes, not distant silhouettes or transparent sky.
@@ -59,7 +59,7 @@ export function createRenderer(canvas,groups,meshFactory){
    +contactTap(p,d,vec2(q.x,-q.y)*.7071)+contactTap(p,d,vec2(-q.x,q.y)*.7071);
   return min(.65,v*.125)*(1.-smoothstep(15.,30.,d));
  }
- void main(){vec4 c=texture(scene,uv);vec3 g=strength>0.?texture(halo,uv).rgb*strength:vec3(0.);
+ void main(){vec4 c=texture(scene,uv);vec3 g=strength>0.?texture(halo,uv).rgb*strength:vec3(0.);g*=mix(vec3(1.),vec3(.77,.65,1.15),glowTint);
  float a=max(c.a,max(g.r,max(g.g,g.b)));
  float shade=c.a>.99&&contact>0.?occlusion(uv)*contact:0.;
  vec3 lit=c.rgb*(1.-shade*vec3(.87,.92,1.));
@@ -105,34 +105,35 @@ export function createRenderer(canvas,groups,meshFactory){
    }
    post.scene=target(w,h,true);post.a=target(post.bw,post.bh,false);post.b=target(post.bw,post.bh,false);
    post.bu=Object.fromEntries(['source','stepUV','extract'].map(k=>[k,gl.getUniformLocation(post.blur,k)]));
-   post.cu=Object.fromEntries(['scene','halo','strength','depthMap','contact','pixelSize','focal'].map(k=>[k,gl.getUniformLocation(post.comp,k)]));
+   post.cu=Object.fromEntries(['scene','halo','strength','depthMap','contact','pixelSize','focal','glowTint'].map(k=>[k,gl.getUniformLocation(post.comp,k)]));
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);return true;
   }catch{freePost();postFailed=true;gl.getError();return false}
  }
- function finishPost(strength,contact,cam){
+ function finishPost(strength,contact,cam,neon){
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(post.vao);gl.useProgram(post.blur);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(post.bu.source,0);
   gl.viewport(0,0,post.bw,post.bh);
   function pass(dest,src,x,y,extract){gl.bindFramebuffer(gl.FRAMEBUFFER,dest.fbo);gl.bindTexture(gl.TEXTURE_2D,src.tex);gl.uniform2f(post.bu.stepUV,x,y);gl.uniform1i(post.bu.extract,extract?1:0);gl.drawArrays(gl.TRIANGLES,0,3)}
-  if(strength>0){pass(post.a,post.scene,1.5/post.w,0,true);pass(post.b,post.a,0,1/post.bh,false)}
+  if(strength>0){const radius=1.+1.3*neon;pass(post.a,post.scene,1.5*radius/post.w,0,true);pass(post.b,post.a,0,radius/post.bh,false)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,post.w,post.h);gl.useProgram(post.comp);
   gl.bindTexture(gl.TEXTURE_2D,post.scene.tex);gl.uniform1i(post.cu.scene,0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,post.b.tex);gl.uniform1i(post.cu.halo,1);gl.uniform1f(post.cu.strength,strength);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.depth);gl.uniform1i(post.cu.depthMap,2);
-  gl.uniform1f(post.cu.contact,contact);gl.uniform2f(post.cu.pixelSize,1/post.w,1/post.h);gl.uniform1f(post.cu.focal,cam.f*post.h*.5);
+  gl.uniform1f(post.cu.contact,contact);gl.uniform1f(post.cu.glowTint,neon);gl.uniform2f(post.cu.pixelSize,1/post.w,1/post.h);gl.uniform1f(post.cu.focal,cam.f*post.h*.5);
   gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);
  }
 
  function draw(cam,time,mode,optics={}){
   if(gl.isContextLost())throw Error('context lost');
-  const strength=Math.max(0,Math.min(.5,optics.bloom??.24));
+  const strength=Math.max(0,Math.min(.65,optics.bloom??.48));
+  const neon=Math.max(0,Math.min(1,optics.neon??.64));
   const contact=Math.max(0,Math.min(1,optics.contact??.62));
   const optical=mode==='hybrid'&&(strength>0||contact>0)&&preparePost(canvas.width,canvas.height);
   gl.bindFramebuffer(gl.FRAMEBUFFER,optical?post.scene.fbo:null);
   gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));
-  const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);
+  const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);gl.uniform1f(u.uNeon,neon);
   let calls=0,triangles=0,instances=0;
   for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:b.sprite;gl.bindVertexArray(a.vao);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,a.instances);calls++;triangles+=a.count/3*a.instances;instances+=a.instances}
-  gl.bindVertexArray(null);if(optical)finishPost(strength,contact,cam);const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);return {calls,triangles,instances,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0};
+  gl.bindVertexArray(null);if(optical)finishPost(strength,contact,cam,neon);const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);return {calls,triangles,instances,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0};
  }
  function dispose(){freePost();for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
  return {draw,dispose};
