@@ -325,10 +325,10 @@ html[data-renderer=canvas2d] #garden-fallback{animation:meadow-arrival .32s ease
 .process-diagram .diagram-live [pathLength]{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--step-draw))}
 .process-diagram .diagram-live circle:not([pathLength]){fill:#fff;stroke:#61a1ff;opacity:var(--step-draw)}
 .process .step h3{margin-top:16px}
-html[data-navigation=continuous] #process .steps{--process-progress:1;isolation:isolate}
+html[data-navigation=continuous] #process .steps{isolation:isolate}
 html[data-navigation=continuous] #process .steps::before,html[data-navigation=continuous] #process .steps::after{content:"";position:absolute;left:8px;right:8px;top:-18px;height:1px;pointer-events:none}
 html[data-navigation=continuous] #process .steps::before{background:#83b0ff38}
-html[data-navigation=continuous] #process .steps::after{background:linear-gradient(90deg,#2868ff,#e2f5ff);transform:scaleX(var(--process-progress));transform-origin:left center;box-shadow:0 0 9px #418cff}
+html[data-navigation=continuous] #process .steps::after{background:linear-gradient(90deg,#2868ff,#e2f5ff);transform:scaleX(var(--process-progress,1));transform-origin:left center;box-shadow:0 0 9px #418cff}
 html[data-navigation=continuous] #process .step{overflow:hidden;padding-bottom:24px;min-height:290px}
 html[data-navigation=continuous] #process .step::before{top:0;left:0;right:0;width:100%;height:1px;border-radius:0;background:linear-gradient(90deg,#80baff,#e4f7ff,transparent);transform:scaleX(var(--step-draw));transform-origin:left;box-shadow:0 0 12px #63a8ff;opacity:.85}
 html[data-navigation=continuous] #process .step::after{top:auto;bottom:0;left:0;right:0;height:2px;opacity:.55;background:linear-gradient(90deg,#5798ff,transparent);transform:scaleX(var(--step-draw));transform-origin:left}
