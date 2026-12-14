@@ -56,6 +56,8 @@ with sync_playwright() as p:
             if n=='works':
                 page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)< -2.20",timeout=30000)
                 shot('meadow-travel-works')
+                assert page.evaluate("Number(document.documentElement.dataset.sceneFieldCover)>.9")
+                page.wait_for_function("document.querySelector('#meadow-traces path').getAttribute('d')?.length>50")
                 assert page.locator('[data-motion-scene=works]').evaluate("e=>e.hasAttribute('data-layer')")
             if n=='contact':
                 page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)< -3.70",timeout=30000)
@@ -163,6 +165,7 @@ with sync_playwright() as p:
         page.wait_for_function("Number(document.querySelector('#works').dataset.chapterPhase)<.2")
         page.wait_for_function("Math.abs(Number(document.documentElement.dataset.sceneRailDepth))<.08 && Number(document.documentElement.dataset.sceneWindDirection)<0",timeout=60000)
         shot("reverse")
+        assert page.evaluate("Number(document.documentElement.dataset.sceneFieldCover)<.05")
         assert page.evaluate("Number(document.documentElement.dataset.meadowRecede)===0")
         assert page.locator('#home .hero-content').evaluate("e=>Number(getComputedStyle(e).opacity)>.98")
         assert not errors,errors

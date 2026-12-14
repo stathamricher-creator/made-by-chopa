@@ -153,6 +153,12 @@ export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  cam.z+=rail.z;
  cam.pitch+=rail.pitch+drift*.008*Math.sin(seconds*.4+n*.3);
  cam.f*=1+rail.f;
+ // Retreat, crane and tilt together: the physical field fills the viewport.
+ const u=Math.min(1,n),cover=u*u*u*(u*(u*6-15)+10);
+ const pitch=-Math.atan(1.13/cam.f),nearZ=2.45;
+ const targetHeight=cinematicHeight(0,nearZ)+.40+(nearZ-cam.z)*Math.tan(-pitch+Math.atan(1.12/cam.f));
+ cam.y+=(targetHeight-cam.y)*cover;
+ cam.pitch+=(pitch-cam.pitch)*cover;
  return cam;
 }
 
@@ -189,3 +195,5 @@ export function groupBotanicalField(rows){
  // Opaque foreground first to reduce overdraw. Keep every instance.
  return [...bins.values()].sort((a,b)=>b.detail-a.detail||a.species-b.species);
 }
+
+export function meadowTrace(camera,index){const points=[],centerZ=[10,18,29][index],rx=[3.8,6.2,9.5][index],rz=[2.5,4,5.5][index];for(let i=0;i<=40;i++){const t=i/40*Math.PI*2,x=rx*Math.cos(t),z=centerZ+rz*Math.sin(t),p=project(camera,x,cinematicHeight(x,z)+.12,z);if(!p)return '';points.push((i?'L':'M')+(p[0]/camera.width*1000).toFixed(1)+' '+(p[1]/camera.height*1000).toFixed(1));}return points.join(' ')+'Z';}

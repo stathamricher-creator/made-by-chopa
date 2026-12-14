@@ -670,3 +670,21 @@ html[data-navigation=continuous] .section .display{text-shadow:0 2px 6px #020613
 @media(prefers-reduced-motion:reduce){html[data-navigation=continuous] .veil::after{opacity:0}html[data-navigation=continuous] .frame-left,html[data-navigation=continuous] .frame-right,html[data-navigation=continuous] .frame-flower{transform:none!important}}
 html[data-navigation=continuous][data-motion=paused] .veil::after{opacity:0}
 html[data-navigation=continuous][data-motion=paused] :is(.frame-left,.frame-right,.frame-flower){transform:none!important}
+
+/* 0.45: field is the stage, no separate dark section. */
+#meadow-traces{display:none}
+html[data-navigation=continuous] #meadow-traces{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:calc(var(--terrain-trace,0)*.64);overflow:hidden}
+#meadow-traces path{fill:none;stroke:#8fcaff;stroke-width:1;stroke-opacity:.55;vector-effect:non-scaling-stroke;stroke-dasharray:6 9}
+#meadow-traces path:nth-child(2){stroke-opacity:.43;stroke-dasharray:none}
+#meadow-traces path:nth-child(3){stroke-opacity:.25}
+html[data-navigation=continuous] .veil::after{opacity:0}
+html[data-navigation=continuous] main>section:not(#home){background:transparent}
+html[data-navigation=continuous] .work .project{background:linear-gradient(155deg,rgba(8,18,38,.68),rgba(4,12,27,.81) 68%);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 12px 36px #01061388,inset 0 1px 0 #e4efff35}
+html[data-navigation=continuous] .work .art{background:radial-gradient(ellipse at 42% 33%,rgba(var(--case-rgb),.14),transparent 65%),linear-gradient(140deg,#08142645,#05091454)}
+html[data-navigation=continuous] .work .info{background:linear-gradient(150deg,#071225dc,#050d1ae8)}
+html[data-navigation=continuous] .motion-scene{background:transparent}
+html[data-navigation=continuous] .section :is(.display,.section-index,.scene-caption){text-shadow:0 2px 6px #020613,0 0 18px #020613,0 0 30px #020613b0}
+html[data-navigation=continuous] .work-scene .frame-left,html[data-navigation=continuous] .work-scene .frame-right{stroke-width:1.6}
+html[data-navigation=continuous] .chapter-handoff{background:transparent}
+@media(prefers-reduced-motion:reduce){html[data-navigation=continuous] #meadow-traces{display:none}}
+html[data-navigation=continuous][data-motion=paused] #meadow-traces{display:none}
