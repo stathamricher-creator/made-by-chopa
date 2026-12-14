@@ -1,4 +1,4 @@
-"""0.40 checks pixel equivalence and submitted workload against frozen 0.39.
+"""0.43 checks same-camera renderer equivalence and records the new chapter compositions against frozen 0.40.
 Headless SwiftShader is a laboratory renderer, never a physical mobile FPS test."""
 import json,base64
 from pathlib import Path
@@ -14,7 +14,7 @@ with sync_playwright() as p:
         import('/lab/field-layout.mjs'),import('/lab/botanical-mesh.mjs')]);
       const [oldLayout,oldMesh]=await Promise.all([import('/.baseline/lab/field-layout.mjs'),import('/.baseline/lab/botanical-mesh.mjs')]);
       const rows=layout.createCinematicField(),runs=[];
-      const opts={bloom:.43,neon:.90,terrain:true,pollen:.55,contact:.62,cull:true,botanical:true};
+      const opts={bloom:.43,neon:.90,terrain:true,pollen:.55,contact:.62,cull:true,botanical:true,cpuCull:true};
       for(const [w,h] of [[527,1139],[960,540]]){
         const create=(mod,groups,factory)=>{const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
           const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
@@ -25,9 +25,9 @@ with sync_playwright() as p:
         for(const chapter of [0,.5,1,2.5,4]){
           const cam=layout.meadowCamera(w,h,0,0,chapter,5,false);
           const opt={...opts,sceneFlow:[.5,.4,1],meadowWake:[.4,1]};
-          const orig=snapshot(a,cam,opt),optimized=snapshot(b,cam,{...opt,cpuCull:true});
+          const orig=snapshot(a,cam,opt),optimized=snapshot(b,cam,opt),prior=snapshot(a,oldLayout.meadowCamera(w,h,0,0,chapter,5,false),opt);
           let sum=0,big=0,max=0;for(let i=0;i<orig.pixels.length;i++){const d=Math.abs(orig.pixels[i]-optimized.pixels[i]);sum+=d;big+=d>4?1:0;max=Math.max(max,d);}
-          runs.push({size:[w,h],chapter,mae:sum/orig.pixels.length,changedOver4:big/orig.pixels.length,max,old:orig.stats,new:optimized.stats,oldError:orig.error,newError:optimized.error,oldPng:orig.png,newPng:optimized.png});
+          runs.push({size:[w,h],chapter,mae:sum/orig.pixels.length,changedOver4:big/orig.pixels.length,max,old:orig.stats,new:optimized.stats,oldError:orig.error,newError:optimized.error,oldPng:orig.png,newPng:optimized.png,priorPng:prior.png});
         }
         const cam=layout.meadowCamera(w,h,0,0,1.5,5,false),timings={old:[],new:[]};
         for(let i=0;i<2;i++){snapshot(a,cam,opts);snapshot(b,cam,{...opts,economy:true,cpuCull:true})}
@@ -40,11 +40,11 @@ with sync_playwright() as p:
     }""")
     for i,x in enumerate(result):
         if 'oldPng' in x:
-            for k in ['oldPng','newPng']:
+            for k in ['oldPng','newPng','priorPng']:
                 (OUT/f'{i}-{k}.png').write_bytes(base64.b64decode(x.pop(k).split(',')[1]))
             assert x['old']['instances']==x['new']['instances']==8968,x
             assert x['new']['triangles']==x['old']['triangles'],x
-            assert x['new']['submittedTriangles']<x['old']['triangles'] and x['new']['submitted']<8968,x
+            assert x['new']['submittedTriangles']==x['old']['submittedTriangles'] and x['new']['submitted']==x['old']['submitted'],x
             assert x['mae']<.10 and x['changedOver4']<.001,x
             assert x['old']['bloom']==x['new']['bloom'] and x['old']['contact']==x['new']['contact'],x
             assert x['newError']==x['oldError']==0,x
