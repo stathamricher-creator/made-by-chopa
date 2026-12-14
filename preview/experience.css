@@ -196,3 +196,21 @@ html[data-navigation=stage] #home .round{background:#050e2c70;border-color:#95bb
 html[data-navigation=stage] .hero-content{transform:translateY(calc(-5svh + var(--chapter-offset,0)*2vh))}
 @media(max-width:700px){html[data-navigation=stage] #home .hero-content{transform:translateY(calc(-9svh + var(--chapter-offset,0)*2vh))}}
 @media(prefers-reduced-motion:reduce){html[data-navigation=stage] #home .hero-content{transform:translateY(-5svh)}}
+
+/* 0.22 — continuous scene choreography; motion follows the finger, not a delayed animation. */
+html[data-navigation=stage] main>section{transform:translate3d(0,calc(var(--chapter-offset,0)*15vh),0) scale(calc(1 - var(--chapter-distance,0)*.065))}
+html[data-navigation=stage] .section-index,html[data-navigation=stage] .display,html[data-navigation=stage] .hero-content .eyebrow,html[data-navigation=stage] .hero-content h1,html[data-navigation=stage] .hero-content p{translate:0 calc(var(--chapter-offset,0)*-2.6vh);opacity:clamp(0,calc(var(--chapter-reveal,1)*1.45),1)}
+html[data-navigation=stage] .project,html[data-navigation=stage] .step,html[data-navigation=stage] .service-row{--stagger:0;--arrival:clamp(0,calc((var(--chapter-reveal,1) - var(--stagger)) * 1.6),1);translate:0 calc(var(--chapter-sign,1)*(1 - var(--arrival))*28px);opacity:calc(.12 + .88*var(--arrival))}
+html[data-navigation=stage] :is(.project,.step,.service-row):nth-child(2){--stagger:.07}
+html[data-navigation=stage] :is(.project,.step,.service-row):nth-child(3){--stagger:.14}
+html[data-navigation=stage] :is(.project,.step,.service-row):nth-child(4){--stagger:.21}
+html[data-navigation=stage] .service-row:nth-child(5){--stagger:.28}
+html[data-navigation=stage] #services{background:linear-gradient(180deg,#070b16d4,#080d19a8 72%,#080e1766)}
+html[data-navigation=stage] #process{background:linear-gradient(180deg,#080d19b8,#081027aa 75%,#080c1650)}
+html[data-navigation=stage] .stage-controls{overflow:hidden}
+html[data-navigation=stage] .stage-controls::after{content:"";position:absolute;left:8px;bottom:1px;width:calc(var(--stage-progress,0%) * .92);height:1px;background:linear-gradient(90deg,#3269ff,#9dd8ff);box-shadow:0 0 7px #297fff;pointer-events:none}
+html[data-navigation=stage] .stage-controls button:not(:disabled):active{transform:scale(.91)}
+@media(prefers-reduced-motion:reduce){html[data-navigation=stage] main>section{transform:none}html[data-navigation=stage] :is(.section-index,.display,.hero-content .eyebrow,.hero-content h1,.hero-content p,.project,.step,.service-row){translate:none;opacity:1}html[data-navigation=stage] .stage-controls button:active{transform:none}}
+html[data-navigation=stage][data-motion=paused] main>section{transform:none}
+html[data-navigation=stage][data-motion=paused] :is(.section-index,.display,.hero-content .eyebrow,.hero-content h1,.hero-content p,.project,.step,.service-row){translate:none;opacity:1}
+html[data-navigation=stage][data-motion=paused] .stage-controls button:active{transform:none}

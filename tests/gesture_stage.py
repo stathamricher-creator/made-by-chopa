@@ -85,6 +85,14 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT/"drag.png"))
     touch("touchEnd");settle(1)
     page.screenshot(path=str(OUT/"works.png"))
+    works_camera=page.evaluate("document.documentElement.dataset.sceneCamera")
+    page.wait_for_timeout(1400)
+    assert page.evaluate("document.documentElement.dataset.sceneCamera")!=works_camera
+    assert page.evaluate("document.documentElement.dataset.sceneActive==='true'")
+    page.screenshot(path=str(OUT/"works-living.png"))
+    continuity=page.evaluate("""async()=>{const {chapterIllumination}=await import('../lab/cinematic-controller.mjs');const {livingCamera}=await import('../lab/field-layout.mjs');let maxLight=0,maxCam=0,last,light;for(let i=0;i<=400;i++){const p=i/100,c=livingCamera(390,844,0,0,p,6,false),l=chapterIllumination(p);if(last){maxLight=Math.max(maxLight,Math.abs(l-light));maxCam=Math.max(maxCam,...['x','y','z','pitch','f'].map(k=>Math.abs(c[k]-last[k])))}last=c;light=l}return {maxLight,maxCam}}""")
+    print('Continuous stage camera/light',continuity,flush=True)
+    assert continuity['maxLight']<.02 and continuity['maxCam']<.10,continuity
     # A downward swipe at the top reverses the chapter.
     page.locator("#works").evaluate("e=>e.scrollTop=0")
     touch("touchStart",12,240)
@@ -100,6 +108,7 @@ with sync_playwright() as p:
     page.locator("#services summary").first.tap()
     assert page.locator("#services details").first.evaluate("e=>e.open")
     page.locator(".stage-next").tap();settle(3)
+    page.screenshot(path=str(OUT/"process-living.png"))
     page.locator(".stage-next").tap();settle(4)
     page.locator("#brief").tap()
     assert page.locator("#brief-form").is_visible()

@@ -111,11 +111,16 @@ export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  const p=Math.max(0,Math.min(1,chapter)),cam=directedCamera(width,height,offsetX,offsetY,p,seconds,still);
  const portrait=Math.max(0,Math.min(1,(1.05-cam.aspect)*1.5));
  const live=1-p,phase=seconds*.48,arc=Math.sin(Math.PI*p);
+ // Beyond the hero, each chapter is a distinct camera composition in the same world.
+ const q=Math.max(0,Math.min(3,chapter-1)),a=Math.min(2,Math.floor(q)),u=q-a,v=u*u*(3-2*u);
+ const shots=[[0,0,0,0,0],[.40,.26,-.32,.045,-.035],[-.34,.42,-.57,.09,.025],[.12,.10,-.18,.13,.06]];
+ const shot=shots[a].map((n,i)=>n+(shots[a+1][i]-n)*v);
+ cam.x+=shot[0];cam.y+=shot[1];cam.z+=shot[2];cam.pitch+=shot[3];cam.f*=1+shot[4];
  cam.pitch-=.048*portrait*live;
  if(still)return cam;
- const intro=Math.min(1,seconds/4.2);const depth=.18+.82*live;
- cam.x+=intro*Math.sin(phase)*.34*depth + offsetX*.20*live;
- cam.y+=intro*Math.sin(phase*.73+.7)*.14*depth + .12*arc;
+ const intro=Math.min(1,seconds/4.2);const depth=.30+.70*live;
+ cam.x+=intro*Math.sin(phase)*.34*depth + offsetX*(.10+.10*live);
+ cam.y+=intro*Math.sin(phase*.73+.7)*.14*depth + .12*arc + offsetY*.035;
  cam.z+=intro*(.19*Math.sin(phase*.66)+.09*Math.sin(phase*1.17))*depth+.20*arc;
  cam.pitch+=intro*.016*Math.sin(phase*.86)*depth-.065*arc;
  cam.f*=1+.018*Math.sin(phase*.7)*depth+.07*arc;

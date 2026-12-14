@@ -22,7 +22,7 @@ const choreograph=()=>{
   frame=0;if(document.hidden)return;
   const h=innerHeight,still=reduced();
   for(const card of cards){
-   const b=card.getBoundingClientRect(),shot=still?1:ease((h*.94-b.top)/(h*.49));
+   const b=card.getBoundingClientRect(),stage=document.documentElement.dataset.navigation==='stage',chapter=Number(document.documentElement.dataset.scenePosition)||0,shot=still?1:stage?ease(1-Math.abs(1-chapter)*1.22):ease((h*.94-b.top)/(h*.49));
    card.style.setProperty('--shot',shot.toFixed(3));card.dataset.caseShot=shot.toFixed(3);
    const p=still?null:pointer.get(card);
    card.style.setProperty('--tilt-x',p?(-p.y*4).toFixed(2)+'deg':'0deg');
@@ -30,7 +30,7 @@ const choreograph=()=>{
    card.style.setProperty('--shine-x',p?(50+p.x*40).toFixed(1)+'%':'50%');
    card.style.setProperty('--shine-y',p?(50+p.y*40).toFixed(1)+'%':'35%');
   }
-  if(finale){const b=finale.getBoundingClientRect(),v=still?1:ease((h*.92-b.top)/(h*.66));finale.style.setProperty('--finale',v.toFixed(3));finale.dataset.finaleShot=v.toFixed(3)}
+  if(finale){const b=finale.getBoundingClientRect(),v=still?1:document.documentElement.dataset.navigation==='stage'?ease(1-Math.abs(4-(Number(document.documentElement.dataset.scenePosition)||0))*1.18):ease((h*.92-b.top)/(h*.66));finale.style.setProperty('--finale',v.toFixed(3));finale.dataset.finaleShot=v.toFixed(3)}
  }
  const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(render)};
  for(const card of cards){
