@@ -71,15 +71,31 @@ export function directedCamera(width,height,offsetX=0,offsetY=0,progress=0,secon
  * Keep deterministic plant IDs, group structure and conservative depth range.
  */
 export function createCinematicField(seed=2048,amount=1){
- return createField(seed,amount).map(p=>{
+ const rows=createField(seed,amount).map(p=>{
   const flank=Math.abs(p.x)/p.z, foreground=1-Math.min(1,Math.max(0,(p.z-3.3)/9));
   const hero=foreground*Math.min(1,Math.max(0,(flank-.22)/.42));
   const variation=.5+.5*Math.sin(p.phase*2.7+p.x*.18);
   const distant=Math.min(1,Math.max(0,(p.z-25)/35));
   const accent=hero>.25&&variation>.48?(p.x<0?(variation>.78?2:1):(variation>.79?3:1)):p.color;
-  return {...p,color:accent,size:p.size*(1+hero*(.45+.70*variation))*(1-.12*distant),
+  return {...p,color:accent,size:p.size*(1+hero*(.22+.42*variation))*(1-.12*distant),
    y:cinematicHeight(p.x,p.z)};
  });
+ // Reallocate distant impostors into a continuous, irregular foreground carpet.
+ // This keeps the total instance budget constant rather than multiplying density.
+ let state=(seed^0x73c2a419)>>>0;
+ const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ const n=Math.round(620*amount),eligible=rows.map((p,i)=>p.lod===2&&p.z>35?i:-1).filter(i=>i>=0);
+ const cols=Math.ceil(Math.sqrt(n*1.6)),depthRows=Math.ceil(n/cols);
+ for(let i=0;i<Math.min(n,eligible.length);i++){
+  const k=eligible[Math.floor(i*eligible.length/n)],p=rows[k];
+  const q=(Math.floor(i/cols)+.1+.8*rand())/depthRows;
+  const z=2.65+6.65*Math.pow(q,1.15);
+  const x=((i%cols+.07+.86*rand())/cols-.5)*z*2.7;
+  const v=rand(),h=rand(),size=(.27+.29*v)*(1+.12*Math.sin(x*.65+z));
+  rows[k]={...p,x,z,y:cinematicHeight(x,z),size,age:.85+.15*rand(),
+   color:h<.72?0:h<.86?1:h<.95?2:3,lod:i%7===0?1:2};
+ }
+ return rows;
 }
 
 /** Shared height field: ground and plants agree at every world coordinate. */
