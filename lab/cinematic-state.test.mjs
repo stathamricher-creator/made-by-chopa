@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scrollState,qualityStep,transitionShot,mobileRenderProfile,renderTier} from './cinematic-controller.mjs';
+import {scrollState,qualityStep,transitionShot,mobileRenderProfile,renderTier,documentChapter} from './cinematic-controller.mjs';
 for(const h of [390,844,1080]){
  assert.deepEqual(scrollState(0,h),{progress:0,opacity:1});
  assert.equal(scrollState(h*.46,h).progress,.5);
@@ -23,3 +23,9 @@ assert(mobileRenderProfile(2).scale>mobileRenderProfile(1).scale);
 console.log('Bounded mobile frame governor and recovery hysteresis passed');
 
 assert.equal(renderTier(0,34,3),1);assert.equal(renderTier(0,37,3),0);
+
+assert.equal(documentChapter(1500,[0,700,4000,7000,9000],800),1);
+assert.equal(documentChapter(4000,[0,700,4000,7000,9000],800),2);
+assert(documentChapter(3600,[0,700,4000,7000,9000],800)>1);
+for(let y=0,last=0;y<=9000;y++){const p=documentChapter(y,[0,700,4000,7000,9000],800);assert(p>=last&&p-last<.01);last=p;}
+console.log('Chapter approach windows preserve continuous native scroll');

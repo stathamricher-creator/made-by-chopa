@@ -57,8 +57,8 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
 
 for(const [w,h] of [[1440,810],[390,844],[844,390]]){
  const shots=[0,1,2,3,4].map(n=>meadowCamera(w,h,0,0,n,5));
- assert(shots[4].z-shots[0].z< -2.7);
- assert(meadowRail(1).z< -1.4&&meadowRail(2).z< -2);
+ assert(shots[4].z-shots[0].z< -3.8);
+ assert(meadowRail(1).z< -2.3&&meadowRail(2).z< -3);
  assert.equal(meadowFlow(.5,1,false,-1).sign,-meadowFlow(.5,1,false,1).sign);
  const a=shots[0],b=shots[1];
  const drift=z=>{const p=project(a,.8,1.3,z),q=project(b,.8,1.3,z);assert(p&&q);return Math.hypot(p[0]-q[0],p[1]-q[1]);};
