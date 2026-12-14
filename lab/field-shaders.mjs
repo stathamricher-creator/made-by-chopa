@@ -23,8 +23,9 @@ void main(){
  float gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
  float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25);
  float local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
- float wind=(.035+.065*gust*gust)*wave+.022*local;
- float side=.022*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
+ float proximity=1.-smoothstep(8.,24.,aOrigin.z);
+ float wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
+ float side=(.022+.026*proximity)*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
  float cp=cos(uPitch),sp=sin(uPitch);
  vec3 origin=aOrigin.xyz+vec3(0.,aOrigin.w*.85,0.)-uCamera;
  float depth=origin.y*sp+origin.z*cp;
@@ -67,7 +68,7 @@ vec3 emissionTint(float c,float phase){
 }
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
- vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);float pulse=.86+.14*sin(uTime*.64+vPhase+vDepth*.075);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
+ vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);float crest=.5+.5*sin(uTime*.72-vDepth*.24+vPhase*.22);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
  if(uSprite){
   vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase,r=length(p);
   float count=petals(uSpecies);float petal=.33+.47*pow(abs(cos(a*count*.5)),1.6+.7*sin(vPhase));
