@@ -32,7 +32,7 @@ function mount(){
   failed=false;canvas.style.visibility='visible';quality=1;frames=[];last=null;resize();schedule()
  }
  function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,groups,createFlowerMesh);canvas=gpuCanvas;ctx=null;failed=false;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
- function paint2D(cam,t){ctx.clearRect(0,0,canvas.width,canvas.height);let visible=0;
+ function paint2D(cam,t){ctx.clearRect(0,0,canvas.width,canvas.height);const ground=ctx.createLinearGradient(0,cam.height*.46,0,cam.height);ground.addColorStop(0,'#090a1600');ground.addColorStop(.24,'#131522c0');ground.addColorStop(1,'#080e13');ctx.fillStyle=ground;ctx.fillRect(0,cam.height*.46,cam.width,cam.height*.54);let visible=0;
   for(const p of ordered){const wind=Math.sin(t*.78+p.phase+p.x*.16)*.065+Math.sin(t*.37+p.z*.27)*.025,q=project(cam,p.x+wind*p.size,p.y+p.size*.65,p.z);if(!q)continue;
    const z=p.size*cam.f*cam.height*.5/q[2]*1.18;if(q[0]+z<0||q[0]-z>cam.width||q[1]+z<0||q[1]-z>cam.height)continue;
    ctx.globalAlpha=1-Math.max(0,Math.min(1,(q[2]-8)/84))*.60;const img=atlas[p.color][p.species];
@@ -45,7 +45,7 @@ function mount(){
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const cam=directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(1-progress)],neon:.72-.27*progress,bloom:.46-.19*progress,adaptiveGlow:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress,.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.72-.27*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(1-progress)],neon:.72-.27*progress,bloom:.46-.19*progress,adaptiveGlow:true,terrain:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress,.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.72-.27*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneGroundTriangles=String(stats.groundTriangles);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   const opacity=1-.69*(progress*progress*(3-2*progress));
   root.dataset.sceneShot=Math.min(1,shotClock/4.2).toFixed(3);root.dataset.sceneCamera=[cam.x,cam.y,cam.z,cam.pitch].map(n=>n.toFixed(3)).join(',');
   canvas.style.filter='brightness('+opacity.toFixed(3)+')';root.dataset.sceneInteraction=weight.toFixed(3);root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
