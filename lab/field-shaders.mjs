@@ -100,7 +100,7 @@ precision highp float;
 in vec3 vNormal,vView,vWorld;
 in vec2 vUV;
 in float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
-uniform bool uSprite;uniform float uSpecies;
+uniform bool uSprite,uBotanical;uniform float uSpecies;
 uniform vec3 uLight;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
@@ -126,6 +126,19 @@ void main(){
   color+=vec3(.015,.21,.53)*contour*uNeon;
   color+=neon*flower*uNeon*pulse*(.10+.22*edge)*(1.-.55*smoothstep(15.,70.,vDepth));
   float heart=(1.-smoothstep(.085,.17,r))*flower;
+  if(uBotanical){
+   // Analytic petal volume, radial veins and sculpted blue rim, only on sprites.
+   float sector=cos(a*count);
+   float valley=clamp(.5+.5*sector,0.,1.);
+   float shape=clamp((petal-r)/max(.08,petal),0.,1.);
+   float fold=pow(max(0.,cos(a*count*.5)*cos(a*count*.5)),5.);
+   float vein=fold*smoothstep(.15,.42,r)*(1.-smoothstep(.65,.82,r));
+   float nearDetail=1.-smoothstep(10.,32.,vDepth);
+   color*=mix(1.,.72+.35*shape+.13*valley,flower*nearDetail);
+   color+=flower*nearDetail*vec3(.018,.19,.52)*(vein*.32+contour*.48);
+   color+=flower*vec3(.025,.16,.38)*smoothstep(.42,.79,r)*nearDetail;
+   heart=(1.-smoothstep(.074,.143,r))*flower;
+  }
   color=mix(color,vec3(1.,1.,1.),heart);
  }else{
   vec3 n=normalize(vNormal),view=normalize(vView);if(dot(n,view)<0.)n=-n;
@@ -140,6 +153,7 @@ void main(){
    float edgeLight=pow(1.-abs(dot(n,view)),3.);
    float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
    float tip=smoothstep(.76,1.,vUV.x);
+   if(uBotanical){base*=.94+.10*cos((vUV.y-.5)*3.14159);}
    color=base*veins*(.58+.27*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.20+.32*root+.30*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels)+vec3(.025,.25,.58)*uNeon*(contour*.65+tip*.32+channels*.23);
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.012,.035,.105):vec3(.023,.08,.23);

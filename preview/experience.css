@@ -575,3 +575,11 @@ html[data-motion=paused] :is(.frame-focus,.finale-stars,.finale-orbits){animatio
 html[data-motion=paused] .glass-light{display:none!important}
 @media(prefers-reduced-motion:reduce){.glass-light{display:none!important}.frame-focus,.finale-stars,.finale-orbits{animation:none!important}}
 @media(max-width:700px){html[data-navigation=continuous] .work-scene{margin:10px auto 22px}.work-scene svg{max-height:100px}.glass-light i{width:128px;height:128px;margin:-64px 0 0 -64px}}
+
+/* 0.38 — avoid live blur of the continuously repainted canvas on phone GPUs.
+   Preserve glass with layered tint, fine edge and existing optical highlights. */
+@media(max-width:700px) and (pointer:coarse){
+ html[data-navigation=continuous] header.scrolled{background:#071021ed;-webkit-backdrop-filter:none;backdrop-filter:none}
+ html[data-navigation=continuous] #services>.reveal:last-child{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(145deg,#10213bdf,#071020d9)}
+ html[data-navigation=continuous] .veil{background:linear-gradient(180deg,#02051044,transparent 30%,transparent 80%,#02051022)}
+}

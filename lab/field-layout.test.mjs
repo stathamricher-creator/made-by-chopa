@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,cameraFor,project,groupField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -66,3 +66,10 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
  assert.deepEqual(meadowCamera(w,h,0,0,0,5,true),meadowCamera(w,h,0,0,4,5,true));
  console.log('Meadow travel',w,h,{depth:shots[4].z-shots[0].z,nearPixels:drift(4),farPixels:drift(30)});
 }
+
+const plants=createCinematicField(),botanical=groupBotanicalField(plants);
+assert.equal(botanical.flatMap(x=>x.plants).length,plants.length);
+assert.equal(new Set(botanical.flatMap(x=>x.plants)).size,plants.length);
+assert(botanical.some(x=>x.detail>=1&&x.plants.some(p=>p.lod===2)));
+assert(botanical.filter(x=>x.detail===2).reduce((a,b)=>a+b.plants.length,0)===44);
+console.log('Botanical LOD preserves all plant IDs and promotes close impostors');

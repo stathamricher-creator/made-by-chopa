@@ -163,3 +163,24 @@ export function meadowFlow(chapter,travel=0,still=false,direction=1){
  const dir=Math.max(-1,Math.min(1,Number.isFinite(direction)?direction:1));
  return {...f,sign:f.sign*dir,energy:still?0:f.energy*(.19+.78*speed)};
 }
+
+// Static projected-size LOD: reserve full 3D detail for the nearest,
+// most visible blossoms and upgrade previously flat close impostors.
+// No plant is removed or relocated. Stable IDs mean no LOD popping on scroll.
+export function groupBotanicalField(rows){
+ const score=p=>p.size/Math.max(.7,p.z-1.6)/(1+.65*Math.abs(p.x)/Math.max(1,p.z));
+ const near=rows.filter(p=>p.lod===0).sort((a,b)=>score(b)-score(a));
+ const impostors=rows.filter(p=>p.lod===2&&p.z<8&&Math.abs(p.x)<p.z*.85).sort((a,b)=>score(b)-score(a));
+ const high=new Set([...near.slice(0,32),...impostors.slice(0,12)]);
+ const medium=new Set([...near.slice(32),...impostors.slice(12,46)]);
+ const low=new Set(impostors.slice(46,156));
+ const bins=new Map();
+ for(const p of rows){
+  const detail=high.has(p)?2:medium.has(p)?1:p.lod===1||low.has(p)?0:-1;
+  const key=detail+':'+p.species;
+  if(!bins.has(key))bins.set(key,{lod:detail<0?2:detail===2?0:1,detail,species:p.species,plants:[]});
+  bins.get(key).plants.push(p);
+ }
+ // Opaque foreground first to reduce overdraw. Keep every instance.
+ return [...bins.values()].sort((a,b)=>b.detail-a.detail||a.species-b.species);
+}
