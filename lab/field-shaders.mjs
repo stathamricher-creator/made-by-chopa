@@ -11,13 +11,14 @@ layout(location=6) in float aColor;
 uniform vec3 uCamera;
 uniform vec2 uOptics;
 uniform float uPitch,uTime;
+uniform vec3 uSceneFlow; // spatial handoff: phase, energy, bank direction
 uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
 uniform bool uSprite;
 out vec3 vNormal,vView,vWorld;
 out vec2 vUV;
-out float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist;
+out float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  vec3 p=aPosition,n=aNormal;
@@ -40,11 +41,16 @@ void main(){
  float wavefront=exp(-d1*d1)*exp(-uRipple.z*.70)*uRipple.w;
  float previous=exp(-d2*d2)*exp(-uRipple2.z*.70)*uRipple2.w;
  float ripple=min(1.,wavefront+previous)*(1.-smoothstep(20.,58.,depth));
- float response=clamp(nearInfluence*.95+ripple*.80,0.,1.);
+ // A broad crest passes through the valley in world coordinates, not through UI pixels.
+ float crest=3.+uSceneFlow.x*26.;
+ float dFlow=(aOrigin.z+uSceneFlow.z*aOrigin.x*.16-crest)/5.5;
+ float flow=exp(-dFlow*dFlow)*uSceneFlow.y;
+ float response=clamp(nearInfluence*.95+ripple*.80+flow*.52,0.,1.);
+ vFlow=flow;
  float twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
  vResponse=response;vTwist=twist;
  wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
- side+=ripple*.24;
+ side+=ripple*.24+flow*.38;wind+=flow*uSceneFlow.z*.34;
  vRipple=ripple;
  side+=nearInfluence*.09;
  if(uSprite){p.xy*=vec2(1.,1.35);p.y+=.60;p.y*=aPose.w;p.z=0.;}
@@ -73,7 +79,7 @@ export const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vNormal,vView,vWorld;
 in vec2 vUV;
-in float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist;
+in float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
 uniform bool uSprite;uniform float uSpecies;
 uniform vec3 uLight;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
@@ -124,6 +130,7 @@ void main(){
    color=vec3(.98,.99,1.)*(.92+.08*granule);
   }
  }
+ color+=neon*vFlow*(uSprite?.28:(vType<.5?.47:.025));
  color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));
  if((!uSprite&&vType<.5)||(uSprite&&vUV.y>.45)){color.g+=vResponse*.13;}
  color=mix(color,vec3(.006,.018,.065),fog*.31);

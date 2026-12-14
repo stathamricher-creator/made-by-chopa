@@ -49,6 +49,10 @@ with sync_playwright() as p:
         const wave=new Uint8Array(data.length);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,wave);
         let motionPixels=0;for(let i=0;i<data.length;i+=4){if(Math.max(...[0,1,2].map(k=>Math.abs(data[i+k]-wave[i+k])))>12)motionPixels++}
         const wavePng=c.toDataURL();
+        r.draw(cam,2,'hybrid',{bloom:.57,neon:.90,terrain:true,sceneFlow:[.5,1,1]});
+        const flow=new Uint8Array(data.length);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,flow);
+        let flowPixels=0;for(let i=0;i<data.length;i+=4){if(Math.max(...[0,1,2].map(k=>Math.abs(data[i+k]-flow[i+k])))>12)flowPixels++}
+        const flowPng=c.toDataURL();
         let blue=0,white=0,other=0;
         for(let i=0;i<data.length;i+=4){
           const [rr,g,b,a]=data.subarray(i,i+4);
@@ -57,13 +61,15 @@ with sync_playwright() as p:
           if(Math.min(rr,g,b)>220&&Math.max(rr,g,b)-Math.min(rr,g,b)<35)white++;
           if(rr>145&&rr>b*1.25)other++;
         }
-        return {blue,white,other,stats,png,wavePng,motionPixels,error:gl.getError()};
+        return {blue,white,other,stats,png,wavePng,flowPng,flowPixels,motionPixels,error:gl.getError()};
       }finally{r.dispose()}
     }""")
     import base64
     (OUT/"electric-blue-gpu.png").write_bytes(base64.b64decode(colors.pop("png").split(",",1)[1]))
     (OUT/"electric-blue-double-wave.png").write_bytes(base64.b64decode(colors.pop("wavePng").split(",",1)[1]))
+    (OUT/'world-flow-gpu.png').write_bytes(base64.b64decode(colors.pop('flowPng').split(',',1)[1]))
     print("Electric blue GPU palette and wave ablation",colors,flush=True)
+    assert colors['flowPixels']>1000,colors
     assert colors["motionPixels"]>1000,colors
     assert colors["blue"]>2000 and colors["white"]>50 and colors["other"]<colors["blue"]*.02 and colors["error"]==0,colors
 
@@ -81,8 +87,14 @@ with sync_playwright() as p:
         page.wait_for_timeout(70)
     page.wait_for_function("Number(document.documentElement.dataset.scenePosition)>.2 && Number(document.documentElement.dataset.scenePosition)<.8")
     assert float(page.locator("#home").evaluate("e=>getComputedStyle(e).opacity"))<.85
-    assert abs(page.locator("#home").evaluate("e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).m42"))<180
+    assert abs(page.locator("#home").evaluate("e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).m42"))<.01
+    assert abs(page.locator("#works").evaluate("e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).m42"))<.01
+    assert page.locator('#home h1').evaluate("e=>getComputedStyle(e).translate==='none'")
+    assert float(page.evaluate("document.documentElement.dataset.sceneFlow"))>.5
     page.screenshot(path=str(OUT/"drag.png"))
+    for y in [360,330,300,270,240]:
+        touch('touchMove',38,y);page.wait_for_timeout(70)
+    page.screenshot(path=str(OUT/'world-handoff.png'))
     touch("touchEnd");settle(1)
     page.screenshot(path=str(OUT/"works.png"))
     works_camera=page.evaluate("document.documentElement.dataset.sceneCamera")
@@ -93,6 +105,8 @@ with sync_playwright() as p:
     continuity=page.evaluate("""async()=>{const {chapterIllumination}=await import('../lab/cinematic-controller.mjs');const {livingCamera}=await import('../lab/field-layout.mjs');let maxLight=0,maxCam=0,last,light;for(let i=0;i<=400;i++){const p=i/100,c=livingCamera(390,844,0,0,p,6,false),l=chapterIllumination(p);if(last){maxLight=Math.max(maxLight,Math.abs(l-light));maxCam=Math.max(maxCam,...['x','y','z','pitch','f'].map(k=>Math.abs(c[k]-last[k])))}last=c;light=l}return {maxLight,maxCam}}""")
     print('Continuous stage camera/light',continuity,flush=True)
     assert continuity['maxLight']<.02 and continuity['maxCam']<.10,continuity
+    handoff=page.evaluate("""async()=>{const {spatialHandoff}=await import('../preview/stage.mjs');const {worldFlow}=await import('../lab/field-layout.mjs');let peak=0;for(let i=0;i<=400;i++){const p=i/100,f=worldFlow(p);peak=Math.max(peak,f.energy);for(let n=0;n<5;n++){const a=spatialHandoff(p,n);if(a.presence<0||a.presence>1||!Number.isFinite(a.depthScale))throw Error('invalid handoff')}}return {peak,start:worldFlow(0).energy,end:worldFlow(4).energy}}""")
+    assert handoff['peak']>.99 and handoff['start']<.001 and handoff['end']<.001,handoff
     # A downward swipe at the top reverses the chapter.
     page.locator("#works").evaluate("e=>e.scrollTop=0")
     touch("touchStart",12,240)

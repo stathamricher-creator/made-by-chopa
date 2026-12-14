@@ -214,3 +214,17 @@ html[data-navigation=stage] .stage-controls button:not(:disabled):active{transfo
 html[data-navigation=stage][data-motion=paused] main>section{transform:none}
 html[data-navigation=stage][data-motion=paused] :is(.section-index,.display,.hero-content .eyebrow,.hero-content h1,.hero-content p,.project,.step,.service-row){translate:none;opacity:1}
 html[data-navigation=stage][data-motion=paused] .stage-controls button:active{transform:none}
+
+/* 0.23 — one optical world. No chapter or text translates along the vertical axis. */
+html[data-navigation=stage] main>section{transform:scale(var(--chapter-scale,1));transform-origin:50% 50%;opacity:var(--chapter-presence,1)}
+html[data-navigation=stage] #home .hero-content{transform:translateY(-5svh)}
+@media(max-width:700px){html[data-navigation=stage] #home .hero-content{transform:translateY(-9svh)}}
+html[data-navigation=stage] :is(.section-index,.display,.hero-content .eyebrow,.hero-content h1,.hero-content p){translate:none;scale:calc(.97 + .03*var(--chapter-reveal,1));opacity:clamp(0,calc(var(--chapter-reveal,1)*1.45),1)}
+html[data-navigation=stage] :is(.project,.step,.service-row){translate:none;scale:calc(.95 + .05*var(--arrival,1));opacity:calc(.12 + .88*var(--arrival,1))}
+html[data-navigation=stage] .work{background:none}
+html[data-navigation=stage] #services,html[data-navigation=stage] #process{background:none}
+html[data-navigation=stage] #services::before,html[data-navigation=stage] #process::after{background:radial-gradient(ellipse at 50% 48%,#020817d4 0%,#030819a3 38%,#03081930 72%,transparent 86%)}
+html[data-navigation=stage] .veil{background:radial-gradient(ellipse at 50% 65%,rgba(28,100,255,calc(var(--world-flow,0)*.13)),transparent 65%),radial-gradient(circle at var(--wave-x,50%) var(--wave-y,50%),transparent max(0%,calc(var(--wave-radius,0%)*.83)),rgba(38,120,255,var(--wave-energy,0)) var(--wave-radius,0%),transparent calc(var(--wave-radius,0%)*1.12 + 2%)),radial-gradient(ellipse at var(--touch-x,50%) var(--touch-y,50%),rgba(28,108,255,var(--touch-glow,0)),transparent 35%),linear-gradient(180deg,#02051044,transparent 30%,transparent 80%,#02051022)}
+@media(prefers-reduced-motion:reduce){html[data-navigation=stage] main>section{transform:none}html[data-navigation=stage] :is(.section-index,.display,.hero-content .eyebrow,.hero-content h1,.hero-content p,.project,.step,.service-row){scale:none;opacity:1}}
+html[data-navigation=stage][data-motion=paused] main>section{transform:none}
+html[data-navigation=stage][data-motion=paused] :is(.section-index,.display,.hero-content .eyebrow,.hero-content h1,.hero-content p,.project,.step,.service-row){scale:none;opacity:1}

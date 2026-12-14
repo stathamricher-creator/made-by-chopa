@@ -107,6 +107,7 @@ export function cinematicHeight(x,z){
 }
 // A continuous camera, not a CSS translation of the canvas. Chapter zero
 // has a slow orbit and breathing dolly; subsequent scenes keep subtle depth.
+export function worldFlow(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k;return {phase:u,energy:Math.sin(Math.PI*u)**2,sign:k%2===0?1:-1};}
 export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=4.2,still=false){
  const p=Math.max(0,Math.min(1,chapter)),cam=directedCamera(width,height,offsetX,offsetY,p,seconds,still);
  const portrait=Math.max(0,Math.min(1,(1.05-cam.aspect)*1.5));
@@ -118,6 +119,10 @@ export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  cam.x+=shot[0];cam.y+=shot[1];cam.z+=shot[2];cam.pitch+=shot[3];cam.f*=1+shot[4];
  cam.pitch-=.048*portrait*live;
  if(still)return cam;
+ // Move the eye through one world: a depth push, banking arc, then a soft optical release.
+ const flow=worldFlow(chapter),bridge=flow.energy;
+ cam.x+=flow.sign*.58*bridge;cam.y+=.36*bridge;cam.z+=.88*bridge;
+ cam.pitch-=.095*bridge;cam.f*=1+.105*bridge;
  const intro=Math.min(1,seconds/4.2);const depth=.30+.70*live;
  cam.x+=intro*Math.sin(phase)*.34*depth + offsetX*(.10+.10*live);
  cam.y+=intro*Math.sin(phase*.73+.7)*.14*depth + .12*arc + offsetY*.035;

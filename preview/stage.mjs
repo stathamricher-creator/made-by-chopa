@@ -1,5 +1,12 @@
 // Touch-directed chapter navigation. Native document flow remains a complete fallback.
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function spatialHandoff(position,index){
+ const offset=index-position,d=Math.min(1,Math.abs(offset));
+ const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ // A short optical handoff, not a vertical slide or a pair of overlapping text planes.
+ const presence=1-smooth((d-.08)/.49),reveal=1-smooth((d-.02)/.50);
+ return {offset,d,presence,reveal,depthScale:1+(.085*(offset<0?1:-1))*smooth(d/.65)};
+}
 export function gestureDestination(index,dy,velocity,height,count){
  const threshold=Math.min(100,Math.max(42,height*.13));
  const direction=Math.abs(dy)>=threshold?Math.sign(-dy):Math.abs(velocity)>.45&&Math.abs(dy)>18?Math.sign(-velocity):0;
@@ -28,16 +35,18 @@ export function mountStage(){
   root.dataset.sceneTravel=Math.abs(velocity).toFixed(3);
   root.style.setProperty('--stage-progress',(position/Math.max(1,panels.length-1)*100).toFixed(2)+'%');
   root.style.setProperty('--stage-travel',Math.min(1,Math.abs(velocity)/2.8).toFixed(3));
+  const phase=position-Math.floor(position),flow=Math.sin(Math.PI*phase)**2;
+  root.dataset.sceneFlow=flow.toFixed(4);root.style.setProperty('--world-flow',flow.toFixed(4));
+  root.style.setProperty('--world-phase',(phase*100).toFixed(2)+'%');
   panels.forEach((p,i)=>{
-   const offset=i-position,distance=Math.min(1,Math.abs(offset));
-   const presence=Math.max(0,1-distance*1.25);
-   const reveal=1-Math.min(1,distance*1.2);
+   const shot=spatialHandoff(position,i),{offset,d:distance,presence,reveal}=shot;
+   p.style.setProperty('--chapter-scale',shot.depthScale.toFixed(5));
    p.style.setProperty('--chapter-reveal',reveal.toFixed(4));
    p.style.setProperty('--chapter-sign',offset<0?'-1':'1');
    p.style.setProperty('--chapter-offset',offset.toFixed(4));
    p.style.setProperty('--chapter-distance',distance.toFixed(4));
-   p.style.setProperty('--chapter-presence',(presence*presence*(3-2*presence)).toFixed(4));
-   const visible=Math.abs(offset)<.80;
+   p.style.setProperty('--chapter-presence',presence.toFixed(4));
+   const visible=Math.abs(offset)<.57;
    p.style.visibility=visible?'visible':'hidden';
    p.classList.toggle('chapter-active',i===index);
   });
