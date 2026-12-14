@@ -14,8 +14,9 @@ with sync_playwright() as p:
         assert page.goto(URL,wait_until="load").ok
         page.wait_for_function("document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
         assert "Cinematic Preview" not in page.title()
+        page.wait_for_function("Number(document.documentElement.dataset.sceneGroundTriangles)>20000 && Number(document.documentElement.dataset.scenePollen)===180",timeout=60000)
         assert page.locator(".hero h1").is_visible()
-        assert page.locator("script[src*='release/0.10/cinematic-controller.mjs']").count()==1
+        assert page.locator("script[src*='release/0.15/cinematic-controller.mjs']").count()==1
         page.screenshot(path=str(OUT/f"{name}.png"))
         page.locator(".real-case img").last.scroll_into_view_if_needed()
         page.wait_for_function("[...document.querySelectorAll('.real-case img')].every(i=>i.complete&&i.naturalWidth>0)")
