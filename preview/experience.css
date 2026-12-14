@@ -134,3 +134,23 @@ html[data-motion=paused] .hero .round:hover,html[data-motion=paused] .hero .roun
 html[data-motion=paused] .work .project{--shot:1!important;--tilt-x:0deg!important;--tilt-y:0deg!important}
 html[data-motion=paused] .contact{--finale:1!important}
 html[data-motion=paused] .finale-art svg,html[data-motion=paused] .finale-art .finale-orbits{transform:none!important}
+
+/* 0.17 gesture stage: document scrolling is replaced by a continuous chapter track. */
+html[data-navigation=stage],html[data-navigation=stage] body{height:100%;overflow:hidden;overscroll-behavior:none}
+html[data-navigation=stage] main{position:fixed;inset:0;overflow:hidden;z-index:2;isolation:isolate}
+html[data-navigation=stage] main>section{position:absolute;inset:0;width:100%;max-width:none;height:100%;min-height:0;margin:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;transform:translate3d(0,calc(var(--chapter-offset,0)*100%),0);will-change:transform;padding-top:100px;padding-bottom:100px;justify-content:safe center}
+html[data-navigation=stage] .hero{touch-action:none}
+html[data-navigation=stage] .hero-meta{bottom:76px}
+html[data-navigation=stage] .work{border-radius:0}
+html[data-navigation=stage] .contact{display:flex;flex-direction:column;justify-content:safe center;gap:36px}
+html[data-navigation=stage] .contact footer{position:relative;width:100%;margin:0;padding:16px 0;flex-wrap:wrap}
+html[data-navigation=stage] .preview-mark{display:none}
+.stage-controls{position:fixed;z-index:12;left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 10px;border:1px solid #d5c6ff32;border-radius:28px;background:#100e18df;backdrop-filter:blur(16px);box-shadow:0 5px 25px #0007;color:#e8e1f4;font-size:10px;white-space:nowrap}
+.stage-controls button{width:44px;height:44px;border-radius:50%;border:1px solid #e8ddff40;background:#ffffff0b;color:inherit;font-size:19px;cursor:pointer}
+.stage-controls button:disabled{opacity:.28;cursor:default}
+.stage-counter{font-variant-numeric:tabular-nums;letter-spacing:.13em}
+.stage-linear{padding:10px 6px;color:#c5bcd3;text-decoration:underline;text-underline-offset:3px}
+html[data-navigation=stage] .hero-content{transform:translateY(calc(var(--chapter-offset,0)*-8vh))}
+html[data-navigation=stage] .veil{background:radial-gradient(ellipse at var(--touch-x,50%) var(--touch-y,50%),rgba(165,123,255,var(--touch-glow,0)),transparent 35%),linear-gradient(180deg,#03030755,transparent 25%,transparent 73%,#0202044f),radial-gradient(ellipse at center,transparent 52%,#03030577)}
+@media(max-width:700px){html[data-navigation=stage] main>section{padding-top:88px;padding-bottom:94px}.stage-controls{gap:7px}.stage-linear{font-size:10px}html[data-navigation=stage] .hero-meta{bottom:82px}}
+@media(prefers-reduced-motion:reduce){html[data-navigation=stage] .hero-content{transform:none}}
