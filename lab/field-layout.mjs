@@ -25,10 +25,16 @@ export function createField(seed=2048,amount=1){
 export function cameraFor(width,height,offsetX=0,offsetY=0,progress=0){
  if(!(width>0&&height>0))throw RangeError('invalid viewport');
  const clamp=t=>Math.max(0,Math.min(1,t));
- const t=clamp(Number.isFinite(progress)?progress:0),smooth=t*t*(3-2*t);
- const rise=Math.sin(Math.PI*smooth);
- const aspect=width/height,f=1/Math.tan((51+4*rise)*Math.PI/360);
- return {width,height,aspect,f,x:offsetX*.30,y:2.1+offsetY*.12-.42*rise+.25*smooth,z:.72*smooth,pitch:-.075-.32*smooth};
+ const ease=v=>{const x=clamp(v);return x*x*x*(x*(x*6-15)+10)};
+ const t=clamp(Number.isFinite(progress)?progress:0);
+ const approach=ease(t/.67),reveal=ease((t-.20)/.80),dolly=ease(t);
+ const dip=approach*(1-reveal);
+ const aspect=width/height,portrait=clamp((1.1-aspect)*1.5);
+ const fov=51+portrait*6+5*dip-2*reveal;
+ const f=1/Math.tan(fov*Math.PI/360);
+ const ox=clamp((offsetX+1)/2)*2-1,oy=clamp((offsetY+1)/2)*2-1;
+ const parallax=(1-reveal)*(.30-.13*portrait);
+ return {width,height,aspect,f,x:ox*parallax+.16*dip,y:2.1+oy*parallax*.4-.48*dip+.25*reveal,z:1.04*dolly,pitch:-.075-.025*dip-.32*reveal};
 }
 export function project(camera,x,y,z){
  const dx=x-camera.x,dy=y-camera.y,dz=z-camera.z,c=Math.cos(camera.pitch),s=Math.sin(camera.pitch),v=dy*c-dz*s,d=dy*s+dz*c;
