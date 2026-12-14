@@ -25,6 +25,8 @@ with sync_playwright() as p:
             page.screenshot(path=str(OUT/f"{label}-{name}.png"))
         page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
         shot("home")
+        assert page.evaluate("Number(document.documentElement.dataset.meadowRecede)===0")
+        assert page.locator('#home').evaluate("e=>e.offsetHeight>=innerHeight-2")
         initial_depth=page.evaluate("Number(document.documentElement.dataset.sceneRailDepth)")
         assert initial_depth<.08
         assert page.evaluate("!document.documentElement.outerHTML.includes('data:image/webp;base64,')")
@@ -52,17 +54,18 @@ with sync_playwright() as p:
             shot(n)
             assert page.locator('#'+n).evaluate("e=>{const c=document.querySelector('#garden');return Number(getComputedStyle(e.closest('main')).zIndex)>Number(getComputedStyle(c).zIndex)}")
             if n=='works':
-                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)< -1.30",timeout=30000)
+                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)< -2.20",timeout=30000)
                 shot('meadow-travel-works')
                 assert page.locator('[data-motion-scene=works]').evaluate("e=>e.hasAttribute('data-layer')")
             if n=='contact':
-                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)< -2.60",timeout=30000)
+                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)< -3.70",timeout=30000)
                 shot('meadow-travel-finale')
             if n=='services':
                 scene=page.locator('[data-motion-scene=services]')
                 scene.scroll_into_view_if_needed()
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=services]').dataset.motionPhase)>.25")
                 shot('service-cinematic')
+                assert page.locator('.scene-scan path').count()==1
                 row=page.locator('#services details').first
                 summary=row.locator('summary')
                 summary.scroll_into_view_if_needed()
@@ -81,6 +84,7 @@ with sync_playwright() as p:
                 scene.scroll_into_view_if_needed()
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=process]').dataset.motionPhase)>.25")
                 shot('process-cinematic')
+                assert page.locator('.build-trace path').count()==2
                 page.locator('#process .step').first.scroll_into_view_if_needed()
                 page.wait_for_function("Number(document.querySelector('#process .step').dataset.stepDraw)>.20")
                 assert page.locator('#process .step').count()==4
@@ -94,6 +98,9 @@ with sync_playwright() as p:
                 scene.scroll_into_view_if_needed()
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=works]').dataset.motionPhase)>.25",timeout=30000)
                 shot('work-cinematic')
+                assert page.locator('.frame-flower use').count()==6
+                assert page.evaluate("Number(document.documentElement.dataset.meadowRecede)>.8")
+                assert page.locator('.chapter-handoff').count()==4
                 assert page.locator('#works').evaluate("e=>getComputedStyle(e).backgroundImage==='none'")
                 assert page.locator('#works .project').first.evaluate("e=>getComputedStyle(e).backgroundImage.includes('rgba')")
                 page.locator('.chopa-project').scroll_into_view_if_needed()
@@ -155,6 +162,7 @@ with sync_playwright() as p:
         page.wait_for_function("Number(document.querySelector('#works').dataset.chapterPhase)<.2")
         page.wait_for_function("Math.abs(Number(document.documentElement.dataset.sceneRailDepth))<.08 && Number(document.documentElement.dataset.sceneWindDirection)<0",timeout=60000)
         shot("reverse")
+        assert page.evaluate("Number(document.documentElement.dataset.meadowRecede)===0")
         assert page.locator('#home .hero-content').evaluate("e=>Number(getComputedStyle(e).opacity)>.98")
         assert not errors,errors
         print(label,"native scroll, fixed live garden, contact ripple, reverse and dialog checks passed",flush=True)

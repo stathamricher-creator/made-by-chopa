@@ -638,3 +638,19 @@ html[data-navigation=continuous] .section-index::before{content:"";display:inlin
 @media(prefers-reduced-motion:reduce){html[data-navigation=continuous] .veil::after{opacity:0}html[data-navigation=continuous] .chapter-handoff i{transform:none}html[data-navigation=continuous] :is([data-layer],.motion-scene[data-layer],.section-index[data-layer],.display[data-layer],.split-heading[data-layer],#services>.reveal:last-child[data-layer]){opacity:1;translate:none;scale:none}}
 html[data-navigation=continuous][data-motion=paused] .veil::after{opacity:0}
 html[data-navigation=continuous][data-motion=paused] :is([data-layer],.motion-scene[data-layer],.section-index[data-layer],.display[data-layer],.split-heading[data-layer],#services>.reveal:last-child[data-layer]){opacity:1;translate:none;scale:none}
+
+/* 0.43 — animated light from the meadow becomes interface geometry. */
+html[data-navigation=continuous] .work-scene{width:min(100%,980px);margin:clamp(16px,3vw,34px) auto clamp(24px,4vw,48px)}
+html[data-navigation=continuous] .work-scene svg{max-height:238px}
+.work-scene .frame-curves path,.service-scene .scene-scan path,.process-scene .build-trace path{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--scene-phase,1))}
+.work-scene .frame-left{transform:translateX(calc((1 - var(--scene-phase))*90px)) rotate(calc((1 - var(--scene-phase))*-13deg)) scale(calc(.75 + .25*var(--scene-phase)))}
+.work-scene .frame-right{transform:translateX(calc((var(--scene-phase) - 1)*88px)) rotate(calc((1 - var(--scene-phase))*14deg)) scale(calc(.75 + .25*var(--scene-phase)))}
+.frame-flower{transform-box:fill-box;transform-origin:center;transform:rotate(calc(var(--scene-phase)*40deg)) scale(calc(.58 + .42*var(--scene-phase)))}
+.frame-orbits{transform-box:fill-box;transform-origin:center;transform:rotate(calc((var(--scene-phase) - 1)*28deg));opacity:calc(.22 + .78*var(--scene-phase))}
+html[data-navigation=continuous] .work .info{opacity:calc(.86 + .14*var(--shot,1))}
+html[data-navigation=continuous] .work .project .info h3{translate:0 calc((1 - var(--shot,1))*7px)}
+html[data-navigation=continuous] .process .step .process-diagram{translate:0 calc((1 - var(--step-draw,1))*12px)}
+html[data-navigation=continuous] .finale-art{opacity:calc(.20 + var(--finale)*.47)}
+@media(max-width:700px){html[data-navigation=continuous] .work-scene{margin:15px auto 28px}html[data-navigation=continuous] .work-scene svg{max-height:148px}}
+@media(prefers-reduced-motion:reduce){.frame-flower,.frame-orbits,.work .project .info h3,.process .step .process-diagram{transform:none!important;translate:none!important}}
+html[data-motion=paused] :is(.frame-flower,.frame-orbits,.work .project .info h3,.process .step .process-diagram){transform:none!important;translate:none!important}
