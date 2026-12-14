@@ -58,7 +58,7 @@ export function mountStage(){
    const old=position,delta=position-target,k=12,decay=Math.exp(-k*dt),b=velocity+k*delta;
    position=clamp(target+(delta+b*dt)*decay,0,panels.length-1);
    velocity=(velocity-k*b*dt)*decay;
-   if((old-target)*(position-target)<0){position=target;velocity=0}
+   if(position===target||(old-target)*(position-target)<0){position=target;velocity=0}
    if(Math.abs(position-target)<.001&&Math.abs(velocity)<.025){position=target;velocity=0}
   }
   publish();
