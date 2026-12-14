@@ -36,7 +36,7 @@
 - [x] **A05** Модульная архитектура рендера, камеры, данных и интерфейса. **Приёмка:** Независимые модули с документированными контрактами.
 - [x] **A06** Управление жизненным циклом canvas, visibility, resize, context loss. **Приёмка:** Нет дублированных циклов RAF; восстановление после потери контекста.
 - [x] **A07** Автоматические проверки JS, WebGL, адаптивности и no-JS. **Приёмка:** CI с отчётом и скриншотами.
-- [ ] **A08** HTTPS Pages, корректный путь проекта, стабильный rollback. **Приёмка:** Публичный URL и версия подтверждены; предыдущий релиз восстанавливается.
+- [x] **A08** HTTPS Pages, корректный путь проекта, стабильный rollback. **Приёмка:** Публичный URL и версия подтверждены; предыдущий релиз восстанавливается.
 
 ### B. Botanical Geometry — Настоящая 3D-ботаника
 - [x] **B01** Создать независимый процедурный генератор объёмных лепестков, нормалей и UV/атрибутов. **Приёмка:** Валидные треугольники, объёмный изгиб; численные тесты.
@@ -66,7 +66,7 @@
 - [ ] **D05** Режиссура перехода 8–12 с: поле поднимается и раскрывает работы. **Приёмка:** Сопоставление записи с эталоном.
 - [x] **D06** Обратимая scroll timeline и переходы по якорям. **Приёмка:** Прокрутка назад, быстрые скроллы и resize без рывков.
 - [ ] **D07** Свет и композиция поля по секциям, непрерывность сцены. **Приёмка:** Контраст текста, без визуального шума.
-- [ ] **D08** Оригинальная финальная кульминация у CTA. **Приёмка:** Видеозапись полного прохода; не копировать TikTok-заставку.
+- [x] **D08** Оригинальная финальная кульминация у CTA. **Приёмка:** Видеозапись полного прохода; не копировать TikTok-заставку.
 
 ### E. Editorial Interface — Дизайн и типографика
 - [ ] **E01** Выбрать легальную гарнитуру, оптические размеры и кириллицу. **Приёмка:** Проверка лицензии и читаемости.
@@ -149,3 +149,5 @@ A → B/C совместно → D → E/F → G непрерывно → H. П�
 14.12.2026 — 36/64. E07 принято: полный успешный run 49287195664 (desktop hover/focus/press, четыре размера, reduced motion), подтверждено 0.12 run 49287943234/49287943219. Оригинальный референс вновь загружен и просмотрен (18 кадров, 43.93 с). 0.13 оба CI зелёные; сравнение выявило недостаток непрерывности и яркости нижней долины. 0.14 перераспределяет 620 растений в передний план без роста общего числа, усиливает читаемость лепестков; ждёт реальных кадров. Сохраняем приоритет художественного превосходства над количеством галочек. Подробнее QA.md. Публичная 0.10 неизменна.
 
 14.12.2026 — 36/64. 0.14 Director QA passed, real screenshots reviewed; lower foreground now too dense, full QA failed press test. Active cinematic development moved to cinematic/0.15: composition corrected, reversible optical sweep and hover/press fix implemented, new capture and numeric gates. D05/B06 remain open until visual acceptance against source; continue from current branch head, not old 0.13. Public root remains 0.10.
+
+14.12.2026 — 38/64. Public 0.15 confirmed (87b89f3, Pages 49292383146, strict Root QA 49292386061; HTTP→HTTPS 200, rollback restored locally), A08 accepted. 0.16 director 49291871263 passed complete route, original orbital finale captured and inspected; D08 accepted for current baseline, full Portfolio QA still pending. Active branch cinematic/0.16. D05/D07/B06 remain open: early title clipping, dense lower foreground, excessive service background. Final H07/H06 still open. See QA.md.
