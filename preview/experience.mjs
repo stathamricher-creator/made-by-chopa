@@ -63,7 +63,7 @@ const choreograph=()=>{
     write(row,'--row-phase',phase.toFixed(4));state(row,'rowPhase',phase.toFixed(4));
    }
 
-   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.03-stagger)-y)/(h*.48));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));const shimmer=still?0:Math.sin(Math.PI*open)**2;write(item,'--arrival-light',shimmer.toFixed(4));}
+   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,servicePanel=item.matches('#services>.reveal:last-child'),open=still?1:servicePanel?ease((h*1.07-y)/(h*.23)):ease((h*(1.03-stagger)-y)/(h*.48));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));const shimmer=still?0:Math.sin(Math.PI*open)**2;write(item,'--arrival-light',shimmer.toFixed(4));}
   }
   if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));write(scene,'--assembly',ease((phase-.12)/.77).toFixed(4));}
   // The editorial slot drives a physical installation in the existing scene.

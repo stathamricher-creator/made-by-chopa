@@ -698,3 +698,6 @@ html[data-navigation=continuous][data-renderer=webgl2][data-motion=auto] .motion
 html[data-navigation=continuous][data-renderer=webgl2][data-motion=auto] .motion-scene .scene-caption{opacity:1;text-shadow:0 1px 5px #020613,0 0 12px #020613}
 @media(max-width:700px){html[data-navigation=continuous][data-renderer=webgl2][data-motion=auto] .motion-scene{height:clamp(230px,48svh,420px);margin:10px auto 18px}}
 @media(prefers-reduced-motion:reduce){html[data-navigation=continuous][data-renderer=webgl2][data-motion=auto] .motion-scene{height:auto}html[data-navigation=continuous][data-renderer=webgl2][data-motion=auto][data-scene-boards-ready=true] .motion-scene>svg{visibility:visible}}
+
+/* Service controls must stay fully legible and stationary even as their scene arrives. */
+html[data-navigation=continuous] #services>.reveal:last-child[data-layer]{opacity:1;translate:none;scale:none}
