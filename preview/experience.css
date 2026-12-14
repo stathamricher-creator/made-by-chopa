@@ -182,3 +182,17 @@ html[data-navigation=stage] .stage-controls{gap:4px;padding:3px 6px;border-radiu
 .stage-controls .stage-linear{font-size:10px;padding:12px 7px;line-height:20px;min-height:44px}
 @media(max-width:700px){html[data-navigation=stage] #home .hero-content{transform:translateY(calc(-7svh + var(--chapter-offset,0)*2vh));}.hero-meta{font-size:9px;letter-spacing:.11em}html[data-navigation=stage] .hero-meta{bottom:70px}html[data-navigation=stage] .stage-controls{bottom:max(9px,env(safe-area-inset-bottom))}.stage-controls .stage-linear{font-size:0;display:grid;place-items:center;width:44px;padding:0;text-decoration:none}.stage-controls .stage-linear:after{content:"";width:16px;height:13px;border-top:1px solid #b5caff;border-bottom:1px solid #b5caff;background:linear-gradient(#b5caff,#b5caff) center/100% 1px no-repeat}.brand-symbol{width:21px;height:21px}}
 @media(max-width:700px) and (prefers-reduced-motion:reduce){html[data-navigation=stage] #home .hero-content{transform:translateY(-7svh)}}
+
+/* 0.21 — remove the two local dark scrims entirely, not just their borders.
+   In the stage, typography floats in the actual field. */
+html[data-navigation=stage] #home .hero-content::before,
+html[data-navigation=stage] #home .hero p::before{content:none!important;background:none!important}
+html[data-navigation=stage] #home .hero-content{isolation:auto}
+html[data-navigation=stage] #home .hero h1{color:#f9fbff;text-shadow:0 2px 6px #020617,0 6px 24px #0206179c}
+html[data-navigation=stage] #home .hero p{color:#fff;text-shadow:0 1px 3px #010619,0 2px 9px #010619,0 0 18px #010619a8}
+html[data-navigation=stage] #home .eyebrow{color:#a7c7ff;text-shadow:0 2px 5px #020617}
+html[data-navigation=stage] #home .eyebrow::before{background:#75aaff;box-shadow:0 0 15px #3e8bff}
+html[data-navigation=stage] #home .round{background:#050e2c70;border-color:#95bbffb0;box-shadow:0 0 24px #337bff4a}
+html[data-navigation=stage] .hero-content{transform:translateY(calc(-5svh + var(--chapter-offset,0)*2vh))}
+@media(max-width:700px){html[data-navigation=stage] #home .hero-content{transform:translateY(calc(-9svh + var(--chapter-offset,0)*2vh))}}
+@media(prefers-reduced-motion:reduce){html[data-navigation=stage] #home .hero-content{transform:translateY(-5svh)}}

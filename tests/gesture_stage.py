@@ -22,7 +22,16 @@ with sync_playwright() as p:
     assert page.locator('.stage-next').is_visible()
     assert page.locator('.stage-linear').is_visible()
     page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
+    assert page.locator(".brand-symbol").is_visible()
+    assert page.locator("#home .hero-content").evaluate("e=>getComputedStyle(e,'::before').content==='none'")
+    assert page.locator("#home .hero p").evaluate("e=>getComputedStyle(e,'::before').content==='none'")
+    page.wait_for_function("document.documentElement.dataset.sceneShot==='1.000'",timeout=60000)
+    idle=page.evaluate("document.documentElement.dataset.sceneCamera")
     page.screenshot(path=str(OUT/"home.png"))
+    page.wait_for_timeout(1600)
+    assert page.evaluate("document.documentElement.dataset.sceneCamera")!=idle
+    assert page.evaluate("scrollY===0")
+    page.screenshot(path=str(OUT/"idle-motion.png"))
     # Inspect the actual GPU colors in an isolated frame, not UI text or CSS.
     colors=page.evaluate("""async ()=>{
       const {createRenderer}=await import('../lab/field-renderer.mjs');

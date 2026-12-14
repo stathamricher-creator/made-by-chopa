@@ -101,4 +101,23 @@ export function createCinematicField(seed=2048,amount=1){
 
 /** Shared height field: ground and plants agree at every world coordinate. */
 export function meadowHeight(x,z){return .045*Math.pow(Math.abs(x),1.25)+.032*x+.38*Math.sin(x*.15+z*.10)+.22*Math.cos(z*.23-x*.14)}
-export function cinematicHeight(x,z){return meadowHeight(x,z)+.22*Math.sin(z*.24+x*.15)*(1-Math.min(1,Math.max(0,(z-3.3)/9)))}
+export function cinematicHeight(x,z){
+ const middle=.44*Math.exp(-Math.pow(x/(1.3+z*.13),2))*Math.exp(-Math.pow((z-10)/5.5,2));
+ return meadowHeight(x,z)+.22*Math.sin(z*.24+x*.15)*(1-Math.min(1,Math.max(0,(z-3.3)/9)))+middle;
+}
+// A continuous camera, not a CSS translation of the canvas. Chapter zero
+// has a slow orbit and breathing dolly; subsequent scenes keep subtle depth.
+export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=4.2,still=false){
+ const p=Math.max(0,Math.min(1,chapter)),cam=directedCamera(width,height,offsetX,offsetY,p,seconds,still);
+ const portrait=Math.max(0,Math.min(1,(1.05-cam.aspect)*1.5));
+ const live=1-p,phase=seconds*.48,arc=Math.sin(Math.PI*p);
+ cam.pitch-=.048*portrait*live;
+ if(still)return cam;
+ const intro=Math.min(1,seconds/4.2);const depth=.18+.82*live;
+ cam.x+=intro*Math.sin(phase)*.34*depth + offsetX*.20*live;
+ cam.y+=intro*Math.sin(phase*.73+.7)*.14*depth + .12*arc;
+ cam.z+=intro*(.19*Math.sin(phase*.66)+.09*Math.sin(phase*1.17))*depth+.20*arc;
+ cam.pitch+=intro*.016*Math.sin(phase*.86)*depth-.065*arc;
+ cam.f*=1+.018*Math.sin(phase*.7)*depth+.07*arc;
+ return cam;
+}

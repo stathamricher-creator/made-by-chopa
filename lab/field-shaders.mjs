@@ -11,12 +11,13 @@ layout(location=6) in float aColor;
 uniform vec3 uCamera;
 uniform vec2 uOptics;
 uniform float uPitch,uTime;
-uniform vec4 uRipple; // origin in NDC, age, strength
+uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
+uniform float uSpecies;
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
 uniform bool uSprite;
 out vec3 vNormal,vView,vWorld;
 out vec2 vUV;
-out float vDepth,vType,vColor,vAge,vPhase,vRipple;
+out float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  vec3 p=aPosition,n=aNormal;
@@ -33,16 +34,27 @@ void main(){
  vec2 screen=vec2(origin.x*uOptics.x,(origin.y*cp-origin.z*sp)*uOptics.y)/max(depth,.2);
  vec2 delta=screen-uInteraction.xy;
  float nearInfluence=exp(-dot(delta,delta)*9.)*uInteraction.z*(1.-smoothstep(8.,23.,depth));
- float radius=length((screen-uRipple.xy)*vec2(uOptics.y/uOptics.x,1.));
- float front=uRipple.z*.85;
- float wavefront=exp(-pow((radius-front)/.16,2.))*exp(-uRipple.z*.85)*uRipple.w;
- float ripple=wavefront*(1.-smoothstep(20.,58.,depth));
- wind+=clamp(delta.x*1.6,-.45,.45)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.43;
- side+=ripple*.17;
+ vec2 ratio=vec2(uOptics.y/uOptics.x,1.);
+ float d1=(length((screen-uRipple.xy)*ratio)-uRipple.z*1.10)/.22;
+ float d2=(length((screen-uRipple2.xy)*ratio)-uRipple2.z*1.10)/.22;
+ float wavefront=exp(-d1*d1)*exp(-uRipple.z*.70)*uRipple.w;
+ float previous=exp(-d2*d2)*exp(-uRipple2.z*.70)*uRipple2.w;
+ float ripple=min(1.,wavefront+previous)*(1.-smoothstep(20.,58.,depth));
+ float response=clamp(nearInfluence*.95+ripple*.80,0.,1.);
+ float twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
+ vResponse=response;vTwist=twist;
+ wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
+ side+=ripple*.24;
  vRipple=ripple;
  side+=nearInfluence*.09;
  if(uSprite){p.xy*=vec2(1.,1.35);p.y+=.60;p.y*=aPose.w;p.z=0.;}
  else {
+  if(aMaterial<.5||aMaterial>2.5){
+   vec3 crown=vec3(.09*sin(uSpecies*1.3+.5),.96+.035*sin(uSpecies*2.7),0.);
+   vec3 q=p-crown;q.xz=rot(twist)*q.xz;n.xz=rot(twist)*n.xz;
+   if(aMaterial<.5){q.xz*=1.+.23*response;q.y+=aUV.x*aUV.x*(.10*sin(uTime*1.6+aPose.z)+.22*response);}
+   p=crown+q;
+  }
   p.y*=aPose.w;n.y/=aPose.w;
   p.xy=rot(aPose.y)*p.xy;n.xy=rot(aPose.y)*n.xy;
   p.xz=rot(aPose.x)*p.xz;n.xz=rot(aPose.x)*n.xz;
@@ -61,7 +73,7 @@ export const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vNormal,vView,vWorld;
 in vec2 vUV;
-in float vDepth,vType,vColor,vAge,vPhase,vRipple;
+in float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist;
 uniform bool uSprite;uniform float uSpecies;
 uniform vec3 uLight;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
@@ -75,7 +87,7 @@ void main(){
  float foreground=1.-smoothstep(8.,30.,vDepth);
  vec3 bankTint=mix(vec3(.015,.28,1.),vec3(.04,.55,1.),smoothstep(-2.,2.,vWorld.x));float crest=.5+.5*sin(uTime*.72-vDepth*.24+vPhase*.22);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
  if(uSprite){
-  vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase,r=length(p);
+  vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase+vTwist,r=length(p)/(1.+.18*vResponse);
   float count=petals(uSpecies);float petal=.33+.47*pow(abs(cos(a*count*.5)),1.6+.7*sin(vPhase));
   float aa=max(fwidth(r-petal),.008);float flower=1.-smoothstep(petal-aa,petal+aa,r);
   float stem=(1.-smoothstep(.012,.036,abs(vUV.x-.5)))*step(.05,vUV.y)*step(vUV.y,.67);
@@ -108,7 +120,8 @@ void main(){
    color=vec3(.98,.99,1.)*(.92+.08*granule);
   }
  }
- color+=neon*vRipple*(uSprite?.38:(vType<.5?.47:.12));
+ color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));
+ if((!uSprite&&vType<.5)||(uSprite&&vUV.y>.45)){color.g+=vResponse*.13;}
  color=mix(color,vec3(.006,.018,.065),fog*.31);
  color=color/(1.+.65*max(color-vec3(.78),vec3(0.)));
  outColor=vec4(clamp(color,0.,1.),1.);

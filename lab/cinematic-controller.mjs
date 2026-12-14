@@ -1,4 +1,4 @@
-import {createCinematicField,directedCamera,project,groupField} from './field-layout.mjs';
+import {createCinematicField,directedCamera,livingCamera,project,groupField} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
@@ -20,7 +20,7 @@ function mount(){
  const media=matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>media.matches||root.dataset.motion==='paused';
  const rows=createCinematicField(),groups=groupField(rows),ordered=[...rows].sort((a,b)=>b.z-a.z);
  let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0,shotClock=0;
- let ripple=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
+ let ripple=[0,0,3,0],ripple2=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  function show(mode){root.dataset.renderer=mode;poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function makeAtlas(){return ['#175bff','#237bff','#189dff','#3eb7ff'].map(color=>Array.from({length:6},(_,k)=>{
@@ -50,33 +50,33 @@ function mount(){
  }
  function frame(ms){raf=0;if(document.hidden||failed)return;
   const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;
-  if(!still){ripple[2]=Math.min(3,ripple[2]+Math.min(.1,raw/1000));if(ripple[2]>=3)ripple[3]=0;time+=dt;shotClock+=Math.min(.25,raw/1000);const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;sx=sy=weight=0}
+  if(!still){for(const wave of [ripple,ripple2]){wave[2]=Math.min(3,wave[2]+Math.min(.1,raw/1000));if(wave[2]>=3)wave[3]=0}time+=dt;shotClock+=Math.min(.25,raw/1000);const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
-  const cam=directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
   const stage=root.dataset.navigation==='stage',chapter=stage?Math.max(0,Math.min(4,Number(root.dataset.scenePosition)||0)):0;
+  const cam=stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
   const levels=[1,.31,.16,.19,.30],k=Math.min(3,Math.floor(chapter)),mix=chapter-k;
   const chapterLight=levels[k]+(levels[k+1]-levels[k])*mix;
   if(stage&&!still&&chapter>.8){cam.x+=sx*.10*weight;cam.y+=sy*.065*weight;}
   const glowLift=stage&&!still?weight*.11:0;
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(root.dataset.navigation==='stage'?1-.45*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,neon:.90-.30*progress,bloom:.57-.23*progress+glowLift,adaptiveGlow:true,terrain:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress+(stage?ix*weight*.25:0),.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.90-.30*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneGroundTriangles=String(stats.groundTriangles);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(root.dataset.navigation==='stage'?1-.45*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-.30*progress,bloom:.57-.23*progress+glowLift,adaptiveGlow:true,terrain:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress+(stage?ix*weight*.25:0),.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.90-.30*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneGroundTriangles=String(stats.groundTriangles);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   const shot=transitionShot(progress,still),opacity=stage&&chapter>=1?chapterLight+glowLift:shot.opacity;
-  canvas.style.transform=shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none';
+  canvas.style.transform=!stage&&shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none';
   root.dataset.sceneLift=shot.lift.toFixed(3);
   root.style.setProperty('--field-lift',shot.lift.toFixed(3));
   root.dataset.sceneShot=Math.min(1,shotClock/4.2).toFixed(3);root.dataset.sceneCamera=[cam.x,cam.y,cam.z,cam.pitch].map(n=>n.toFixed(3)).join(',');
   canvas.style.filter='brightness('+opacity.toFixed(3)+')';root.style.setProperty('--touch-x',((ix+1)*50).toFixed(1)+'%');root.style.setProperty('--touch-y',((1-iy)*50).toFixed(1)+'%');root.style.setProperty('--touch-glow',(still?0:weight*.13).toFixed(3));root.dataset.sceneRippleAge=ripple[2].toFixed(3);root.dataset.sceneRippleStrength=(still?0:ripple[3]).toFixed(3);root.style.setProperty('--wave-x',((ripple[0]+1)*50).toFixed(1)+'%');root.style.setProperty('--wave-y',((1-ripple[1])*50).toFixed(1)+'%');root.style.setProperty('--wave-radius',(ripple[2]*43).toFixed(2)+'%');root.style.setProperty('--wave-energy',(still?0:ripple[3]*Math.exp(-ripple[2]*1.3)*.10).toFixed(3));root.dataset.sceneInteraction=weight.toFixed(3);root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
   if(renderer&&!still&&progress<.95&&raw>0&&raw<1000){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%45===0&&frames.length>=40){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality){quality=next;frames=[];resize()}}}
   const moving= Math.abs(target.progress-progress)>.0002;
-  const active=!still&&(target.progress<.999||moving||Math.abs(tw-weight)>.003||weight>.004||ripple[3]>0);root.dataset.sceneActive=String(active);if(active)schedule();else last=null
+  const active=!still&&(target.progress<.999||moving||Math.abs(tw-weight)>.003||weight>.004||ripple[3]>0||ripple2[3]>0||(stage&&chapter<.98));root.dataset.sceneActive=String(active);if(active)schedule();else last=null
  }
  function onScroll(){target=root.dataset.navigation==='stage'?{progress:Math.min(1,Number(root.dataset.scenePosition)||0)}:scrollState(window.scrollY,hero.offsetHeight,reduced());if(target.progress>.85&&root.dataset.navigation!=='stage'){tw=0;px=py=0}schedule()}
  window.addEventListener('scene-navigation',onScroll);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{onScroll();resize()},{passive:true});
- function pulse(x,y,energy){ripple=[x,y,0,energy];lastRipple=performance.now();lastWaveX=x;lastWaveY=y;schedule()}
+ function pulse(x,y,energy){ripple2=ripple;ripple=[x,y,0,energy];lastRipple=performance.now();lastWaveX=x;lastWaveY=y;schedule()}
  function point(e,down=false){
   if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage')||document.querySelector('dialog[open]'))return;
   tx=e.clientX/Math.max(1,innerWidth)*2-1;ty=1-e.clientY/Math.max(1,innerHeight)*2;
-  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'){px=tx*.7;py=-ty*.7;if(down||(performance.now()-lastRipple>430&&Math.hypot(tx-lastWaveX,ty-lastWaveY)>.3))pulse(tx,ty,down?1:.72)}}
+  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'){px=tx;py=-ty;if(down||(performance.now()-lastRipple>250&&Math.hypot(tx-lastWaveX,ty-lastWaveY)>.3))pulse(tx,ty,down?1:.72)}}
   schedule()
  }
  function release(){tw=0;px=py=0;schedule()}
@@ -88,7 +88,7 @@ function mount(){
  window.addEventListener('touchend',release,{passive:true});window.addEventListener('touchcancel',release,{passive:true});
  document.addEventListener('pointerleave',release,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null}else{onScroll();resize()}});
- function motionChange(){last=null;if(reduced()){tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0]}onScroll();if(!reduced()&&!renderer)initGPU()}
+ function motionChange(){last=null;if(reduced()){tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0];ripple2=[0,0,3,0]}onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});
  root.dataset.renderer='poster';onScroll();if(!initGPU())fallback();

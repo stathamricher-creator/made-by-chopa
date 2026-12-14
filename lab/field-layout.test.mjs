@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,cameraFor,project,groupField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,livingCamera,cameraFor,project,groupField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -29,3 +29,11 @@ for(const density of [.25,1,2]){
  }
 }
 console.log('Reference-aligned foreground: fixed instance budget, deterministic distribution and valid camera projection');
+
+for(const [w,h] of [[1440,810],[390,844],[844,390]]){
+ const one=livingCamera(w,h,0,0,0,5),two=livingCamera(w,h,0,0,0,9);
+ assert(Math.abs(one.x-two.x)>.08);
+ assert.deepEqual(livingCamera(w,h,0,0,0,5,true),livingCamera(w,h,0,0,0,9,true));
+ for(const p of createCinematicField())for(const t of [0,.5,1,4])assert(project(livingCamera(w,h,0,0,t,5),p.x,p.y+p.size,p.z)?.every(Number.isFinite));
+}
+console.log('Living camera: bounded idle motion, all chapters and static reduced motion passed');
