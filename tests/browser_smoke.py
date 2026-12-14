@@ -35,6 +35,7 @@ with sync_playwright() as p:
             page.keyboard.press("Escape")
             assert not page.locator("#site-nav").is_visible()
         if name=="mobile":
+            page.locator(".real-case img").last.scroll_into_view_if_needed()
             page.locator("#works").scroll_into_view_if_needed()
             page.wait_for_function("[...document.querySelectorAll(\'.real-case img\')].length===4 && [...document.querySelectorAll(\'.real-case img\')].every(i=>i.complete&&i.naturalWidth>0)")
             page.screenshot(path=str(OUT/"real-cases-mobile.png"))
