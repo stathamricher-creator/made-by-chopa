@@ -25,6 +25,8 @@ with sync_playwright() as p:
             page.screenshot(path=str(OUT/f"{label}-{name}.png"))
         page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
         shot("home")
+        assert page.evaluate("!document.documentElement.outerHTML.includes('data:image/webp;base64,')")
+        assert page.locator('#process .process-diagram svg').count()==4
         page.evaluate("window.__garden= document.querySelector('#garden')")
         if mobile:
             cdp=ctx.new_cdp_session(page)
@@ -42,6 +44,13 @@ with sync_playwright() as p:
             page.locator("#"+n).evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
             page.wait_for_timeout(850)
             shot(n)
+            if n=='process':
+                assert page.locator('#process .step').count()==4
+                assert page.locator('#process .step').first.evaluate("e=>Number(e.dataset.stepDraw)>.20")
+                page.locator('#process .step').last.scroll_into_view_if_needed()
+                page.wait_for_timeout(450)
+                assert page.locator('#process .step').last.evaluate("e=>Number(e.dataset.stepDraw)>.20")
+                shot('process-detail')
             if n=='works':
                 assert page.locator('#works').evaluate("e=>getComputedStyle(e).backgroundImage==='none'")
                 assert page.locator('#works .project').first.evaluate("e=>getComputedStyle(e).backgroundImage.includes('rgba')")
@@ -78,5 +87,6 @@ with sync_playwright() as p:
     assert page.evaluate("scrollY>100")
     assert page.locator("#services .split-heading").evaluate("e=>getComputedStyle(e).opacity==='1'")
     assert not page.locator("#home .round").is_visible()
+    assert page.locator('#process .step').first.evaluate("e=>getComputedStyle(e).getPropertyValue('--step-draw').trim()==='1'")
     page.screenshot(path=str(OUT/"reduced-motion.png"))
     browser.close()

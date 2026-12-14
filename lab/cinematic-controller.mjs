@@ -27,7 +27,7 @@ function mount(){
  let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0,shotClock=0,chapterPosition=0,chapterTarget=0,scrollTravel=0,lastScroll=window.scrollY,lastScrollAt=performance.now();
  let ripple=[0,0,3,0],ripple2=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,lastPaintGPU=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
- function show(mode){root.dataset.renderer=mode;poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
+ function show(mode){root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function makeAtlas(){return ['#175bff','#237bff','#189dff','#3eb7ff'].map(color=>Array.from({length:6},(_,k)=>{
   const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d');if(!g)return a;
   g.strokeStyle='#102b79';g.lineWidth=2;g.beginPath();g.moveTo(48,31);g.quadraticCurveTo(51,60,48,94);g.stroke();
@@ -41,8 +41,8 @@ function mount(){
   if(raf)cancelAnimationFrame(raf);raf=0;
   try{renderer?.dispose()}catch{}renderer=null;gpuCanvas.style.visibility='hidden';
   if(!fallbackCanvas){fallbackCanvas=gpuCanvas.cloneNode(false);fallbackCanvas.id='garden-fallback';fallbackCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;visibility:visible';gpuCanvas.after(fallbackCanvas)}
-  canvas=fallbackCanvas;poster.classList.remove('live');root.dataset.renderer='poster';
-  try{ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');atlas=atlas||makeAtlas();if(!atlas[0][0].getContext('2d'))throw Error('Atlas unavailable')}catch{failed=true;canvas.style.visibility='hidden';return}
+  canvas=fallbackCanvas;poster.classList.remove('live');root.dataset.renderer='boot';
+  try{ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');atlas=atlas||makeAtlas();if(!atlas[0][0].getContext('2d'))throw Error('Atlas unavailable')}catch{failed=true;root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   failed=false;canvas.style.visibility='visible';quality=1;frames=[];last=null;resize();schedule()
  }
  function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,groups,createFlowerMesh);canvas=gpuCanvas;ctx=null;failed=false;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
@@ -115,6 +115,6 @@ function mount(){
  function motionChange(){last=null;if(reduced()){tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0];ripple2=[0,0,3,0]}onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});
- root.dataset.renderer='poster';onScroll();if(!initGPU())fallback();
+ root.dataset.renderer='boot';onScroll();if(!initGPU())fallback();
 }
 if(typeof document!=='undefined')mount();
