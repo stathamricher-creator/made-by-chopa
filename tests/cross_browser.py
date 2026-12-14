@@ -28,7 +28,10 @@ with sync_playwright() as p:
             page.locator('dialog[open] #modal-title').wait_for(state='visible',timeout=10000)
             assert page.locator('#modal-title').inner_text()==title
             assert page.locator('dialog .case-detail img').count()==2
-            assert page.evaluate("[...document.querySelectorAll('dialog .case-detail img')].every(i=>i.complete&&i.naturalWidth>0)") or page.locator('dialog .case-detail img').first.is_visible()
+            deadline=time.monotonic()+15
+            while not page.evaluate("[...document.querySelectorAll('dialog .case-detail img')].every(i=>i.complete&&i.naturalWidth>0)"):
+                assert time.monotonic()<deadline,'Case image decode timeout'
+                page.wait_for_timeout(100)
             page.keyboard.press('Escape')
             page.locator('dialog').wait_for(state='hidden')
         row=page.locator('#services details').first
@@ -54,6 +57,28 @@ with sync_playwright() as p:
         assert not external,external
         report.append({'viewport':[width,height],'renderer':page.locator('html').get_attribute('data-renderer'),'route':'passed','mode':'reduced-motion'})
         ctx.close()
+    # Default motion-enabled route: verify a working live renderer or record
+    # a real fallback, not an assumed WebGL result from an emulated device.
+    ctx=browser.new_context(viewport={'width':390,'height':844})
+    page=ctx.new_page();errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(URL,wait_until='load')
+    page.locator('html[data-renderer=canvas2d],html[data-renderer=webgl2],html[data-renderer=poster]').wait_for(state='attached',timeout=30000)
+    renderer=page.locator('html').get_attribute('data-renderer')
+    if renderer!='poster':
+        page.locator('html[data-garden-ready=true]').wait_for(state='attached',timeout=30000)
+    page.screenshot(path=str(OUT/f'{engine}-live-home.png'))
+    page.locator('#works').scroll_into_view_if_needed()
+    assert page.evaluate('scrollY>0 && Math.abs(document.querySelector("#garden").getBoundingClientRect().top)<2')
+    page.locator('[data-project=chopa]').click()
+    page.locator('dialog[open] #modal-title').wait_for(state='visible')
+    assert page.locator('#modal-title').inner_text()=='MADE BY CHOPA'
+    page.locator('dialog .close').click()
+    page.locator('#contact').scroll_into_view_if_needed()
+    page.screenshot(path=str(OUT/f'{engine}-live-finale.png'))
+    assert not errors,errors
+    report.append({'viewport':[390,844],'renderer':renderer,'route':'passed','mode':'default-motion'})
+    ctx.close()
     (OUT/f'{engine}.json').write_text(json.dumps(report,indent=2))
     print(engine,report,flush=True)
     browser.close()
