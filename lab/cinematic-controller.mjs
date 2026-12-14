@@ -1,4 +1,4 @@
-import {createField,cameraFor,project,groupField} from './field-layout.mjs';
+import {createCinematicField,directedCamera,project,groupField} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
@@ -10,8 +10,8 @@ function mount(){
  const root=document.documentElement,gpuCanvas=document.querySelector('#garden'),poster=document.querySelector('#garden-poster'),hero=document.querySelector('.hero');
  if(!gpuCanvas||!poster||!hero)return;
  const media=matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>media.matches||root.dataset.motion==='paused';
- const rows=createField(),groups=groupField(rows),ordered=[...rows].sort((a,b)=>b.z-a.z);
- let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0;
+ const rows=createCinematicField(),groups=groupField(rows),ordered=[...rows].sort((a,b)=>b.z-a.z);
+ let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0,shotClock=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  function show(mode){root.dataset.renderer=mode;poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function makeAtlas(){return ['#eee5ff','#d9b2ff','#b4edff','#ffd0e8'].map(color=>Array.from({length:6},(_,k)=>{
@@ -22,7 +22,7 @@ function mount(){
   g.fillStyle='#c9b986';g.beginPath();g.arc(0,0,3.8,0,Math.PI*2);g.fill();return a;
  }))}
  function schedule(){if(!raf&&!document.hidden&&!failed)raf=requestAnimationFrame(frame)}
- function resize(){const dpr=Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75)*quality,w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}schedule()}
+ function resize(){const dpr=Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)))*quality,w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}schedule()}
  function fallback(){
   if(raf)cancelAnimationFrame(raf);raf=0;
   try{renderer?.dispose()}catch{}renderer=null;gpuCanvas.style.visibility='hidden';
@@ -41,14 +41,15 @@ function mount(){
  }
  function frame(ms){raf=0;if(document.hidden||failed)return;
   const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;
-  if(!still){time+=dt;const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;sx=sy=weight=0}
+  if(!still){time+=dt;shotClock+=Math.min(.25,raw/1000);const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
-  const cam=cameraFor(canvas.width,canvas.height,sx,sy,progress);
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(1-progress)],neon:.68-.22*progress,bloom:.43-.19*progress,light:[-.43+.32*progress,.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.68-.22*progress).toFixed(2);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
-  const opacity=1-.83*(progress*progress*(3-2*progress));
+  const cam=directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(1-progress)],neon:.72-.27*progress,bloom:.46-.19*progress,adaptiveGlow:true,pollen:still?0:.75*(1-progress),light:[-.55+.55*progress,.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.72-.27*progress).toFixed(2);root.dataset.scenePollen=String(stats.pollen);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  const opacity=1-.69*(progress*progress*(3-2*progress));
+  root.dataset.sceneShot=Math.min(1,shotClock/4.2).toFixed(3);root.dataset.sceneCamera=[cam.x,cam.y,cam.z,cam.pitch].map(n=>n.toFixed(3)).join(',');
   canvas.style.filter='brightness('+opacity.toFixed(3)+')';root.dataset.sceneInteraction=weight.toFixed(3);root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
-  if(renderer&&!still&&progress<.95&&raw>0&&raw<200){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%90===0&&frames.length>=60){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality){quality=next;frames=[];resize()}}}
+  if(renderer&&!still&&progress<.95&&raw>0&&raw<1000){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%45===0&&frames.length>=40){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality){quality=next;frames=[];resize()}}}
   const moving= Math.abs(target.progress-progress)>.0002;
   const active=!still&&(target.progress<.999||moving);root.dataset.sceneActive=String(active);if(active)schedule();else last=null
  }
@@ -67,7 +68,7 @@ function mount(){
  window.addEventListener('pointercancel',release,{passive:true});
  document.addEventListener('pointerleave',release,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null}else{onScroll();resize()}});
- function motionChange(){last=null;if(reduced()){tw=weight=0;px=py=0}onScroll();if(!reduced()&&!renderer)initGPU()}
+ function motionChange(){last=null;if(reduced()){tw=weight=0;px=py=0;shotClock=4.2}onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});
  root.dataset.renderer='poster';if(!initGPU())fallback();
