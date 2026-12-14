@@ -11,7 +11,7 @@ function mount(){
  if(!gpuCanvas||!poster||!hero)return;
  const media=matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>media.matches||root.dataset.motion==='paused';
  const rows=createField(),groups=groupField(rows),ordered=[...rows].sort((a,b)=>b.z-a.z);
- let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0;
+ let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  function show(mode){root.dataset.renderer=mode;poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function makeAtlas(){return ['#f5f1e9','#d9c9ee','#c1e6e1','#efcfdc'].map(color=>Array.from({length:6},(_,k)=>{
   const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d');if(!g)return a;
@@ -45,7 +45,7 @@ function mount(){
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const cam=cameraFor(canvas.width,canvas.height,sx,sy,progress);
   try{if(renderer){renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid');show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
-  canvas.style.filter='brightness('+target.opacity.toFixed(3)+')';root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);
+  canvas.style.filter='brightness('+target.opacity.toFixed(3)+')';root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
   if(renderer&&!still&&progress<.95&&raw>0&&raw<200){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%90===0&&frames.length>=60){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality){quality=next;frames=[];resize()}}}
   const moving= Math.abs(target.progress-progress)>.0002;
   if(!still&&(target.progress<.999||moving))schedule();else last=null
