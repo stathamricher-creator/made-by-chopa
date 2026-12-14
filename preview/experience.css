@@ -228,3 +228,10 @@ html[data-navigation=stage] .veil{background:radial-gradient(ellipse at 50% 65%,
 @media(prefers-reduced-motion:reduce){html[data-navigation=stage] main>section{transform:none}html[data-navigation=stage] :is(.section-index,.display,.hero-content .eyebrow,.hero-content h1,.hero-content p,.project,.step,.service-row){scale:none;opacity:1}}
 html[data-navigation=stage][data-motion=paused] main>section{transform:none}
 html[data-navigation=stage][data-motion=paused] :is(.section-index,.display,.hero-content .eyebrow,.hero-content h1,.hero-content p,.project,.step,.service-row){scale:none;opacity:1}
+
+/* Native-document reveal remains available only in the linear fallback. Stage content
+   is governed by the shared shot timeline even before a chapter becomes interactive. */
+html[data-navigation=stage].js main>section .reveal,
+html[data-navigation=stage].js main>section .reveal:not(.visible){transform:none;transition:none;opacity:1}
+html[data-navigation=stage].js main>section :is(.section-index,.display).reveal{opacity:clamp(0,calc(var(--chapter-reveal,1)*1.45),1)}
+html[data-navigation=stage] #home.hero h1,html[data-navigation=stage] #home.hero p{animation:none}

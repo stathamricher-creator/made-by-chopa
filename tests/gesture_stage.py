@@ -90,6 +90,7 @@ with sync_playwright() as p:
     assert abs(page.locator("#home").evaluate("e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).m42"))<.01
     assert abs(page.locator("#works").evaluate("e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).m42"))<.01
     assert page.locator('#home h1').evaluate("e=>getComputedStyle(e).translate==='none'")
+    assert page.evaluate("[...document.querySelectorAll('main>section .reveal')].every(e=>getComputedStyle(e).transform==='none')")
     assert float(page.evaluate("document.documentElement.dataset.sceneFlow"))>.5
     page.screenshot(path=str(OUT/"drag.png"))
     for y in [360,330,300,270,240]:
