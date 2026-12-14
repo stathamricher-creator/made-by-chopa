@@ -166,3 +166,6 @@ html[data-navigation=stage] main>section:not(.chapter-active){pointer-events:non
 html[data-navigation=stage] .hero-content{transform:translateY(calc(var(--chapter-offset,0)*2vh))}
 @media(prefers-reduced-motion:reduce){html[data-navigation=stage] main>section{transform:none}html[data-navigation=stage] .hero-content{transform:none}}
 html[data-navigation=stage][data-motion=paused] main>section,html[data-navigation=stage][data-motion=paused] .hero-content{transform:none}
+
+/* Residual energy in the optical layer after the finger is released. */
+html[data-navigation=stage] .veil{background:radial-gradient(circle at var(--wave-x,50%) var(--wave-y,50%),transparent max(0%,calc(var(--wave-radius,0%)*.83)),rgba(176,143,255,var(--wave-energy,0)) var(--wave-radius,0%),transparent calc(var(--wave-radius,0%)*1.12 + 2%)),radial-gradient(ellipse at var(--touch-x,50%) var(--touch-y,50%),rgba(165,123,255,var(--touch-glow,0)),transparent 35%),linear-gradient(180deg,#03030755,transparent 25%,transparent 73%,#0202044f),radial-gradient(ellipse at center,transparent 52%,#03030577)}
