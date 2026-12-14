@@ -21,3 +21,13 @@ Compact mid-distance mesh `detail=0`, shuffled depth strata, reversible `cameraF
 ## Cinematic Preview 0.8 / Editorial + adaptive runtime
 
 Module contracts: `botanical-mesh.mjs` returns indexed mesh attributes for species 0–5 and detail 0–3; `field-layout.mjs` owns deterministic instance data, grouping and camera projection; `field-shaders.mjs` exports GLSL sources; `field-renderer.mjs` exposes `createRenderer(canvas,groups,meshFactory)` with `draw(camera,time,mode,optics)` and `dispose()`; `cinematic-controller.mjs` owns scroll state, renderer lifecycle, adaptive DPR and fallback; `preview/experience.mjs` controls menu, navigation and motion preference; `preview/experience.css` owns the editorial design. Main remains V0.3. Current candidate uses 8968 plants and 18 batches. CI runs numerical and actual Chromium WebGL2 tests using SwiftShader software graphics, not physical iPhone hardware.
+
+## 0.8 architecture contracts
+
+- `botanical-mesh.mjs`: deterministic indexed geometry, typed positions/normals/UV/materials/indices; 4 detail levels.
+- `field-layout.mjs`: field instance list + grouping, camera and pure projection.
+- `field-shaders.mjs`: shared GLSL ES vertex/fragment strings.
+- `field-renderer.mjs`: `createRenderer(canvas,groups,meshFactory)` → `{draw(cam,time,mode,optics),dispose()}`; modes hybrid/near/sprites; reports submitted draw counts and triangle counts.
+- `cinematic-controller.mjs`: `scrollState`, `qualityStep`, DOM mounting; owns RAF/resize, GPU fallback/restoration, DPR, scene diagnostics. Does not manage portfolio content.
+- `preview/experience.css` and `preview/experience.mjs`: presentation/navigation, disclosures, motion preference; communicate with scene via data-motion and scene-motion-change. Core content remains in preview/index.html.
+- `tests/browser_smoke.py`, three numeric tests, `.github/workflows/portfolio-qa.yml`: verified CI on Ubuntu 24.04. `tests/capture_cases.py` is read-only against external public repositories, writes only own case snapshots.
