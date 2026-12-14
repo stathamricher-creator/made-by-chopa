@@ -77,3 +77,14 @@ html[data-motion=paused] .hero .round:active{transform:none}
 
 /* The original arrive animation used fill-mode:both, which continued to own transform after completion. */
 .hero .round{animation-fill-mode:backwards}
+
+/* 0.12 director: atmosphere behind the copy, never over the controls. */
+html{overflow-x:clip}
+.hero{overflow:clip;min-width:0}
+.hero-content{min-width:0}
+#garden{background:radial-gradient(ellipse at 22% 52%,#20203975 0%,transparent 45%),radial-gradient(ellipse at 78% 57%,#3e235360 0%,transparent 48%),linear-gradient(180deg,#040409 0%,#090b1a 52%,#030305 100%)}
+.veil{background:linear-gradient(180deg,#03030755 0%,transparent 25%,transparent 73%,#0202044f 100%),radial-gradient(ellipse at center,transparent 52%,#03030577 100%)}
+.work{background:linear-gradient(180deg,transparent 0%,#080710b8 24%,#080710cc 82%,transparent 100%);border-radius:24px}
+.services,.process,.contact{isolation:isolate}
+.services:before,.process:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#080710d9,transparent 78%)}
+@media(max-width:700px){.hero-content:before{inset:-36px -12px}.work{border-radius:0}}
