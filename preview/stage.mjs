@@ -107,7 +107,7 @@ export function mountStage(){
  addEventListener('keydown',e=>{
   if(dialogOpen()||interactive(e)||e.altKey||e.metaKey||e.ctrlKey)return;
   const d=['ArrowDown','PageDown','ArrowRight'].includes(e.key)?1:['ArrowUp','PageUp','ArrowLeft'].includes(e.key)?-1:0;
-  if(d&&!canScroll(panels[index],d)){e.preventDefault();go(index+d,{focus:true})}
+  if(d){e.preventDefault();if(canScroll(panels[index],d))panels[index].scrollBy({top:d*Math.min(300,innerHeight*.65),behavior:reduced()?'instant':'smooth'});else go(index+d,{focus:true})}
   if(e.key==='Home'||e.key==='End'){e.preventDefault();go(e.key==='Home'?0:panels.length-1,{focus:true})}
  });
  addEventListener('resize',()=>{publish()},{passive:true});
