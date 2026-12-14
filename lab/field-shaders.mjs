@@ -11,6 +11,7 @@ layout(location=6) in float aColor;
 uniform vec3 uCamera;
 uniform vec2 uOptics;
 uniform float uPitch,uTime;
+uniform vec2 uMeadowWake; // travel intensity, signed direction
 uniform vec3 uSceneFlow; // spatial handoff: phase, energy, bank direction
 uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
@@ -55,14 +56,21 @@ void main(){
  float crest=3.+uSceneFlow.x*26.;
  float dFlow=(aOrigin.z+uSceneFlow.z*aOrigin.x*.16-crest)/5.5;
  float flow=0.;if(uSceneFlow.y>0.)flow=exp(-dFlow*dFlow)*uSceneFlow.y;
- float response=clamp(nearInfluence*.95+ripple*.80+flow*.52,0.,1.);
- vFlow=flow;
+ // A bounded near-camera wake bends anchored plants as the viewer passes.
+ float wake=0.;
+ if(uMeadowWake.x>0.){
+  float dz=(aOrigin.z-uCamera.z-3.1)/3.2;
+  float dx=(aOrigin.x-uCamera.x)/3.8;
+  wake=uMeadowWake.x*exp(-dz*dz-dx*dx);
+ }
+ float response=clamp(nearInfluence*.95+ripple*.80+flow*.52+wake*.40,0.,1.);
+ vFlow=clamp(flow+wake*.23,0.,1.);
  float twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
  vResponse=response;vTwist=twist;
  wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
  // Keep a coherent travelling crest with independent flower phases.
- side+=ripple*.24+flow*(.48+.13*proximity*local);
- wind+=flow*uSceneFlow.z*(.46+.19*proximity*gust);
+ side+=ripple*.24+flow*(.48+.13*proximity*local)+wake*.34*uMeadowWake.y;
+ wind+=flow*uSceneFlow.z*(.46+.19*proximity*gust)+wake*clamp((aOrigin.x-uCamera.x)*.5,-1.,1.)*(.44+.10*local);
  vRipple=ripple;
  side+=nearInfluence*.09;
  if(uSprite){p.xy*=vec2(1.,1.35);p.y+=.60;p.y*=aPose.w;p.z=0.;}

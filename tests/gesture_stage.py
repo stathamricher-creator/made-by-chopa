@@ -53,6 +53,10 @@ with sync_playwright() as p:
         const flow=new Uint8Array(data.length);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,flow);
         let flowPixels=0;for(let i=0;i<data.length;i+=4){if(Math.max(...[0,1,2].map(k=>Math.abs(data[i+k]-flow[i+k])))>12)flowPixels++}
         const flowPng=c.toDataURL();
+        const wakeStats=r.draw(cam,2,'hybrid',{bloom:.57,neon:.90,terrain:true,meadowWake:[1,1]});
+        const wake=new Uint8Array(data.length);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,wake);
+        let wakePixels=0;for(let i=0;i<data.length;i+=4){if(Math.max(...[0,1,2].map(k=>Math.abs(data[i+k]-wake[i+k])))>12)wakePixels++}
+        const wakePng=c.toDataURL();
         let blue=0,white=0,other=0;
         for(let i=0;i<data.length;i+=4){
           const [rr,g,b,a]=data.subarray(i,i+4);
@@ -61,13 +65,17 @@ with sync_playwright() as p:
           if(Math.min(rr,g,b)>220&&Math.max(rr,g,b)-Math.min(rr,g,b)<35)white++;
           if(rr>145&&rr>b*1.25)other++;
         }
-        return {blue,white,other,stats,png,wavePng,flowPng,flowPixels,motionPixels,error:gl.getError()};
+        return {blue,white,other,stats,png,wavePng,flowPng,flowPixels,motionPixels,wakePixels,wakePng,wakeStats,error:gl.getError()};
       }finally{r.dispose()}
     }""")
     import base64
     (OUT/"electric-blue-gpu.png").write_bytes(base64.b64decode(colors.pop("png").split(",",1)[1]))
     (OUT/"electric-blue-double-wave.png").write_bytes(base64.b64decode(colors.pop("wavePng").split(",",1)[1]))
     (OUT/'world-flow-gpu.png').write_bytes(base64.b64decode(colors.pop('flowPng').split(',',1)[1]))
+    (OUT/'meadow-wake-gpu.png').write_bytes(base64.b64decode(colors.pop('wakePng').split(',',1)[1]))
+    assert colors['wakePixels']>100,colors
+    for k in ['calls','triangles','instances','postCalls','groundTriangles']:
+        assert colors['wakeStats'][k]==colors['stats'][k],colors
     print("Electric blue GPU palette and wave ablation",colors,flush=True)
     assert colors['flowPixels']>1000,colors
     assert colors["motionPixels"]>1000,colors

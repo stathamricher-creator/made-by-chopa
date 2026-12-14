@@ -44,6 +44,7 @@ with sync_playwright() as p:
         shot("native-scroll")
         page.wait_for_function("Number(document.documentElement.dataset.scenePosition)>0",timeout=30000)
         assert page.evaluate("Number(document.documentElement.dataset.sceneFlow)>=0 && Number(document.documentElement.dataset.sceneFlow)<=.971")
+        assert page.evaluate("Number(document.documentElement.dataset.sceneWake)>=0 && Number(document.documentElement.dataset.sceneWake)<=1")
         for n in ["works","services","process","contact"]:
             page.locator("#"+n).evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
             page.wait_for_timeout(850)
@@ -161,7 +162,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.documentElement.dataset.sceneActive==='false'")
     page.locator("#services").scroll_into_view_if_needed()
     assert page.evaluate("scrollY>100")
-    assert page.evaluate("Number(document.documentElement.dataset.sceneRailDepth)===0 && Number(document.documentElement.dataset.sceneFlow)===0")
+    assert page.evaluate("Number(document.documentElement.dataset.sceneRailDepth)===0 && Number(document.documentElement.dataset.sceneFlow)===0 && Number(document.documentElement.dataset.sceneWake)===0")
     assert page.locator("#services .split-heading").evaluate("e=>getComputedStyle(e).opacity==='1'")
     assert not page.locator("#home .round").is_visible()
     assert page.locator('#process .step').first.evaluate("e=>getComputedStyle(e).getPropertyValue('--step-draw').trim()==='1'")
