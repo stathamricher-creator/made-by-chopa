@@ -442,3 +442,24 @@ html[data-navigation=continuous] dialog{max-width:calc(100vw - 24px - env(safe-a
 @media(max-width:420px){html[data-navigation=continuous] footer{grid-template-columns:1fr;gap:5px}.footer-nav,.footer-controls{gap:18px}html[data-navigation=continuous] .hero h1{font-size:clamp(28px,10.1vw,43px)}html[data-navigation=continuous] .finale-copy .display{font-size:clamp(40px,11.8vw,52px)}}
 @media(max-height:500px) and (orientation:landscape){html[data-navigation=continuous] .hero{min-height:100svh;padding-top:88px;padding-bottom:24px}html[data-navigation=continuous] .hero-content{transform:none}html[data-navigation=continuous] .hero h1{font-size:clamp(40px,8vw,86px)}html[data-navigation=continuous] .hero p{margin-block:12px}html[data-navigation=continuous] .section:not(.hero){padding-top:72px}html[data-navigation=continuous] #site-nav.open{max-height:calc(100dvh - 90px);overflow:auto}}
 @media(prefers-reduced-motion:reduce){.finale-signal i{opacity:1}html[data-navigation=continuous] .hero-content{translate:none}}
+
+/* 0.30 — optical typography and editorial rhythm. No downloaded font assets.
+   Platform system faces are selected by the browser, not redistributed. */
+html[data-navigation=continuous]{--type-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--type-display:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--type-body:clamp(14px,1.08vw,16px);--type-note:clamp(11px,.83vw,13px);--section-space:clamp(76px,10vw,148px);--panel-gap:clamp(14px,2.4vw,36px);--text-primary:#eef5ff;--text-secondary:#d1e0f6;--text-tertiary:#bed2f2;--edge-glass:#a9c8ff43}
+html[data-navigation=continuous] body{font-family:var(--type-ui);font-optical-sizing:auto;color:var(--text-primary);font-size:var(--type-body);line-height:1.55}
+html[data-navigation=continuous] :is(.hero h1,.display){font-family:var(--type-display);font-optical-sizing:auto;letter-spacing:-.061em;line-height:1.02;text-wrap:balance}
+html[data-navigation=continuous] .hero h1{white-space:nowrap;letter-spacing:-.065em}
+html[data-navigation=continuous] :is(.info h3,.step h3,.service-row h3){letter-spacing:-.027em;line-height:1.22;text-wrap:balance}
+html[data-navigation=continuous] :is(.info p,.step p,.service-row p,.service-more,.split-heading p){font-size:var(--type-body);line-height:1.6;color:var(--text-secondary)}
+html[data-navigation=continuous] :is(.section-index,.info .meta,.case-source,.brief-hint){font-size:var(--type-note);color:var(--text-tertiary)}
+html[data-navigation=continuous] :is(.services,.process){padding-block:var(--section-space)}
+html[data-navigation=continuous] .work{padding-bottom:var(--section-space)}
+html[data-navigation=continuous] .work .cards,html[data-navigation=continuous] .process .steps{gap:var(--panel-gap)}
+html[data-navigation=continuous] .work .project,html[data-navigation=continuous] .process .step,html[data-navigation=continuous] #services>.reveal:last-child{border-color:var(--edge-glass)}
+html[data-navigation=continuous] .work .info{background:linear-gradient(180deg,#07132621,#040b196e)}
+html[data-navigation=continuous] .process .step p{text-shadow:0 1px 5px #020613}
+html[data-navigation=continuous] .work .info .case-source{text-decoration:underline;text-underline-offset:4px}
+html[data-navigation=continuous] .finale-copy .brief-hint{color:#d1e0f6}
+html[data-navigation=continuous] .footer-nav a,html[data-navigation=continuous] .footer-controls a,html[data-navigation=continuous] .footer-controls button{font-size:12px}
+@media(max-width:700px){html[data-navigation=continuous]{--section-space:76px;--panel-gap:14px}html[data-navigation=continuous] .process .steps{gap:12px}html[data-navigation=continuous] .process .step p{font-size:13px}html[data-navigation=continuous] .process .step h3{font-size:15px;overflow-wrap:anywhere}html[data-navigation=continuous] .hero h1{letter-spacing:-.058em}}
+@media(max-width:360px){html[data-navigation=continuous] .process .steps{grid-template-columns:1fr}html[data-navigation=continuous] .process .step{min-height:0}html[data-navigation=continuous] .process .step .process-diagram{max-width:180px}}

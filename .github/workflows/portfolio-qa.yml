@@ -30,6 +30,7 @@ jobs:
           node lab/field-layout.test.mjs
           node lab/cinematic-state.test.mjs
           python tests/security_provenance.py
+          python tests/editorial_metadata.py
       - name: Install browser
         run: |
           python -m pip install playwright==1.57.0
@@ -46,6 +47,7 @@ jobs:
         run: |
           python -m http.server 8080 > /tmp/portfolio-http.log 2>&1 &
           python tests/csp_browser.py
+          python tests/editorial_browser.py
           python tests/browser_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
