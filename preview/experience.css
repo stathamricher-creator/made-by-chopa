@@ -154,3 +154,7 @@ html[data-navigation=stage] .hero-content{transform:translateY(calc(var(--chapte
 html[data-navigation=stage] .veil{background:radial-gradient(ellipse at var(--touch-x,50%) var(--touch-y,50%),rgba(165,123,255,var(--touch-glow,0)),transparent 35%),linear-gradient(180deg,#03030755,transparent 25%,transparent 73%,#0202044f),radial-gradient(ellipse at center,transparent 52%,#03030577)}
 @media(max-width:700px){html[data-navigation=stage] main>section{padding-top:88px;padding-bottom:94px}.stage-controls{gap:7px}.stage-linear{font-size:10px}html[data-navigation=stage] .hero-meta{bottom:82px}}
 @media(prefers-reduced-motion:reduce){html[data-navigation=stage] .hero-content{transform:none}}
+
+html[data-navigation=stage] #services{background:linear-gradient(180deg,#07070de8,#080910b8 72%,#08071066)}
+html[data-navigation=stage] #process{background:linear-gradient(180deg,#080910c9,#0d0915b8 75%,#08071050)}
+html[data-navigation=stage] .stage-controls button:focus-visible,html[data-navigation=stage] .stage-linear:focus-visible{outline:2px solid #e8ddff;outline-offset:3px}
