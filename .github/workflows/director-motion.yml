@@ -1,0 +1,32 @@
+name: Director Motion QA
+on:
+  push:
+    branches: ['cinematic/0.12']
+    paths: ['lab/**','preview/**','tests/director_motion.py','.github/workflows/director-motion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: director-motion-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8082 > /tmp/director-http.log 2>&1 &
+          python tests/director_motion.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: director-motion
+          path: director-test-results/
+          if-no-files-found: warn
