@@ -1,0 +1,42 @@
+name: Portfolio QA
+on:
+  push:
+    paths:
+      - 'preview/**'
+      - 'lab/**'
+      - 'tests/**'
+      - '.github/workflows/portfolio-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Numeric regressions
+        run: |
+          node lab/botanical-mesh.test.mjs
+          node lab/field-layout.test.mjs
+          node lab/cinematic-state.test.mjs
+      - name: Install browser
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Browser regressions
+        run: |
+          python -m http.server 8080 > /tmp/portfolio-http.log 2>&1 &
+          python tests/browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-smoke
+          path: test-results/
+          if-no-files-found: warn
