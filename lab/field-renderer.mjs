@@ -33,7 +33,7 @@ export function createRenderer(canvas,groups,meshFactory){
  const blur=`#version 300 es
  precision highp float;in vec2 uv;out vec4 outColor;
  uniform sampler2D source;uniform vec2 stepUV;uniform bool extract;
- vec3 sampleLight(vec2 p){vec4 c=texture(source,p);float m=max(c.r,max(c.g,c.b));return extract?c.rgb*smoothstep(.35,.76,m):c.rgb;}
+ vec3 sampleLight(vec2 p){vec4 c=texture(source,p);float m=max(c.r,max(c.g,c.b));return extract?c.rgb*smoothstep(.46,.84,m):c.rgb;}
  void main(){vec3 b=sampleLight(uv)*.227027;
  b+=(sampleLight(uv+stepUV*1.384615)+sampleLight(uv-stepUV*1.384615))*.316216;
  b+=(sampleLight(uv+stepUV*3.230769)+sampleLight(uv-stepUV*3.230769))*.070270;
@@ -59,11 +59,11 @@ export function createRenderer(canvas,groups,meshFactory){
    +contactTap(p,d,vec2(q.x,-q.y)*.7071)+contactTap(p,d,vec2(-q.x,q.y)*.7071);
   return min(.65,v*.125)*(1.-smoothstep(15.,30.,d));
  }
- void main(){vec4 c=texture(scene,uv);vec3 g=strength>0.?texture(halo,uv).rgb*strength:vec3(0.);g*=mix(vec3(1.),vec3(.77,.65,1.15),glowTint);
- float a=max(c.a,max(g.r,max(g.g,g.b)));
+ void main(){vec4 c=texture(scene,uv);vec3 g=strength>0.?texture(halo,uv).rgb*strength:vec3(0.);g=mix(g,vec3(dot(g,vec3(.2126,.7152,.0722))),.18*glowTint);g*=mix(vec3(1.),vec3(.92,.84,1.05),glowTint);
+ float a=c.a+(1.-c.a)*clamp(max(g.r,max(g.g,g.b))*1.65,0.,1.);
  float shade=c.a>.99&&contact>0.?occlusion(uv)*contact:0.;
  vec3 lit=c.rgb*(1.-shade*vec3(.87,.92,1.));
- vec3 rgb=lit+g*(1.-lit)*(.52+.48*(1.-c.a));
+ vec3 rgb=lit+g*(1.-lit)*(.36+.64*(1.-c.a));
  outColor=vec4(min(rgb,vec3(a)),a);}`;
  function postProgram(fragment){
   const p=gl.createProgram();let vs,fs;
@@ -113,7 +113,7 @@ export function createRenderer(canvas,groups,meshFactory){
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(post.vao);gl.useProgram(post.blur);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(post.bu.source,0);
   gl.viewport(0,0,post.bw,post.bh);
   function pass(dest,src,x,y,extract){gl.bindFramebuffer(gl.FRAMEBUFFER,dest.fbo);gl.bindTexture(gl.TEXTURE_2D,src.tex);gl.uniform2f(post.bu.stepUV,x,y);gl.uniform1i(post.bu.extract,extract?1:0);gl.drawArrays(gl.TRIANGLES,0,3)}
-  if(strength>0){const radius=1.+1.3*neon;pass(post.a,post.scene,1.5*radius/post.w,0,true);pass(post.b,post.a,0,radius/post.bh,false)}
+  if(strength>0){const radius=1.+.95*neon;pass(post.a,post.scene,1.5*radius/post.w,0,true);pass(post.b,post.a,0,radius/post.bh,false)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,post.w,post.h);gl.useProgram(post.comp);
   gl.bindTexture(gl.TEXTURE_2D,post.scene.tex);gl.uniform1i(post.cu.scene,0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,post.b.tex);gl.uniform1i(post.cu.halo,1);gl.uniform1f(post.cu.strength,strength);
