@@ -197,3 +197,16 @@ export function groupBotanicalField(rows){
 }
 
 export function meadowTrace(camera,index){const points=[],centerZ=[10,18,29][index],rx=[3.8,6.2,9.5][index],rz=[2.5,4,5.5][index];for(let i=0;i<=40;i++){const t=i/40*Math.PI*2,x=rx*Math.cos(t),z=centerZ+rz*Math.sin(t),p=project(camera,x,cinematicHeight(x,z)+.12,z);if(!p)return '';points.push((i?'L':'M')+(p[0]/camera.width*1000).toFixed(1)+' '+(p[1]/camera.height*1000).toFixed(1));}return points.join(' ')+'Z';}
+
+// Fixed world-space anchors. Each plate rises vertically from its own terrain
+// root; its base never follows the viewport or a DOM element.
+export function meadowBoards(chapter,rise=1){
+ const n=Math.max(1,Math.min(4,Math.round(chapter)||1));
+ const q=Math.max(0,Math.min(1,Number.isFinite(rise)?rise:0));
+ const s=q*q*(3-2*q);
+ return [{x:-1.38,z:9.7,width:2.55,height:4.15+(n-1)*.34,yaw:.14,tile:(n-1)*2},
+ {x:1.28,z:10.35,width:2.0,height:4.55+(n-1)*.34,yaw:-.17,tile:(n-1)*2+1}].map(b=>{
+  const ground=cinematicHeight(b.x,b.z);
+  return {...b,ground,bottom:ground+.43-(1-s)*(b.height+.65),rise:s};
+ });
+}
