@@ -84,14 +84,15 @@ export function createCinematicField(seed=2048,amount=1){
  // This keeps the total instance budget constant rather than multiplying density.
  let state=(seed^0x73c2a419)>>>0;
  const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
- const n=Math.round(620*amount),eligible=rows.map((p,i)=>p.lod===2&&p.z>35?i:-1).filter(i=>i>=0);
+ const n=Math.round(480*amount),eligible=rows.map((p,i)=>p.lod===2&&p.z>35?i:-1).filter(i=>i>=0);
  const cols=Math.ceil(Math.sqrt(n*1.6)),depthRows=Math.ceil(n/cols);
  for(let i=0;i<Math.min(n,eligible.length);i++){
   const k=eligible[Math.floor(i*eligible.length/n)],p=rows[k];
   const q=(Math.floor(i/cols)+.1+.8*rand())/depthRows;
-  const z=2.65+6.65*Math.pow(q,1.15);
-  const x=((i%cols+.07+.86*rand())/cols-.5)*z*2.7;
-  const v=rand(),h=rand(),size=(.27+.29*v)*(1+.12*Math.sin(x*.65+z));
+  const z=2.45+7.25*Math.pow(q,1.02);
+  const lane=(i%cols+.07+.86*rand())/cols-.5;
+  const x=(lane+Math.sin(z*.76+lane*7)*.035)*z*2.85;
+  const v=rand(),h=rand(),size=(.19+.26*v)*(1+.20*Math.sin(x*.65+z));
   rows[k]={...p,x,z,y:cinematicHeight(x,z),size,age:.85+.15*rand(),
    color:h<.72?0:h<.86?1:h<.95?2:3,lod:i%7===0?1:2};
  }
