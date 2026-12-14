@@ -45,6 +45,10 @@ with sync_playwright() as p:
             page.wait_for_timeout(850)
             shot(n)
             if n=='services':
+                scene=page.locator('[data-motion-scene=services]')
+                scene.scroll_into_view_if_needed()
+                page.wait_for_function("Number(document.querySelector('[data-motion-scene=services]').dataset.motionPhase)>.25")
+                shot('service-cinematic')
                 row=page.locator('#services details').first
                 row.locator('summary').click()
                 assert row.evaluate('e=>e.open')
@@ -54,6 +58,12 @@ with sync_playwright() as p:
                 row.locator('summary').click()
                 assert not row.evaluate('e=>e.open')
             if n=='process':
+                scene=page.locator('[data-motion-scene=process]')
+                scene.scroll_into_view_if_needed()
+                page.wait_for_function("Number(document.querySelector('[data-motion-scene=process]').dataset.motionPhase)>.25")
+                shot('process-cinematic')
+                page.locator('#process .step').first.scroll_into_view_if_needed()
+                page.wait_for_function("Number(document.querySelector('#process .step').dataset.stepDraw)>.20")
                 assert page.locator('#process .step').count()==4
                 assert page.locator('#process .step').first.evaluate("e=>Number(e.dataset.stepDraw)>.20")
                 page.locator('#process .step').last.scroll_into_view_if_needed()
@@ -116,5 +126,6 @@ with sync_playwright() as p:
     assert page.locator("#services .split-heading").evaluate("e=>getComputedStyle(e).opacity==='1'")
     assert not page.locator("#home .round").is_visible()
     assert page.locator('#process .step').first.evaluate("e=>getComputedStyle(e).getPropertyValue('--step-draw').trim()==='1'")
+    assert page.locator('[data-motion-scene=services]').evaluate("e=>getComputedStyle(e).getPropertyValue('--scene-phase').trim()==='1'")
     page.screenshot(path=str(OUT/"reduced-motion.png"))
     browser.close()

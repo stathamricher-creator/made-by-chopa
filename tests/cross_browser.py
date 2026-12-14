@@ -70,7 +70,14 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT/f'{engine}-live-home.png'))
     page.locator('#works').scroll_into_view_if_needed()
     assert page.evaluate('scrollY>0 && Math.abs(document.querySelector("#garden").getBoundingClientRect().top)<2')
-    page.locator('[data-project=chopa]').click()
+    trigger=page.locator('[data-project=chopa]')
+    trigger.scroll_into_view_if_needed()
+    # Wait for the scroll-linked card to settle before a real click.
+    deadline=time.monotonic()+15
+    while not page.locator('.chopa-project').evaluate("e=>Number(e.dataset.layerOpen)>.75"):
+        assert time.monotonic()<deadline,'Card reveal did not settle'
+        page.wait_for_timeout(100)
+    trigger.click()
     page.locator('dialog[open] #modal-title').wait_for(state='visible')
     assert page.locator('#modal-title').inner_text()=='MADE BY CHOPA'
     page.locator('dialog .close').click()

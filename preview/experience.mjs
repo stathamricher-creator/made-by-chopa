@@ -23,6 +23,9 @@ const choreograph=()=>{
  if(isNative())for(const item of layers)item.dataset.layer='';
  const hero=$('#home'),root=document.documentElement,process=$('#process'),steps=[...document.querySelectorAll('#process .step')];
  const services=[...document.querySelectorAll('#services details.service-row')];
+ const scenes=[...document.querySelectorAll('[data-motion-scene]')];
+ const sceneObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries){entry.target.dataset.sceneVisible=String(entry.isIntersecting);schedule()}},{rootMargin:'80px 0px'}):null;
+ for(const scene of scenes){scene.dataset.sceneVisible=String(!sceneObserver);sceneObserver?.observe(scene);}
  for(const row of services){row.addEventListener('toggle',()=>{schedule();dispatchEvent(new Event('scene-layout-change'))});}
  const layerOffset=item=>item.matches('.project,.step')?Math.min(3,[...item.parentElement.children].indexOf(item))*.045:0;
  function documentTop(el){let y=0;for(let n=el;n;n=n.offsetParent)y+=n.offsetTop;return y}
@@ -35,6 +38,7 @@ const choreograph=()=>{
    root.style.setProperty('--hero-depart',depart.toFixed(4));
    for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffset(item),open=still?1:ease((h*(1.06-stagger)-y)/(h*.38));item.style.setProperty('--layer-open',open.toFixed(4));item.dataset.layerOpen=open.toFixed(4);}
   }
+  if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));scene.style.setProperty('--scene-phase',phase.toFixed(4));scene.dataset.motionPhase=phase.toFixed(4);}
   if(process&&steps.length){
    const stage=root.dataset.navigation==='stage',y=window.scrollY;
    const sectionTop=documentTop(process)-y,sectionHeight=process.offsetHeight;
@@ -59,7 +63,7 @@ const choreograph=()=>{
   for(const type of ['pointerleave','pointerup','pointercancel'])card.addEventListener(type,()=>{pointer.delete(card);schedule()},{passive:true});
  }
  addEventListener('scroll',schedule,{passive:true,capture:true});addEventListener('scene-navigation',schedule);addEventListener('resize',schedule,{passive:true});
- addEventListener('scene-motion-change',()=>{pointer.clear();schedule()});
+ addEventListener('scene-motion-change',()=>{pointer.clear();schedule()});addEventListener('scene-layout-change',schedule);
  mq.addEventListener?.('change',schedule);fine.addEventListener?.('change',schedule);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;pointer.clear()}else schedule()});
  schedule();

@@ -63,7 +63,7 @@ function mount(){
   const stage=root.dataset.navigation==='stage',native=continuous(),live=stage||native,chapter=stage?Math.max(0,Math.min(4,Number(root.dataset.scenePosition)||0)):native?chapterPosition:0;
   const cam=native?meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
   const flow=live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
-  if(native)flow.energy*=.36*Math.min(1,scrollTravel+.20);
+  if(native){const sectionPulse=Math.pow(Math.sin(Math.PI*(chapter-Math.floor(chapter))),2);flow.energy*=.40*Math.min(1,scrollTravel+.20);flow.energy+=.13*sectionPulse*Math.min(1,scrollTravel+.12);}
   const chapterLight=native?meadowLighting(chapter):chapterIllumination(chapter);
   const travel=still?0:native?Math.min(1,scrollTravel):stage?Math.min(1,Number(root.dataset.sceneTravel)||0):0;
   // In settled secondary chapters the background stays alive at a bounded paint cadence.
