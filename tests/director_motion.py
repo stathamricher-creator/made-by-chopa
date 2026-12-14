@@ -34,6 +34,29 @@ with sync_playwright() as p:
     page.wait_for_function("Number(document.documentElement.dataset.sceneProgress)<.04",timeout=60000)
     assert not errors,errors
     print("Autonomous shot, depth-aware pollen, three scroll stops and reverse passed",first,end,flush=True)
+    # Record the full page route: section-dependent case depth and final reveal.
+    page.evaluate("window.scrollTo({top:document.querySelector('#works').offsetTop,behavior:'instant'})")
+    page.locator(".project").first.scroll_into_view_if_needed()
+    page.wait_for_function("document.querySelector('.project').dataset.caseShot!==undefined")
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(OUT/"gallery-arrival.png"))
+    art=page.locator(".project .art").first
+    art.hover(position={"x":30,"y":30})
+    page.wait_for_function("parseFloat(document.querySelector('.project').style.getPropertyValue('--tilt-y'))!==0")
+    page.screenshot(path=str(OUT/"gallery-pointer.png"))
+    page.mouse.move(0,0)
+    page.wait_for_function("parseFloat(document.querySelector('.project').style.getPropertyValue('--tilt-y'))===0")
+    for section in ["services","process","contact"]:
+        page.locator("#"+section).scroll_into_view_if_needed()
+        page.wait_for_timeout(700)
+        page.screenshot(path=str(OUT/f"route-{section}.png"))
+    page.wait_for_function("Number(document.querySelector('#contact').dataset.finaleShot)>.7")
+    assert page.locator(".finale-art svg").is_visible()
+    page.locator("#brief").click()
+    assert page.locator("dialog").is_visible()
+    page.keyboard.press("Escape")
+    assert not page.locator("dialog").is_visible()
+    print("Full route, case pointer choreography and final CTA passed",flush=True)
     # Frozen same-camera terrain ablation and LOD comparison; timings are
     # synchronous software GPU draw+finish, not physical-device FPS.
     metrics=page.evaluate("""async ()=>{
@@ -85,6 +108,7 @@ with sync_playwright() as p:
         page.mouse.up()
         page.locator("#process").scroll_into_view_if_needed()
         assert page.locator("#process .step").count()==4
+        page.wait_for_function("Number(document.querySelector('.project').dataset.caseShot)===1 && Number(document.querySelector('#contact').dataset.finaleShot)===1")
         page.screenshot(path=str(OUT/f"{name}-reduced.png"))
         print(name,"reduced motion and layout passed",flush=True)
         page.close()
