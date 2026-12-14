@@ -66,6 +66,7 @@ with sync_playwright() as p:
                 scene=page.locator('[data-motion-scene=services]')
                 scene.scroll_into_view_if_needed()
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=services]').dataset.motionPhase)>.25")
+                page.wait_for_function("Number(document.documentElement.dataset.sceneBoardTriangles)>0 && document.documentElement.dataset.worldBoardChapter==='2'",timeout=30000)
                 shot('service-cinematic')
                 assert page.locator('.scene-scan path').count()==1
                 row=page.locator('#services details').first
@@ -85,6 +86,7 @@ with sync_playwright() as p:
                 scene=page.locator('[data-motion-scene=process]')
                 scene.scroll_into_view_if_needed()
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=process]').dataset.motionPhase)>.25")
+                page.wait_for_function("Number(document.documentElement.dataset.sceneBoardTriangles)>0 && document.documentElement.dataset.worldBoardChapter==='3'",timeout=30000)
                 shot('process-cinematic')
                 assert page.locator('.build-trace path').count()==2
                 page.locator('#process .step').first.scroll_into_view_if_needed()
@@ -99,7 +101,9 @@ with sync_playwright() as p:
                 scene=page.locator('[data-motion-scene=works]')
                 scene.scroll_into_view_if_needed()
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=works]').dataset.motionPhase)>.25",timeout=30000)
+                page.wait_for_function("document.documentElement.dataset.sceneBoardsReady==='true' && Number(document.documentElement.dataset.sceneBoardTriangles)>0 && document.documentElement.dataset.worldBoardChapter==='1'",timeout=30000)
                 shot('work-cinematic')
+                assert page.locator('[data-motion-scene=works]>svg').evaluate("e=>getComputedStyle(e).visibility==='hidden'")
                 assert page.locator('.frame-flower use').count()==6
                 assert page.locator('[data-motion-scene=works]').evaluate("e=>Number(e.style.getPropertyValue('--assembly'))>=0 && Number(e.style.getPropertyValue('--assembly'))<=1")
                 assert page.evaluate("Number(document.documentElement.dataset.meadowRecede)>.8")
@@ -164,6 +168,7 @@ with sync_playwright() as p:
         page.wait_for_function("scrollY===0 && Number(document.documentElement.dataset.scenePosition)<.05",timeout=60000)
         page.wait_for_function("Number(document.querySelector('#works').dataset.chapterPhase)<.2")
         page.wait_for_function("Math.abs(Number(document.documentElement.dataset.sceneRailDepth))<.08 && Number(document.documentElement.dataset.sceneWindDirection)<0",timeout=60000)
+        page.wait_for_function("Number(document.documentElement.dataset.sceneBoardTriangles)===0")
         shot("reverse")
         assert page.evaluate("Number(document.documentElement.dataset.sceneFieldCover)<.05")
         assert page.evaluate("Number(document.documentElement.dataset.meadowRecede)===0")

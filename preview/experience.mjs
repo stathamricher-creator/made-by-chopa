@@ -66,6 +66,18 @@ const choreograph=()=>{
    for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.03-stagger)-y)/(h*.48));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));const shimmer=still?0:Math.sin(Math.PI*open)**2;write(item,'--arrival-light',shimmer.toFixed(4));}
   }
   if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));write(scene,'--assembly',ease((phase-.12)/.77).toFixed(4));}
+  // The editorial slot drives a physical installation in the existing scene.
+  // Choose only one installation; preserve native document and keyboard navigation.
+  if(isNative()){
+   let chosen=0,amount=0;
+   for(const scene of scenes){
+    const top=documentTop(scene)-window.scrollY,bottom=top+scene.offsetHeight;
+    const rise=still?0:ease((h*.94-top)/(h*.36))*ease((bottom-h*.12)/(h*.32));
+    const chapter={works:1,services:2,process:3}[scene.dataset.motionScene]||0;
+    if(chapter&&rise>amount){chosen=chapter;amount=rise;}
+   }
+   state(root,'worldBoardChapter',String(chosen));state(root,'worldBoardRise',amount.toFixed(3));
+  }
   if(process&&steps.length){
    const stage=root.dataset.navigation==='stage',y=window.scrollY;
    const sectionTop=documentTop(process)-y,sectionHeight=process.offsetHeight;
