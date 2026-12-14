@@ -48,7 +48,7 @@ function mount(){
   canvas.style.filter='brightness('+target.opacity.toFixed(3)+')';root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
   if(renderer&&!still&&progress<.95&&raw>0&&raw<200){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%90===0&&frames.length>=60){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality){quality=next;frames=[];resize()}}}
   const moving= Math.abs(target.progress-progress)>.0002;
-  if(!still&&(target.progress<.999||moving))schedule();else last=null
+  const active=!still&&(target.progress<.999||moving);root.dataset.sceneActive=String(active);if(active)schedule();else last=null
  }
  function onScroll(){target=scrollState(window.scrollY,hero.offsetHeight,reduced());schedule()}
  window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{onScroll();resize()},{passive:true});
