@@ -1,0 +1,46 @@
+name: Root release QA
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'release/**'
+      - 'preview/assets/cases/**'
+      - 'tests/release_smoke.py'
+      - '.github/workflows/root-release-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: root-release-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Root project-prefix regressions
+        run: |
+          mkdir -p /tmp/chopa-pages
+          ln -s "$GITHUB_WORKSPACE" /tmp/chopa-pages/made-by-chopa
+          python -m http.server 8081 --directory /tmp/chopa-pages > /tmp/chopa-release-http.log 2>&1 &
+          python tests/release_smoke.py
+      - name: Public URL observation (not a deployment)
+        if: always()
+        run: |
+          curl -L --max-time 25 -sS -o /tmp/chopa-public.html -w "HTTP %{http_code}\n" 'https://stathamricher-creator.github.io/made-by-chopa/' || true
+          if test -f /tmp/chopa-public.html; then
+            grep -q 'release/0.10/experience.css' /tmp/chopa-public.html && echo 'Expected root release marker found' || echo 'Expected root release marker not verified'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: root-release-smoke
+          path: release-test-results/
+          if-no-files-found: warn
