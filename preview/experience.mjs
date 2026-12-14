@@ -50,19 +50,20 @@ const choreograph=()=>{
   const h=innerHeight,still=reduced();
   if(isNative()){
    const yScroll=window.scrollY;
-   const depart=still||!hero?0:ease(yScroll/Math.max(1,hero.offsetHeight*.55));
+   const depart=still||!hero?0:ease(yScroll/Math.max(1,hero.offsetHeight*.64));
    write(root,'--hero-depart',depart.toFixed(4));
+   const retreat=still?0:ease(yScroll/Math.max(1,hero?.offsetHeight*.9||h));write(root,'--meadow-recede',retreat.toFixed(4));state(root,'meadowRecede',retreat.toFixed(4));
    // Reversible chapter optics follow native scroll, not a second render loop.
    for(const chapter of chapters){
     const y=documentTop(chapter)-yScroll,phase=still?1:ease((h*.94-y)/(h*.66));
-    write(chapter,'--chapter-phase',phase.toFixed(4));state(chapter,'chapterPhase',phase.toFixed(4));
+    write(chapter,'--chapter-phase',phase.toFixed(4));state(chapter,'chapterPhase',phase.toFixed(4));write(chapter,'--handoff',(still?1:ease((h*.94-y)/(h*.48))).toFixed(4));
    }
    for(let i=0;i<services.length;i++){
     const row=services[i],y=documentTop(row)-yScroll,phase=still?1:ease((h*.97-y)/(h*.45));
     write(row,'--row-phase',phase.toFixed(4));state(row,'rowPhase',phase.toFixed(4));
    }
 
-   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.12-stagger)-y)/(h*.53));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));}
+   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.03-stagger)-y)/(h*.48));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));}
   }
   if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));}
   if(process&&steps.length){
