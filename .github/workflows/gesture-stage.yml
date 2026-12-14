@@ -1,7 +1,7 @@
 name: Gesture stage QA
 on:
   push:
-    branches: ['cinematic/0.17']
+    branches: ['cinematic/0.17', 'cinematic/0.18']
     paths: ['lab/**','preview/**','tests/gesture_stage.py','.github/workflows/gesture-stage.yml']
   workflow_dispatch:
 permissions:
