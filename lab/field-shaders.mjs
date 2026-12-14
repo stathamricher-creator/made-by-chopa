@@ -60,10 +60,10 @@ uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
 vec3 tint(float c){if(c<.5)return vec3(.99,.97,.94);if(c<1.5)return vec3(.88,.82,.98);if(c<2.5)return vec3(.78,.93,.91);return vec3(.96,.83,.88);}
 vec3 emissionTint(float c,float phase){
- if(c<.5)return mix(vec3(.43,.56,1.),vec3(.88,.52,1.),.5+.5*sin(phase));
- if(c<1.5)return vec3(.72,.30,1.);
- if(c<2.5)return vec3(.22,.86,1.);
- return vec3(1.,.32,.68);
+ if(c<.5)return mix(vec3(.60,.71,1.),vec3(.88,.67,1.),.5+.5*sin(phase));
+ if(c<1.5)return vec3(.80,.53,1.);
+ if(c<2.5)return vec3(.42,.88,1.);
+ return vec3(1.,.48,.76);
 }
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
@@ -78,7 +78,7 @@ void main(){
   float alpha=max(flower,max(stem,leaf*.8));if(alpha<.35)discard;
   color=mix(vec3(.085,.18,.13),color*(.68+.30*clamp(r,0.,1.)),flower);
   float edge=smoothstep(.22,.65,r);
-  color+=neon*flower*uNeon*pulse*(.12+.30*edge);
+  color+=neon*flower*uNeon*pulse*(.10+.22*edge)*(1.-.55*smoothstep(15.,70.,vDepth));
   if(r<.12)color=mix(vec3(.69,.61,.43),neon*.82,uNeon*.45);
  }else{
   vec3 n=normalize(vNormal),view=normalize(vView);if(dot(n,view)<0.)n=-n;
@@ -89,7 +89,7 @@ void main(){
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*vec3(.58,.55,.69),color,root);
    float rootAO=1.-uOcclusion*.23*(1.-smoothstep(.06,.68,vUV.x));
-   color=base*veins*(.34+.42*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.12+.22*root+.24*rim);
+   color=base*veins*(.34+.42*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.10+.19*root+.21*rim);
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.052,.15,.10):vec3(.11,.24,.17);
    float vein=vType>1.5?exp(-abs(vUV.y-.5)*28.)*.09:0.;
