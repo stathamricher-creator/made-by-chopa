@@ -11,6 +11,7 @@ function mount(){
  if(!gpuCanvas||!poster||!hero)return;
  const media=matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>media.matches||root.dataset.motion==='paused';
  const rows=createField(),groups=groupField(rows),ordered=[...rows].sort((a,b)=>b.z-a.z);
+ let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  function show(mode){root.dataset.renderer=mode;poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function makeAtlas(){return ['#f5f1e9','#d9c9ee','#c1e6e1','#efcfdc'].map(color=>Array.from({length:6},(_,k)=>{
@@ -40,21 +41,33 @@ function mount(){
  }
  function frame(ms){raf=0;if(document.hidden||failed)return;
   const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;
-  if(!still){time+=dt;const damp=1-Math.exp(-dt*7);progress+=(target.progress-progress)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp}else{progress=target.progress;sx=sy=0}
+  if(!still){time+=dt;const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const cam=cameraFor(canvas.width,canvas.height,sx,sy,progress);
-  try{if(renderer){renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid');show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
-  canvas.style.filter='brightness('+target.opacity.toFixed(3)+')';root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(1-progress)]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  const opacity=1-.83*(progress*progress*(3-2*progress));
+  canvas.style.filter='brightness('+opacity.toFixed(3)+')';root.dataset.sceneInteraction=weight.toFixed(3);root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
   if(renderer&&!still&&progress<.95&&raw>0&&raw<200){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%90===0&&frames.length>=60){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality){quality=next;frames=[];resize()}}}
   const moving= Math.abs(target.progress-progress)>.0002;
   const active=!still&&(target.progress<.999||moving);root.dataset.sceneActive=String(active);if(active)schedule();else last=null
  }
- function onScroll(){target=scrollState(window.scrollY,hero.offsetHeight,reduced());schedule()}
+ function onScroll(){target=scrollState(window.scrollY,hero.offsetHeight,reduced());if(target.progress>.85){tw=0;px=py=0}schedule()}
  window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{onScroll();resize()},{passive:true});
- window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!reduced()&&target.progress<.999){px=e.clientX/Math.max(1,innerWidth)*2-1;py=e.clientY/Math.max(1,innerHeight)*2-1;schedule()}},{passive:true});document.addEventListener('pointerleave',()=>{px=py=0;schedule()});
+ function point(e){
+  if(reduced()||target.progress>.85)return;
+  tx=e.clientX/Math.max(1,innerWidth)*2-1;ty=1-e.clientY/Math.max(1,innerHeight)*2;
+  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1}
+  schedule()
+ }
+ function release(){tw=0;px=py=0;schedule()}
+ window.addEventListener('pointermove',point,{passive:true});
+ window.addEventListener('pointerdown',point,{passive:true});
+ window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')release()},{passive:true});
+ window.addEventListener('pointercancel',release,{passive:true});
+ document.addEventListener('pointerleave',release,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null}else{onScroll();resize()}});
- function motionChange(){last=null;onScroll();if(!reduced()&&!renderer)initGPU()}
+ function motionChange(){last=null;if(reduced()){tw=weight=0;px=py=0}onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});
  root.dataset.renderer='poster';if(!initGPU())fallback();
