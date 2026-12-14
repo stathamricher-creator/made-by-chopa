@@ -41,7 +41,7 @@ const choreograph=()=>{
  const sceneObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries){entry.target.dataset.sceneVisible=String(entry.isIntersecting);schedule()}},{rootMargin:'80px 0px'}):null;
  for(const scene of scenes){scene.dataset.sceneVisible=String(!sceneObserver);sceneObserver?.observe(scene);}
  for(const row of services){row.addEventListener('toggle',()=>{schedule();dispatchEvent(new Event('scene-layout-change'))});}
- const layerOffsets=new Map(layers.map(item=>[item,item.matches('.project,.step')?Math.min(3,[...item.parentElement.children].indexOf(item))*.045:0]));
+ const layerOffsets=new Map(layers.map(item=>[item,item.matches('.project,.step')?Math.min(3,[...item.parentElement.children].indexOf(item))*.045:item.matches('.motion-scene')?.045:item.matches('.display')?.02:0]));
  let geometry=new WeakMap();function documentTop(el){if(geometry.has(el))return geometry.get(el);let y=0;for(let n=el;n;n=n.offsetParent)y+=n.offsetTop;geometry.set(el,y);return y}
  const invalidateGeometry=()=>{geometry=new WeakMap();schedule()};
  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(invalidateGeometry);for(const section of document.querySelectorAll('main>section'))ro.observe(section)}
@@ -63,9 +63,9 @@ const choreograph=()=>{
     write(row,'--row-phase',phase.toFixed(4));state(row,'rowPhase',phase.toFixed(4));
    }
 
-   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.03-stagger)-y)/(h*.48));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));}
+   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.03-stagger)-y)/(h*.48));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));const shimmer=still?0:Math.sin(Math.PI*open)**2;write(item,'--arrival-light',shimmer.toFixed(4));}
   }
-  if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));}
+  if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));write(scene,'--assembly',ease((phase-.12)/.77).toFixed(4));}
   if(process&&steps.length){
    const stage=root.dataset.navigation==='stage',y=window.scrollY;
    const sectionTop=documentTop(process)-y,sectionHeight=process.offsetHeight;

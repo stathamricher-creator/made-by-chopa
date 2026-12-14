@@ -138,7 +138,7 @@ export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
 export function meadowRail(chapter){
  const n=Math.max(0,Math.min(4,Number.isFinite(chapter)?chapter:0)),k=Math.min(3,Math.floor(n)),u=n-k;
  const t=u*u*u*(u*(u*6-15)+10);
- const shots=[[0,0,0,0,0],[.16,.19,-2.35,.052,-.045],[-.24,.28,-3.02,.083,-.065],[.26,.32,-3.55,.105,-.075],[.03,.35,-3.90,.112,-.082]];
+ const shots=[[0,0,0,0,0],[.16,.19,-2.35,-.015,-.045],[-.24,.28,-3.02,.008,-.065],[.26,.32,-3.55,.025,-.075],[.03,.35,-3.90,.035,-.082]];
  const p=shots[k].map((x,i)=>x+(shots[k+1][i]-x)*t);
  const wave=Math.sin(Math.PI*u)**2;
  return {x:p[0]+(k%2===0?1:-1)*.22*wave,y:p[1]+.045*wave,z:p[2]-.11*wave,pitch:p[3]+.013*wave,f:p[4]-.012*wave};

@@ -20,7 +20,7 @@ with sync_playwright() as p:
             return page.locator("#garden").evaluate("e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return Math.abs(b.top)<1&&Math.abs(b.left)<1&&Math.abs(b.height-innerHeight)<2&&s.position==='fixed'&&s.transform==='none'}")
         def shot(name):
             assert fixed()
-            assert float(page.evaluate("document.documentElement.dataset.sceneIllumination"))>.50
+            assert float(page.evaluate("document.documentElement.dataset.sceneIllumination"))>.70
             assert page.evaluate("document.documentElement.dataset.renderer==='webgl2'")
             page.screenshot(path=str(OUT/f"{label}-{name}.png"))
         page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
@@ -99,6 +99,7 @@ with sync_playwright() as p:
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=works]').dataset.motionPhase)>.25",timeout=30000)
                 shot('work-cinematic')
                 assert page.locator('.frame-flower use').count()==6
+                assert page.locator('[data-motion-scene=works]').evaluate("e=>Number(e.style.getPropertyValue('--assembly'))>=0 && Number(e.style.getPropertyValue('--assembly'))<=1")
                 assert page.evaluate("Number(document.documentElement.dataset.meadowRecede)>.8")
                 assert page.locator('.chapter-handoff').count()==4
                 assert page.locator('#works').evaluate("e=>getComputedStyle(e).backgroundImage==='none'")

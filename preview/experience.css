@@ -654,3 +654,19 @@ html[data-navigation=continuous] .finale-art{opacity:calc(.20 + var(--finale)*.4
 @media(max-width:700px){html[data-navigation=continuous] .work-scene{margin:15px auto 28px}html[data-navigation=continuous] .work-scene svg{max-height:148px}}
 @media(prefers-reduced-motion:reduce){.frame-flower,.frame-orbits,.work .project .info h3,.process .step .process-diagram{transform:none!important;translate:none!important}}
 html[data-motion=paused] :is(.frame-flower,.frame-orbits,.work .project .info h3,.process .step .process-diagram){transform:none!important;translate:none!important}
+
+/* 0.44: light travels with the arriving glass, instead of dimming the world. */
+html[data-navigation=continuous] .veil::after{opacity:calc(var(--meadow-recede,0)*.20)}
+html[data-navigation=continuous] .motion-scene svg{overflow:visible}
+html[data-navigation=continuous] .work .project::before{background:linear-gradient(120deg,rgba(170,215,255,calc(var(--arrival-light,0)*.12)),transparent 45%,transparent 80%,rgba(98,155,255,calc(var(--arrival-light,0)*.08)));box-shadow:inset 0 1px 0 #e1edff35}
+html[data-navigation=continuous] .work .project{border-color:rgba(169,200,255,calc(.40 + .25*var(--arrival-light,0)))}
+html[data-navigation=continuous] .process .step{border-color:rgba(170,212,255,calc(.22 + .36*var(--arrival-light,0)))}
+html[data-navigation=continuous] .frame-left{transform:translateX(calc((1 - var(--assembly,1))*102px)) rotate(calc((1 - var(--assembly,1))*-13deg)) scale(calc(.72 + .28*var(--assembly,1)))}
+html[data-navigation=continuous] .frame-right{transform:translateX(calc((var(--assembly,1) - 1)*88px)) rotate(calc((1 - var(--assembly,1))*14deg)) scale(calc(.72 + .28*var(--assembly,1)))}
+html[data-navigation=continuous] .frame-flower{transform:rotate(calc(var(--scene-phase)*40deg)) scale(calc(.58 + .42*var(--scene-phase)))}
+html[data-navigation=continuous] .service-scene .scene-scan{opacity:calc(.35 + .65*var(--assembly,1))}
+html[data-navigation=continuous] .process-scene .build-trace{opacity:var(--assembly,1)}
+html[data-navigation=continuous] .section .display{text-shadow:0 2px 6px #020613,0 0 22px #020613d9}
+@media(prefers-reduced-motion:reduce){html[data-navigation=continuous] .veil::after{opacity:0}html[data-navigation=continuous] .frame-left,html[data-navigation=continuous] .frame-right,html[data-navigation=continuous] .frame-flower{transform:none!important}}
+html[data-navigation=continuous][data-motion=paused] .veil::after{opacity:0}
+html[data-navigation=continuous][data-motion=paused] :is(.frame-left,.frame-right,.frame-flower){transform:none!important}

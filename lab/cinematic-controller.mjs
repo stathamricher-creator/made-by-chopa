@@ -15,7 +15,7 @@ export function transitionShot(progress,still=false){
 }
 export function chapterIllumination(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k,t=u*u*(3-2*u),levels=[1,.36,.25,.30,.48];return levels[k]+(levels[k+1]-levels[k])*t}
 export function documentChapter(y,anchors,viewport=0){if(!anchors.length)return 0;for(let i=0;i<anchors.length-1;i++){if(y<anchors[i+1]){const end=anchors[i+1],start=viewport>0&&i>0?Math.max(anchors[i],end-viewport*1.05):anchors[i];return i+Math.max(0,Math.min(1,(y-start)/Math.max(1,end-start)))}}return anchors.length-1}
-export function meadowLighting(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k,t=u*u*(3-2*u),levels=[1,.61,.55,.55,.59];return levels[k]+(levels[k+1]-levels[k])*t}
+export function meadowLighting(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k,t=u*u*(3-2*u),levels=[1,.79,.76,.76,.82];return levels[k]+(levels[k+1]-levels[k])*t}
 export function mobileRenderProfile(tier){return [{scale:1.12,interval:31,economy:true},{scale:1.40,interval:15,economy:true},{scale:1.65,interval:0,economy:false}][Math.max(0,Math.min(2,tier|0))]}
 export function renderTier(tier,p95,goodWindows=0){return p95>38?Math.max(0,tier-1):p95<(tier===0?36:19)&&goodWindows>=3?Math.min(2,tier+1):tier}
 export function qualityStep(current,p95){return p95>32?Math.max(.7,current-.15):p95<18?Math.min(1,current+.1):current}
