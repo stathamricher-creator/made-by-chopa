@@ -71,3 +71,6 @@ const choreograph=()=>{
  schedule();
 };
 choreograph();
+
+// Local portfolio animation is independent of the garden render loop.
+const wind=document.querySelector('.chopa-art');if(wind&&typeof IntersectionObserver==='function'){const observer=new IntersectionObserver(([entry])=>{wind.dataset.windVisible=String(entry.isIntersecting)},{threshold:.1});observer.observe(wind);const visibility=()=>{document.documentElement.dataset.pageHidden=String(document.hidden)};document.addEventListener('visibilitychange',visibility);visibility();}
