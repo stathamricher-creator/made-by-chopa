@@ -20,10 +20,10 @@ function verifyMesh(mesh){
 }
 function runTests(create,verify){
   const results=[];
-  for(let s=0;s<6;s++)for(let d=1;d<=3;d++){
+  for(let s=0;s<6;s++)for(let d=0;d<=3;d++){
     const mesh=create(s,d),other=create(s,d);if(!mesh.positions.every((x,i)=>x===other.positions[i])||!mesh.indices.every((x,i)=>x===other.indices[i]))throw Error("non-deterministic");results.push(verify(mesh));
   }
-  for(const [s,d] of [[-1,2],[6,2],[1,0],[1,4],[1.5,2]]){let failed=false;try{create(s,d)}catch(e){failed=e instanceof RangeError}if(!failed)throw Error("invalid parameters accepted")}
+  for(const [s,d] of [[-1,2],[6,2],[1,-1],[1,4],[1.5,2]]){let failed=false;try{create(s,d)}catch(e){failed=e instanceof RangeError}if(!failed)throw Error("invalid parameters accepted")}
   return results;
 }
 console.table(runTests(createFlowerMesh,verifyMesh));
