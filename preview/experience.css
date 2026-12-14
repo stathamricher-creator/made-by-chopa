@@ -385,7 +385,7 @@ dialog[data-kind=case] .case-links{display:flex;align-items:center;gap:12px;flex
 dialog[data-kind=case] .case-links .pill{min-height:44px}
 dialog[data-kind=case] .case-head,dialog[data-kind=case] .case-detail,dialog[data-kind=case] .case-story{animation:case-arrival .48s cubic-bezier(.2,.8,.2,1) both}
 dialog[data-kind=case] .case-detail{animation-delay:.06s}dialog[data-kind=case] .case-story{animation-delay:.12s}
-@keyframes case-arrival{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
+@keyframes case-arrival{from{opacity:.82;translate:0 7px}to{opacity:1;translate:none}}
 @media(max-width:700px){dialog[data-kind=case]{border-radius:18px;padding:18px;max-height:90svh}dialog[data-kind=case] .case-story{grid-template-columns:1fr;gap:8px}dialog[data-kind=case] .case-story article{padding:13px}dialog[data-kind=case] .case-links{align-items:stretch}dialog[data-kind=case] .case-links .pill{white-space:normal}}
 @media(prefers-reduced-motion:reduce){dialog[data-kind=case] :is(.case-head,.case-detail,.case-story){animation:none}}
 html[data-motion=paused] dialog[data-kind=case] :is(.case-head,.case-detail,.case-story){animation:none}

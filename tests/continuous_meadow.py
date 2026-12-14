@@ -88,13 +88,17 @@ with sync_playwright() as p:
         assert page.locator('dialog .case-feature-list span').count()==3
         assert page.locator('dialog').get_attribute('aria-labelledby')=='modal-title'
         page.wait_for_function("[...document.querySelectorAll('dialog .case-detail img')].every(i=>i.complete&&i.naturalWidth>0)")
-        page.wait_for_timeout(550)
+        page.wait_for_function("[...document.querySelectorAll('dialog .case-head,dialog .case-detail,dialog .case-story')].every(e=>Number(getComputedStyle(e).opacity)>.98)",timeout=30000)
         page.screenshot(path=str(OUT/f'{label}-case-story.png'))
         page.locator("dialog .close").click()
+        page.wait_for_function("!document.querySelector('#modal').open && document.body.style.overflow==='' && document.activeElement?.dataset.project==='account'")
+        page.locator('[data-project=chopa]').scroll_into_view_if_needed()
+        page.wait_for_function("Number(document.querySelector('.chopa-project').dataset.layerOpen)>.7")
         page.locator('[data-project=chopa]').click()
-        assert page.locator('#modal-title').inner_text()=='MADE BY CHOPA'
+        page.wait_for_function("document.querySelector('#modal').open && document.querySelector('#modal-title')?.textContent.trim()==='MADE BY CHOPA'",timeout=30000)
         page.wait_for_function("[...document.querySelectorAll('dialog .case-detail img')].length===2 && [...document.querySelectorAll('dialog .case-detail img')].every(i=>i.complete&&i.naturalWidth>0)")
         assert page.locator('dialog .case-links a').count()==2
+        page.wait_for_function("[...document.querySelectorAll('dialog .case-head,dialog .case-detail,dialog .case-story')].every(e=>Number(getComputedStyle(e).opacity)>.98)",timeout=30000)
         page.screenshot(path=str(OUT/f'{label}-chopa-story.png'))
         page.locator('dialog .close').click()
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
