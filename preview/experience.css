@@ -74,3 +74,6 @@ html[data-motion=paused] .pill:active,html[data-motion=paused] .round:active,htm
 .hero .round:active{transform:scale(.94)}
 @media(prefers-reduced-motion:reduce){.hero .round:active{transform:none}}
 html[data-motion=paused] .hero .round:active{transform:none}
+
+/* The original arrive animation used fill-mode:both, which continued to own transform after completion. */
+.hero .round{animation-fill-mode:backwards}
