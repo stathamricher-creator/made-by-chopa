@@ -1,0 +1,58 @@
+// MADE BY CHOPA / Botanical Geometry 0.1. Independent indexed parametric meshes. No dependencies.
+export function createFlowerMesh(species=0,detail=2){
+  if(!Number.isInteger(species)||species<0||species>5)throw new RangeError("species 0..5");
+  if(!Number.isInteger(detail)||detail<0||detail>3)throw new RangeError("detail 0..3");
+  const profiles=[
+    [5,.42,.125,.11,.14],[6,.39,.148,.085,.10],[5,.49,.087,.16,.17],
+    [7,.36,.104,.135,.11],[6,.44,.155,.07,.07],[8,.38,.077,.19,.15]
+  ];
+  const [petals,length,width,curl,cup]=profiles[species], tau=Math.PI*2;
+  const pos=[],uv=[],mat=[],ind=[];
+  const h=.96+.035*Math.sin(species*2.7), bend=.09*Math.sin(species*1.3+.5);
+  const surface=(nu,nv,material,fn,flip=false)=>{
+    const start=pos.length/3;
+    for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){
+      const u=i/nu,v=j/nv,p=fn(u,v);pos.push(...p);uv.push(u,v);mat.push(material);
+    }
+    for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+      const a=start+i*(nv+1)+j,b=a+nv+1,c=b+1,d=a+1;
+      if(flip)ind.push(a,c,b,a,d,c);else ind.push(a,b,c,a,c,d);
+    }
+  };
+  const stemCenter=t=>[bend*t*t,h*t,.035*Math.sin(t*Math.PI)*Math.sin(species+1)];
+  surface(detail===0?4:8*detail,detail===0?4:5+detail,1,(u,v)=>{
+    const p=stemCenter(u),a=v*tau,r=.026*(1-.64*u);
+    return[p[0]+r*Math.cos(a),p[1],p[2]+r*Math.sin(a)];
+  });
+  for(let k=0;k<3;k++){
+    const height=.25+k*.18,root=stemCenter(height),angle=k*2.38+species*.43,ln=.24+.035*k;
+    surface(detail===0?3:5*detail,detail===0?2:4*detail,2,(u,v)=>{
+      const q=2*v-1,span=.075*Math.pow(Math.sin(Math.PI*(.013+.974*u)),.85),r=ln*u,side=q*span;
+      return[root[0]+r*Math.cos(angle)-side*Math.sin(angle),root[1]+.095*u+.04*Math.sin(u*Math.PI)-.022*q*q*u,root[2]+r*Math.sin(angle)+side*Math.cos(angle)];
+    },true);
+  }
+  const center=stemCenter(1);
+  for(let k=0;k<petals;k++){
+    const a=k*tau/petals+.16*species+.085*Math.sin(k*2.37+species),l=length*(1+.11*Math.sin(k*4.3+species)),w=width*(1+.13*Math.cos(k*2.1+species));
+    surface(detail===0?4:7*detail,detail===0?2:4*detail,0,(u,v)=>{
+      const q=2*v-1,span=w*(.045+.955*Math.pow(Math.sin(Math.PI*(.025+.94*u)),.72));
+      const r=.037+u*l,side=q*span*(1+.09*Math.sin(u*6+k));
+      const y=center[1]+cup*u*u+curl*(.40*Math.sin(Math.PI*u)+.55*Math.pow(u,4))+.055*q*q*Math.sin(Math.PI*u)+.018*q*Math.sin(k+u*5);
+      return[center[0]+r*Math.cos(a)-side*Math.sin(a),y,center[2]+r*Math.sin(a)+side*Math.cos(a)];
+    },true);
+  }
+  surface(detail===0?2:5*detail,detail===0?6:8*detail,3,(u,v)=>{
+    const a=v*tau,t=.035+(Math.PI/2-.055)*u,r=(.060+.003*species)*Math.sin(t);
+    return[center[0]+r*Math.cos(a),center[1]+.055*Math.cos(t)+.008,center[2]+r*Math.sin(a)];
+  },true);
+  const norm=new Float64Array(pos.length);
+  for(let i=0;i<ind.length;i+=3){
+    const a=ind[i]*3,b=ind[i+1]*3,c=ind[i+2]*3,ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2],n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];
+    for(const j of [a,b,c])for(let t=0;t<3;t++)norm[j+t]+=n[t];
+  }
+  for(let i=0;i<norm.length;i+=3){
+    const m=Math.hypot(norm[i],norm[i+1],norm[i+2]);
+    if(m>1e-12){norm[i]/=m;norm[i+1]/=m;norm[i+2]/=m}else{norm[i]=0;norm[i+1]=1;norm[i+2]=0}
+  }
+  return {positions:Float32Array.from(pos),normals:Float32Array.from(norm),uvs:Float32Array.from(uv),materials:Uint8Array.from(mat),indices:Uint16Array.from(ind),species,detail,petals};
+}
