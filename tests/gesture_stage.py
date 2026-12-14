@@ -5,7 +5,7 @@ OUT=Path("gesture-test-results");OUT.mkdir(exist_ok=True)
 URL="http://127.0.0.1:8083/preview/?mode=stage"
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
-    context=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,has_touch=True,is_mobile=True,record_video_dir=str(OUT),record_video_size={"width":390,"height":844})
+    context=browser.new_context(bypass_csp=True,viewport={"width":390,"height":844},device_scale_factor=1,has_touch=True,is_mobile=True,record_video_dir=str(OUT),record_video_size={"width":390,"height":844})
     page=context.new_page();errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(URL,wait_until="load")
@@ -133,7 +133,7 @@ with sync_playwright() as p:
     assert not errors,errors
     print("Released wave decays; touch hold, live drag, forward/reverse, case, services, brief, history and zero document scroll passed",flush=True)
     context.close()
-    page=browser.new_page(viewport={"width":1440,"height":810},reduced_motion="reduce")
+    page=browser.new_page(bypass_csp=True,viewport={"width":1440,"height":810},reduced_motion="reduce")
     page.goto(URL)
     page.wait_for_function("document.documentElement.dataset.navigation==='stage'")
     page.keyboard.press("ArrowDown")

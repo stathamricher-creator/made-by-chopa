@@ -12,7 +12,7 @@ URL = BASE + "/preview/?mode=document"
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
     for name,w,h in [("desktop",1440,810),("mobile",390,844),("fullhd",1920,1080),("landscape",844,390)]:
-        page=browser.new_page(viewport={"width":w,"height":h},device_scale_factor=1,has_touch=(name=="mobile"),is_mobile=(name=="mobile"))
+        page=browser.new_page(bypass_csp=True,viewport={"width":w,"height":h},device_scale_factor=1,has_touch=(name=="mobile"),is_mobile=(name=="mobile"))
         errors=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto(URL,wait_until="load")
@@ -249,7 +249,7 @@ with sync_playwright() as p:
         print(name,renderer,flush=True)
         if name=="desktop" and os.getenv("CHOPA_REQUIRE_GPU")=="1": assert renderer=="webgl2","WebGL2 required"
         page.close()
-    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    page=browser.new_page(bypass_csp=True,viewport={"width":390,"height":844},reduced_motion="reduce")
     page.goto(URL,wait_until="load")
     page.wait_for_function("document.documentElement.dataset.renderer==='canvas2d'")
     assert page.locator(".scene-intro").evaluate("e=>getComputedStyle(e).display")=="none"
@@ -275,14 +275,14 @@ with sync_playwright() as p:
     print("Reduced motion: navigation, case, service and brief copy passed",flush=True)
     page.screenshot(path=str(OUT/"reduced-motion.png"))
     page.close()
-    page=browser.new_page(viewport={"width":390,"height":844},java_script_enabled=False)
+    page=browser.new_page(bypass_csp=True,viewport={"width":390,"height":844},java_script_enabled=False)
     page.goto(URL,wait_until="load")
     assert page.locator(".hero h1").is_visible()
     assert page.locator("details.service-row summary").count()==5
     assert page.locator("#garden-poster").is_visible()
     page.screenshot(path=str(OUT/"no-js.png"))
     page.close()
-    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    page=browser.new_page(bypass_csp=True,viewport={"width":390,"height":844},reduced_motion="reduce")
     page.add_init_script("HTMLCanvasElement.prototype.getContext=function(){return null}")
     page.goto(URL,wait_until="load")
     page.wait_for_function("document.documentElement.dataset.renderer==='poster'")

@@ -45,6 +45,7 @@ jobs:
       - name: Browser regressions
         run: |
           python -m http.server 8080 > /tmp/portfolio-http.log 2>&1 &
+          python tests/csp_browser.py
           python tests/browser_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()

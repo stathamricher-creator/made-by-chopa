@@ -7,7 +7,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"])
     for mobile in [True,False]:
         label="mobile" if mobile else "desktop"
-        ctx=browser.new_context(viewport={"width":390 if mobile else 1440,"height":844 if mobile else 810},device_scale_factor=1,has_touch=mobile,is_mobile=mobile,record_video_dir=str(OUT),record_video_size={"width":390 if mobile else 960,"height":844 if mobile else 540})
+        ctx=browser.new_context(bypass_csp=True,viewport={"width":390 if mobile else 1440,"height":844 if mobile else 810},device_scale_factor=1,has_touch=mobile,is_mobile=mobile,record_video_dir=str(OUT),record_video_size={"width":390 if mobile else 960,"height":844 if mobile else 540})
         page=ctx.new_page();errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.goto(URL,wait_until="load")
@@ -104,7 +104,7 @@ with sync_playwright() as p:
         assert not errors,errors
         print(label,"native scroll, fixed live garden, contact ripple, reverse and dialog checks passed",flush=True)
         ctx.close()
-    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    page=browser.new_page(bypass_csp=True,viewport={"width":390,"height":844},reduced_motion="reduce")
     page.goto(URL)
     page.wait_for_function("document.documentElement.dataset.sceneActive==='false'")
     page.locator("#services").scroll_into_view_if_needed()
