@@ -24,10 +24,17 @@ const choreograph=()=>{
  const hero=$('#home'),root=document.documentElement,process=$('#process'),steps=[...document.querySelectorAll('#process .step')];
  const services=[...document.querySelectorAll('#services details.service-row')];
  const scenes=[...document.querySelectorAll('[data-motion-scene]')];
+ const cardObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries)entry.target.dataset.cardVisible=String(entry.isIntersecting)},{threshold:.01}):null;
+ if(cardObserver)for(const card of cards)cardObserver.observe(card);
+ // Avoid repeating identical writes and calculating immutable sibling positions each scroll frame.
+ const lastValues=new WeakMap();
+ function write(el,property,value){let cache=lastValues.get(el);if(!cache){cache=new Map();lastValues.set(el,cache)}if(cache.get(property)===value)return;cache.set(property,value);el.style.setProperty(property,value)}
+ function state(el,key,value){if(el.dataset[key]!==value)el.dataset[key]=value}
+
  const sceneObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries){entry.target.dataset.sceneVisible=String(entry.isIntersecting);schedule()}},{rootMargin:'80px 0px'}):null;
  for(const scene of scenes){scene.dataset.sceneVisible=String(!sceneObserver);sceneObserver?.observe(scene);}
  for(const row of services){row.addEventListener('toggle',()=>{schedule();dispatchEvent(new Event('scene-layout-change'))});}
- const layerOffset=item=>item.matches('.project,.step')?Math.min(3,[...item.parentElement.children].indexOf(item))*.045:0;
+ const layerOffsets=new Map(layers.map(item=>[item,item.matches('.project,.step')?Math.min(3,[...item.parentElement.children].indexOf(item))*.045:0]));
  let geometry=new WeakMap();function documentTop(el){if(geometry.has(el))return geometry.get(el);let y=0;for(let n=el;n;n=n.offsetParent)y+=n.offsetTop;geometry.set(el,y);return y}
  const invalidateGeometry=()=>{geometry=new WeakMap();schedule()};
  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(invalidateGeometry);for(const section of document.querySelectorAll('main>section'))ro.observe(section)}
@@ -37,29 +44,29 @@ const choreograph=()=>{
   if(isNative()){
    const yScroll=window.scrollY;
    const depart=still||!hero?0:ease(yScroll/Math.max(1,hero.offsetHeight*.72));
-   root.style.setProperty('--hero-depart',depart.toFixed(4));
-   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffset(item),open=still?1:ease((h*(1.06-stagger)-y)/(h*.38));item.style.setProperty('--layer-open',open.toFixed(4));item.dataset.layerOpen=open.toFixed(4);}
+   write(root,'--hero-depart',depart.toFixed(4));
+   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.06-stagger)-y)/(h*.38));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));}
   }
-  if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));scene.style.setProperty('--scene-phase',phase.toFixed(4));scene.dataset.motionPhase=phase.toFixed(4);}
+  if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));}
   if(process&&steps.length){
    const stage=root.dataset.navigation==='stage',y=window.scrollY;
    const sectionTop=documentTop(process)-y,sectionHeight=process.offsetHeight;
    const overall=still||stage?1:ease((h*.90-sectionTop)/Math.max(h*.55,sectionHeight*.78));
-   process.style.setProperty('--process-progress',overall.toFixed(4));process.dataset.processProgress=overall.toFixed(4);
-   for(let i=0;i<steps.length;i++){const step=steps[i],top=documentTop(step)-y,entry=ease((h*.94-top)/(h*.42)),draw=still||stage?1:Math.max(.06,ease((entry-i*.10)/.70));step.style.setProperty('--step-draw',draw.toFixed(4));step.dataset.stepDraw=draw.toFixed(4);step.style.setProperty('--step-energy',(still?0:Math.sin(Math.PI*draw)**2).toFixed(4));}
+   write(process,'--process-progress',overall.toFixed(4));state(process,'processProgress',overall.toFixed(4));
+   for(let i=0;i<steps.length;i++){const step=steps[i],top=documentTop(step)-y,entry=ease((h*.94-top)/(h*.42)),draw=still||stage?1:Math.max(.06,ease((entry-i*.10)/.70));write(step,'--step-draw',draw.toFixed(4));state(step,'stepDraw',draw.toFixed(4));write(step,'--step-energy',(still?0:Math.sin(Math.PI*draw)**2).toFixed(4));}
   }
   for(const card of cards){
    const b=card.getBoundingClientRect(),stage=document.documentElement.dataset.navigation==='stage',chapter=Number(document.documentElement.dataset.scenePosition)||0,shot=still?1:stage?ease(1-Math.abs(1-chapter)*1.22):ease((h*.94-b.top)/(h*.49));
-   card.style.setProperty('--shot',shot.toFixed(3));card.dataset.caseShot=shot.toFixed(3);
+   write(card,'--shot',shot.toFixed(3));state(card,'caseShot',shot.toFixed(3));
    const p=still?null:pointer.get(card);
-   card.style.setProperty('--tilt-x',p?(-p.y*4).toFixed(2)+'deg':'0deg');
-   card.style.setProperty('--tilt-y',p?(p.x*5).toFixed(2)+'deg':'0deg');
-   card.style.setProperty('--shine-x',p?(50+p.x*40).toFixed(1)+'%':'50%');
-   card.style.setProperty('--shine-y',p?(50+p.y*40).toFixed(1)+'%':'35%');
+   write(card,'--tilt-x',p?(-p.y*4).toFixed(2)+'deg':'0deg');
+   write(card,'--tilt-y',p?(p.x*5).toFixed(2)+'deg':'0deg');
+   write(card,'--shine-x',p?(50+p.x*40).toFixed(1)+'%':'50%');
+   write(card,'--shine-y',p?(50+p.y*40).toFixed(1)+'%':'35%');
   }
-  if(finale){const b=finale.getBoundingClientRect(),v=still?1:document.documentElement.dataset.navigation==='stage'?ease(1-Math.abs(4-(Number(document.documentElement.dataset.scenePosition)||0))*1.18):ease((h*.92-b.top)/(h*.66));finale.style.setProperty('--finale',v.toFixed(3));finale.dataset.finaleShot=v.toFixed(3)}
+  if(finale){const b=finale.getBoundingClientRect(),v=still?1:document.documentElement.dataset.navigation==='stage'?ease(1-Math.abs(4-(Number(document.documentElement.dataset.scenePosition)||0))*1.18):ease((h*.92-b.top)/(h*.66));write(finale,'--finale',v.toFixed(3));state(finale,'finaleShot',v.toFixed(3)}
  }
- const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(render)};
+ const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(render)});
  for(const card of cards){
   card.addEventListener('pointermove',e=>{if(reduced()||(e.pointerType==='mouse'&&!fine.matches))return;const b=card.getBoundingClientRect();pointer.set(card,{x:clamp((e.clientX-b.left)/b.width)*2-1,y:clamp((e.clientY-b.top)/b.height)*2-1});schedule()},{passive:true});
   for(const type of ['pointerleave','pointerup','pointercancel'])card.addEventListener(type,()=>{pointer.delete(card);schedule()},{passive:true});

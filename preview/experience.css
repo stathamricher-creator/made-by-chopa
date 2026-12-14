@@ -510,5 +510,21 @@ html[data-navigation=continuous][data-motion=paused] #services>.reveal:last-chil
 /* 0.32 — isolate the fixed GPU surface from document paint; keep the exact image. */
 html[data-navigation=continuous] #garden,html[data-navigation=continuous] #garden-fallback{contain:strict;will-change:filter;pointer-events:none}
 
-/* Portfolio wind: compositor-only accents over the authentic case capture. */
-.petal-wind{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}.petal-wind i{position:absolute;left:calc(8% + var(--i)*13%);top:calc(23% + mod(var(--i),3)*21%);width:clamp(9px,2.4vw,25px);aspect-ratio:1.9;border-radius:90% 15% 85% 20%;background:linear-gradient(145deg,#c1eaff 0%,#568cff 25%,#263cbe 70%,#10216b);box-shadow:0 0 8px #508cff55;transform-origin:10% 85%;opacity:.65;transform:rotate(calc(-35deg + var(--i)*12deg));animation:portfolio-wind 4.8s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.73s);animation-play-state:paused}.chopa-art[data-wind-visible=true] .petal-wind i{animation-play-state:running}@keyframes portfolio-wind{from{transform:translate3d(-2px,2px,0) rotate(calc(-35deg + var(--i)*12deg))}to{transform:translate3d(5px,-6px,0) rotate(calc(-12deg + var(--i)*12deg))}}.work .chopa-art[data-wind-visible=true] .chopa-art-label i{animation:scene-breath 3s ease-in-out infinite alternate}html[data-motion=paused] .petal-wind i,html[data-motion=paused] .chopa-art-label i,html[data-page-hidden=true] .petal-wind i,html[data-page-hidden=true] .chopa-art-label i{animation-play-state:paused!important}@media(prefers-reduced-motion:reduce){.petal-wind i,.chopa-art-label i{animation:none!important}}@media(max-width:700px){.petal-wind i:nth-child(n+5){display:none}}
+
+/* 0.33 — real image remains unchanged; a separate anchored foreground breathes in the wind. */
+.portfolio-meadow-motion{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:hidden}
+.portfolio-stem{transform-box:fill-box;transform-origin:50% 100%;animation:portfolio-wind 5.2s ease-in-out infinite alternate;animation-play-state:paused}
+.portfolio-crown{transform-box:fill-box;transform-origin:center;animation:portfolio-petal-breath 3.8s ease-in-out infinite alternate;animation-play-state:paused}
+.sway-0{animation-delay:-.7s;animation-duration:4.7s}.sway-1{animation-delay:-2.1s;animation-duration:5.8s}.sway-2{animation-delay:-1.4s;animation-duration:4.9s}.sway-3{animation-delay:-3.1s;animation-duration:6.1s}.sway-4{animation-delay:-2.8s;animation-duration:5.4s}.sway-5{animation-delay:-.3s;animation-duration:6.4s}
+.sway-1 .portfolio-crown,.sway-4 .portfolio-crown{animation-delay:-1.7s}.sway-2 .portfolio-crown,.sway-5 .portfolio-crown{animation-delay:-2.8s}
+@keyframes portfolio-wind{0%{transform:rotate(-8deg) skewX(-3deg)}48%{transform:rotate(3deg)}100%{transform:rotate(10deg) skewX(3deg)}}
+@keyframes portfolio-petal-breath{0%{transform:rotate(-7deg) scale(.94,1.025)}100%{transform:rotate(7deg) scale(1.05,.96)}}
+html[data-motion=auto]:not([data-page-hidden=true]) .chopa-art[data-wind-visible=true] :is(.portfolio-stem,.portfolio-crown){animation-play-state:running}
+.work .chopa-art[data-wind-visible=true] .chopa-art-label i{animation:scene-breath 3s ease-in-out infinite alternate}
+.portfolio-light-pass{position:absolute;z-index:2;inset:-20% -28%;pointer-events:none;background:linear-gradient(112deg,transparent 35%,#7bbaff0d 44%,#d1efff29 49%,#76baff0d 54%,transparent 65%);transform:translateX(calc(-72% + var(--shot,1)*145%));opacity:calc(.65 * (1 - var(--shot,1)))}
+.work .project:not([data-card-visible=true]) .case-device{will-change:auto}
+.work .project[data-card-visible=true] .case-device{will-change:transform}
+html[data-motion=paused] .chopa-art-label i,html[data-page-hidden=true] .chopa-art-label i{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.portfolio-stem,.portfolio-crown,.chopa-art-label i{animation:none!important}.portfolio-light-pass{display:none}}
+html[data-motion=paused] :is(.portfolio-stem,.portfolio-crown){animation-play-state:paused!important}
+html[data-motion=paused] .portfolio-light-pass{display:none}
