@@ -88,3 +88,11 @@ html{overflow-x:clip}
 .services,.process,.contact{isolation:isolate}
 .services:before,.process:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#080710d9,transparent 78%)}
 @media(max-width:700px){.hero-content:before{inset:-36px -12px}.work{border-radius:0}}
+
+/* Reduced-motion must also clear the original delayed entrance fill. */
+@media(prefers-reduced-motion:reduce){
+ .hero .round,.hero h1,.hero p{animation:none!important;transform:none!important}
+ .hero .round{transition:none!important}
+}
+html[data-motion=paused] .hero .round,html[data-motion=paused] .hero h1,html[data-motion=paused] .hero p{animation:none!important;transform:none!important}
+html[data-motion=paused] .hero .round{transition:none!important}
