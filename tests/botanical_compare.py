@@ -1,4 +1,4 @@
-"""0.45 checks same-camera renderer equivalence and records actual meadow coverage against frozen 0.44.
+"""0.46 checks unchanged meadow and physical board ablation against frozen 0.45.
 Headless SwiftShader is a laboratory renderer, never a physical mobile FPS test."""
 import json,base64
 from pathlib import Path
@@ -30,6 +30,17 @@ with sync_playwright() as p:
           const bands=(pixels)=>{const a=[0,0,0,0],total=[0,0,0,0];for(let i=0;i<pixels.length;i+=4){const band=Math.min(3,Math.floor((h-1-Math.floor(i/4/w))*4/h));total[band]++;if(pixels[i+2]>70&&pixels[i+2]>pixels[i]*1.3&&pixels[i+2]>pixels[i+1]*1.15)a[band]++;}return a.map((v,j)=>v/total[j])};
           runs.push({size:[w,h],chapter,blueBands:bands(optimized.pixels),priorBlueBands:bands(prior.pixels),mae:sum/orig.pixels.length,changedOver4:big/orig.pixels.length,max,old:orig.stats,new:optimized.stats,oldError:orig.error,newError:optimized.error,oldPng:orig.png,newPng:optimized.png,priorPng:prior.png});
         }
+        for(const chapter of [1,2,3]){
+          const cam=layout.meadowCamera(w,h,0,0,chapter,5,false);
+          const base=snapshot(b,cam,opts);
+          const low=snapshot(b,cam,{...opts,boards:{chapter,rise:.2}});
+          const mid=snapshot(b,cam,{...opts,boards:{chapter,rise:.55}});
+          const high=snapshot(b,cam,{...opts,boards:{chapter,rise:1}});
+          let changed=0;for(let i=0;i<base.pixels.length;i+=4){if(Math.max(...[0,1,2].map(k=>Math.abs(base.pixels[i+k]-high.pixels[i+k])))>12)changed++;}
+          const restored=snapshot(b,cam,opts);
+          let resetDiff=0;for(let i=0;i<base.pixels.length;i++)resetDiff=Math.max(resetDiff,Math.abs(base.pixels[i]-restored.pixels[i]));
+          runs.push({size:[w,h],boardChapter:chapter,base:base.stats,low:low.stats,mid:mid.stats,high:high.stats,changed,resetDiff,error:high.error,basePng:base.png,lowPng:low.png,midPng:mid.png,highPng:high.png});
+        }
         const cam=layout.meadowCamera(w,h,0,0,1.5,5,false),timings={old:[],new:[]};
         for(let i=0;i<2;i++){snapshot(a,cam,opts);snapshot(b,cam,{...opts,economy:true,cpuCull:true})}
         for(let i=0;i<12;i++){for(const [key,o] of (i%2?[['new',b],['old',a]]:[['old',a],['new',b]])){const t=performance.now();o.renderer.draw(cam,5+i/60,'hybrid',key==='new'?{...opts,economy:true,cpuCull:true}:{...opts,economy:true});o.gl.readPixels(0,0,w,h,o.gl.RGBA,o.gl.UNSIGNED_BYTE,pixels);timings[key].push(performance.now()-t)}}
@@ -51,6 +62,14 @@ with sync_playwright() as p:
             assert x['newError']==x['oldError']==0,x
             if x['chapter']>=1:
                 assert x['blueBands'][0]>.025 and x['blueBands'][1]>.05 and x['blueBands'][2]>.05,x
+        if 'boardChapter' in x:
+            for k in ['basePng','lowPng','midPng','highPng']:
+                (OUT/f'{i}-{k}.png').write_bytes(base64.b64decode(x.pop(k).split(',')[1]))
+            assert x['high']['boardsReady'] and not x['high']['boardsFailed'],x
+            assert 0 < x['high']['boardTriangles'] <= 240,x
+            assert x['changed'] > 500 and x['resetDiff']==0 and x['error']==0,x
+            for k in ['instances','triangles','submittedTriangles','bloom','contact']:
+                assert x['base'][k]==x['high'][k],x
     (OUT/'comparison.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result),flush=True)
     browser.close()
