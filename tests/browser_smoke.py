@@ -43,6 +43,22 @@ with sync_playwright() as p:
             assert page.locator("#site-nav").is_visible()
             page.keyboard.press("Escape")
             assert not page.locator("#site-nav").is_visible()
+        if name in ("desktop","mobile"):
+            page.locator(".real-case img").last.scroll_into_view_if_needed()
+            page.wait_for_function("[...document.querySelectorAll('.real-case img')].every(i=>i.complete&&i.naturalWidth>0)")
+            page.locator(".project").first.scroll_into_view_if_needed()
+            page.wait_for_timeout(650)
+            assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
+            boxes=page.locator(".project").evaluate_all("es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width}})")
+            if name=="desktop":
+                assert abs(boxes[0]["y"]-boxes[1]["y"])<3 and boxes[0]["w"]>400
+                page.locator(".project").first.hover()
+                page.wait_for_timeout(700)
+                page.locator(".project").first.screenshot(path=str(OUT/"gallery-desktop-hover.png"))
+                page.mouse.move(0,0)
+            else:
+                assert boxes[1]["y"]>boxes[0]["y"] and boxes[0]["w"]>280
+            page.locator("#works").screenshot(path=str(OUT/f"gallery-{name}.png"))
         if name=="mobile":
             page.locator(".real-case img").last.scroll_into_view_if_needed()
             page.locator("#works").scroll_into_view_if_needed()
@@ -76,21 +92,23 @@ with sync_playwright() as p:
                 const c=document.createElement('canvas');c.width=640;c.height=360;
                 const r=createRenderer(c,groupField(createField()),createFlowerMesh);
                 const gl=c.getContext('webgl2'),cam=cameraFor(c.width,c.height);
-                const snap=(bloom,contact=.62,interaction=[0,0,0],time=0)=>{
-                    const stats=r.draw(cam,time,'hybrid',{bloom,contact,interaction});
+                const snap=(bloom,contact=.62,interaction=[0,0,0],time=0,neon=0)=>{
+                    const stats=r.draw(cam,time,'hybrid',{bloom,contact,interaction,neon});
                     const pixels=new Uint8Array(c.width*c.height*4);
                     gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
                     return {stats,pixels,png:c.toDataURL('image/png')};
                 };
                 try{
-                    const off=snap(0,0),on=snap(.24,0),shadow=snap(0,.62),wind=snap(0,0,[0,0,0],1.7),touch=snap(0,0,[0,-.55,1],0);
-                    let changed=0,halo=0,opaque=0,peak=0,shadowed=0,windChanged=0,touchChanged=0;
+                    const off=snap(0,0),on=snap(.24,0),shadow=snap(0,.62),wind=snap(0,0,[0,0,0],1.7),touch=snap(0,0,[0,-.55,1],0),lit=snap(.52,.62,[0,0,0],0,.68);
+                    let changed=0,halo=0,opaque=0,peak=0,shadowed=0,windChanged=0,touchChanged=0,neonChanged=0,neonHalo=0;
                     for(let i=0;i<off.pixels.length;i+=4){
                         const a=off.pixels,b=on.pixels;
                         if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>3)changed++;
                         if(a[i+3]===0&&b[i+3]>3)halo++;
                         if(a[i+3]===255&&b[i+3]===255)opaque++;
                         peak=Math.max(peak,b[i],b[i+1],b[i+2]);
+                        if(Math.max(Math.abs(a[i]-lit.pixels[i]),Math.abs(a[i+1]-lit.pixels[i+1]),Math.abs(a[i+2]-lit.pixels[i+2]))>12)neonChanged++;
+                        if(a[i+3]===0&&lit.pixels[i+3]>6)neonHalo++;
                         if(a[i+3]===255&&shadow.pixels[i+3]===255&&a[i]+a[i+1]+a[i+2]-shadow.pixels[i]-shadow.pixels[i+1]-shadow.pixels[i+2]>5)shadowed++;
                         if(Math.max(...[0,1,2,3].map(k=>Math.abs(a[i+k]-wind.pixels[i+k])))>8)windChanged++;
                         if(Math.max(...[0,1,2,3].map(k=>Math.abs(a[i+k]-touch.pixels[i+k])))>8)touchChanged++;
@@ -99,7 +117,7 @@ with sync_playwright() as p:
                     const resized=r.draw(cameraFor(320,180),0,'hybrid',{bloom:.24});
                     const cheap=r.draw(cameraFor(320,180),0,'near',{bloom:.24});
                     return {off:off.stats,on:on.stats,changed,halo,opaque,peak,resized,cheap,
-                        shadow:shadow.stats,shadowed,windChanged,touchChanged,offPng:off.png,onPng:on.png,shadowPng:shadow.png,windPng:wind.png,touchPng:touch.png,error:gl.getError()};
+                        shadow:shadow.stats,shadowed,windChanged,touchChanged,neonChanged,neonHalo,litPng:lit.png,offPng:off.png,onPng:on.png,shadowPng:shadow.png,windPng:wind.png,touchPng:touch.png,error:gl.getError()};
                 }finally{r.dispose()}
             }""")
             assert not optics["off"]["bloom"] and optics["on"]["bloom"],optics["on"]
@@ -109,7 +127,8 @@ with sync_playwright() as p:
             assert optics["shadow"]["contact"] and not optics["shadow"]["bloom"] and optics["shadow"]["postCalls"]==1
             assert not optics["off"]["contact"] and not optics["cheap"]["contact"]
             assert optics["shadowed"]>20 and optics["windChanged"]>100 and optics["touchChanged"]>20,optics["shadowed"]
-            for key,filename in [("offPng","optics-no-bloom.png"),("onPng","optics-bloom.png"),("shadowPng","optics-contact.png"),("windPng","cinematic-wind.png"),("touchPng","cinematic-touch.png")]:
+            assert optics["neonChanged"]>500 and optics["neonHalo"]>50,optics["neonChanged"]
+            for key,filename in [("litPng","nocturnal-neon.png"),("offPng","optics-no-bloom.png"),("onPng","optics-bloom.png"),("shadowPng","optics-contact.png"),("windPng","cinematic-wind.png"),("touchPng","cinematic-touch.png")]:
                 (OUT/filename).write_bytes(base64.b64decode(optics[key].split(",",1)[1]))
             print("Optical and motion ablation", {k:v for k,v in optics.items() if not k.endswith("Png")},flush=True)
             can_lose=page.evaluate("""()=>{const gl=document.querySelector('#garden').getContext('webgl2');const ext=gl.getExtension('WEBGL_lose_context');if(!ext)return false;window.__testLoss=ext;ext.loseContext();return true}""")
