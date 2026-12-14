@@ -1,4 +1,4 @@
-"""0.43 checks same-camera renderer equivalence and records the new chapter compositions against frozen 0.40.
+"""0.44 checks same-camera renderer equivalence and records brighter chapter compositions against frozen 0.43.
 Headless SwiftShader is a laboratory renderer, never a physical mobile FPS test."""
 import json,base64
 from pathlib import Path
