@@ -96,3 +96,11 @@ html{overflow-x:clip}
 }
 html[data-motion=paused] .hero .round,html[data-motion=paused] .hero h1,html[data-motion=paused] .hero p{animation:none!important;transform:none!important}
 html[data-motion=paused] .hero .round{transition:none!important}
+
+/* 0.15: one continuous shot, restrained gallery reveal. */
+#garden,#garden-fallback{will-change:transform;transform-origin:50% 50%}
+.hero .round{animation:none;translate:0 0}
+@media(hover:hover) and (pointer:fine){.hero .round:hover{translate:0 3px;transform:none}.hero .round:active{translate:0 3px;transform:scale(.94)}}
+@media(prefers-reduced-motion:reduce){.hero .round:hover,.hero .round:active{translate:none!important;transform:none!important}}
+html[data-motion=paused] .hero .round:hover,html[data-motion=paused] .hero .round:active{translate:none!important;transform:none!important}
+.work .display{text-shadow:0 2px 22px #080710}
