@@ -1,0 +1,36 @@
+name: Full-quality performance comparison
+on:
+  push:
+    branches: ['cinematic/0.32']
+    paths: ['lab/**','tests/performance_compare.py','.github/workflows/performance-compare.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: performance-compare-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 002b2ba5a682c0da9b222abf57df7c00371bb983
+          path: .baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install chromium
+      - run: |
+          python -m http.server 8086 > /tmp/perf-http.log 2>&1 &
+          python tests/performance_compare.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-comparison
+          path: performance-results/

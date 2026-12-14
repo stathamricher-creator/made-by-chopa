@@ -15,13 +15,24 @@ uniform vec3 uSceneFlow; // spatial handoff: phase, energy, bank direction
 uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
-uniform bool uSprite;
+uniform bool uSprite,uCull;
 out vec3 vNormal,vView,vWorld;
 out vec2 vUV;
 out float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  vec3 p=aPosition,n=aNormal;
+ // Conservative early clip: the sphere encloses the undeformed plant plus
+ // all bounded gust/interaction displacement. Nothing in the visible frustum
+ // is simplified or dropped. Uniform switch allows direct visual ablation.
+ if(uCull){
+  vec3 d=aOrigin.xyz-uCamera;
+  float cc=cos(uPitch),ss=sin(uPitch),z=d.y*ss+d.z*cc,y=d.y*cc-d.z*ss;
+  float radius=6.*aOrigin.w;
+  if(z+radius<.2||z-radius>120.||abs(d.x*uOptics.x)>z+radius*sqrt(1.+uOptics.x*uOptics.x)||abs(y*uOptics.y)>z+radius*sqrt(1.+uOptics.y*uOptics.y)){
+   gl_Position=vec4(2.,2.,2.,1.);return;
+  }
+ }
  // Two travelling gust fronts, slow coherent wind and independent local flutter.
  float gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
  float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25);
