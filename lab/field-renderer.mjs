@@ -22,7 +22,7 @@ export function createRenderer(canvas,groups,meshFactory){
   return {vao,count:mesh.indices.length,instances:g.plants.length,sprite,species:g.species,lod:g.lod};
  }
  const quad={positions:new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),normals:new Float32Array([0,0,-1,0,0,-1,0,0,-1,0,0,-1]),uvs:new Float32Array([0,0,1,0,1,1,0,1]),materials:new Uint8Array(4),indices:new Uint16Array([0,1,2,0,2,3])};
- for(const g of groups){if(!g.plants.length)continue;const sprite=build(g,quad,true);const mesh=g.lod<2?build(g,meshFactory(g.species,g.lod===0?2:1),false):null;batch.push({sprite,mesh})}
+ for(const g of groups){if(!g.plants.length)continue;const sprite=build(g,quad,true);const mesh=g.lod<2?build(g,meshFactory(g.species,g.lod===0?2:0),false):null;batch.push({sprite,mesh})}
  function draw(cam,time,mode){
   if(gl.isContextLost())throw Error('context lost');
   gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);
