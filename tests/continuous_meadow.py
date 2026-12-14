@@ -82,6 +82,12 @@ with sync_playwright() as p:
         page.locator("#works").evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
         page.locator("[data-project=account]").click()
         assert page.locator("dialog").is_visible()
+        assert page.locator('dialog .case-story article').count()==2
+        assert page.locator('dialog .case-feature-list span').count()==3
+        assert page.locator('dialog').get_attribute('aria-labelledby')=='modal-title'
+        page.wait_for_function("[...document.querySelectorAll('dialog .case-detail img')].every(i=>i.complete&&i.naturalWidth>0)")
+        page.wait_for_timeout(550)
+        page.screenshot(path=str(OUT/f'{label}-case-story.png'))
         page.locator("dialog .close").click()
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.wait_for_function("scrollY===0 && Number(document.documentElement.dataset.scenePosition)<.05",timeout=60000)
