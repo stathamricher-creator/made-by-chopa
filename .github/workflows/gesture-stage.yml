@@ -1,7 +1,7 @@
 name: Gesture stage QA
 on:
   push:
-    branches: ['cinematic/0.17', 'cinematic/0.18', 'cinematic/0.19', 'cinematic/0.20', 'cinematic/0.21', 'cinematic/0.22', 'cinematic/0.23', 'cinematic/0.24', 'cinematic/0.25', 'cinematic/0.26', 'cinematic/0.27', 'cinematic/0.28', 'cinematic/0.29', 'cinematic/0.30', 'cinematic/0.31']
+    branches: ['cinematic/0.17', 'cinematic/0.18', 'cinematic/0.19', 'cinematic/0.20', 'cinematic/0.21', 'cinematic/0.22', 'cinematic/0.23', 'cinematic/0.24', 'cinematic/0.25', 'cinematic/0.26', 'cinematic/0.27', 'cinematic/0.28', 'cinematic/0.29', 'cinematic/0.30', 'cinematic/0.31', 'cinematic/0.32']
     paths: ['lab/**','preview/**','tests/gesture_stage.py','tests/continuous_meadow.py','.github/workflows/gesture-stage.yml']
   workflow_dispatch:
 permissions:

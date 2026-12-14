@@ -28,7 +28,9 @@ const choreograph=()=>{
  for(const scene of scenes){scene.dataset.sceneVisible=String(!sceneObserver);sceneObserver?.observe(scene);}
  for(const row of services){row.addEventListener('toggle',()=>{schedule();dispatchEvent(new Event('scene-layout-change'))});}
  const layerOffset=item=>item.matches('.project,.step')?Math.min(3,[...item.parentElement.children].indexOf(item))*.045:0;
- function documentTop(el){let y=0;for(let n=el;n;n=n.offsetParent)y+=n.offsetTop;return y}
+ let geometry=new WeakMap();function documentTop(el){if(geometry.has(el))return geometry.get(el);let y=0;for(let n=el;n;n=n.offsetParent)y+=n.offsetTop;geometry.set(el,y);return y}
+ const invalidateGeometry=()=>{geometry=new WeakMap();schedule()};
+ if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(invalidateGeometry);for(const section of document.querySelectorAll('main>section'))ro.observe(section)}
  function render(){
   frame=0;if(document.hidden)return;
   const h=innerHeight,still=reduced();
@@ -62,8 +64,8 @@ const choreograph=()=>{
   card.addEventListener('pointermove',e=>{if(reduced()||(e.pointerType==='mouse'&&!fine.matches))return;const b=card.getBoundingClientRect();pointer.set(card,{x:clamp((e.clientX-b.left)/b.width)*2-1,y:clamp((e.clientY-b.top)/b.height)*2-1});schedule()},{passive:true});
   for(const type of ['pointerleave','pointerup','pointercancel'])card.addEventListener(type,()=>{pointer.delete(card);schedule()},{passive:true});
  }
- addEventListener('scroll',schedule,{passive:true,capture:true});addEventListener('scene-navigation',schedule);addEventListener('resize',schedule,{passive:true});
- addEventListener('scene-motion-change',()=>{pointer.clear();schedule()});addEventListener('scene-layout-change',schedule);
+ addEventListener('scroll',schedule,{passive:true,capture:true});addEventListener('scene-navigation',schedule);addEventListener('resize',invalidateGeometry,{passive:true});
+ addEventListener('scene-motion-change',()=>{pointer.clear();schedule()});addEventListener('scene-layout-change',invalidateGeometry);
  mq.addEventListener?.('change',schedule);fine.addEventListener?.('change',schedule);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;pointer.clear()}else schedule()});
  schedule();

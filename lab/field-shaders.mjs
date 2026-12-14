@@ -34,17 +34,16 @@ void main(){
  float depth=origin.y*sp+origin.z*cp;
  vec2 screen=vec2(origin.x*uOptics.x,(origin.y*cp-origin.z*sp)*uOptics.y)/max(depth,.2);
  vec2 delta=screen-uInteraction.xy;
- float nearInfluence=exp(-dot(delta,delta)*9.)*uInteraction.z*(1.-smoothstep(8.,23.,depth));
+ float nearInfluence=0.;if(uInteraction.z>0.)nearInfluence=exp(-dot(delta,delta)*9.)*uInteraction.z*(1.-smoothstep(8.,23.,depth));
  vec2 ratio=vec2(uOptics.y/uOptics.x,1.);
- float d1=(length((screen-uRipple.xy)*ratio)-uRipple.z*1.10)/.22;
- float d2=(length((screen-uRipple2.xy)*ratio)-uRipple2.z*1.10)/.22;
- float wavefront=exp(-d1*d1)*exp(-uRipple.z*.70)*uRipple.w;
- float previous=exp(-d2*d2)*exp(-uRipple2.z*.70)*uRipple2.w;
+ float wavefront=0.,previous=0.;
+ if(uRipple.w>0.){float d1=(length((screen-uRipple.xy)*ratio)-uRipple.z*1.10)/.22;wavefront=exp(-d1*d1)*exp(-uRipple.z*.70)*uRipple.w;}
+ if(uRipple2.w>0.){float d2=(length((screen-uRipple2.xy)*ratio)-uRipple2.z*1.10)/.22;previous=exp(-d2*d2)*exp(-uRipple2.z*.70)*uRipple2.w;}
  float ripple=min(1.,wavefront+previous)*(1.-smoothstep(20.,58.,depth));
  // A broad crest passes through the valley in world coordinates, not through UI pixels.
  float crest=3.+uSceneFlow.x*26.;
  float dFlow=(aOrigin.z+uSceneFlow.z*aOrigin.x*.16-crest)/5.5;
- float flow=exp(-dFlow*dFlow)*uSceneFlow.y;
+ float flow=0.;if(uSceneFlow.y>0.)flow=exp(-dFlow*dFlow)*uSceneFlow.y;
  float response=clamp(nearInfluence*.95+ripple*.80+flow*.52,0.,1.);
  vFlow=flow;
  float twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
@@ -70,7 +69,7 @@ void main(){
  p.x+=wind*h*h;p.z+=side*h*h;
  n.y-=2.*h*(wind*n.x+side*n.z);
  vec3 d=aOrigin.xyz+p*aOrigin.w-uCamera;
- float c=cos(uPitch),s=sin(uPitch),y=d.y*c-d.z*s,z=d.y*s+d.z*c;
+ float y=d.y*cp-d.z*sp,z=d.y*sp+d.z*cp;
  float near=.2,far=120.;
  gl_Position=vec4(d.x*uOptics.x,y*uOptics.y,((far+near)/(far-near))*z-2.*far*near/(far-near),z);
  vUV=aUV;vNormal=normalize(n);vView=-d;vWorld=aOrigin.xyz+p*aOrigin.w;vDepth=z;vType=aMaterial;vColor=aColor;vAge=aPose.w;vPhase=aPose.z;

@@ -29,6 +29,7 @@ export function createRenderer(canvas,groups,meshFactory){
  // Bounded, half-resolution, separable highlight bloom. Scene is RGBA8,
  // not HDR; preserve transparent background and the opaque petal detail.
  let post=null,postFailed=false,pollen=null,pollenFailed=false,meadow=null,meadowFailed=false;
+ const maxTextureSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);let opticalPrograms=null,drawCount=0;
  const fullscreen=`#version 300 es
  precision highp float;out vec2 uv;
  void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
@@ -77,17 +78,16 @@ export function createRenderer(canvas,groups,meshFactory){
   if(!post)return;
   for(const t of post.targets){gl.deleteFramebuffer(t.fbo);gl.deleteTexture(t.tex)}
   if(post.depth)gl.deleteTexture(post.depth);
-  if(post.blur)gl.deleteProgram(post.blur);
-  if(post.comp)gl.deleteProgram(post.comp);
-  if(post.vao)gl.deleteVertexArray(post.vao);
+  // Program/VAO lifetime is the renderer lifetime, not the framebuffer size.
   post=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  }
  function preparePost(w,h){
-  if(postFailed||w*h>3200000||w>gl.getParameter(gl.MAX_TEXTURE_SIZE)||h>gl.getParameter(gl.MAX_TEXTURE_SIZE))return false;
+  if(postFailed||w*h>3200000||w>maxTextureSize||h>maxTextureSize)return false;
   if(post?.w===w&&post?.h===h)return true;
   freePost();post={w,h,bw:Math.max(1,Math.ceil(w/2)),bh:Math.max(1,Math.ceil(h/2)),targets:[]};
   try{
-   post.blur=postProgram(blur);post.comp=postProgram(composite);post.vao=gl.createVertexArray();
+   if(!opticalPrograms){const blurProgram=postProgram(blur);try{const compProgram=postProgram(composite);opticalPrograms={blur:blurProgram,comp:compProgram,vao:gl.createVertexArray()};opticalPrograms.bu=Object.fromEntries(['source','stepUV','extract'].map(k=>[k,gl.getUniformLocation(blurProgram,k)]));opticalPrograms.cu=Object.fromEntries(['scene','halo','strength','depthMap','contact','pixelSize','focal','glowTint'].map(k=>[k,gl.getUniformLocation(compProgram,k)]));}catch(e){gl.deleteProgram(blurProgram);throw e}}
+   Object.assign(post,opticalPrograms);
    function target(tw,th,depth){
     const t={tex:gl.createTexture(),fbo:gl.createFramebuffer()};post.targets.push(t);
     gl.bindTexture(gl.TEXTURE_2D,t.tex);
@@ -106,8 +106,7 @@ export function createRenderer(canvas,groups,meshFactory){
     return t;
    }
    post.scene=target(w,h,true);post.a=target(post.bw,post.bh,false);post.b=target(post.bw,post.bh,false);
-   post.bu=Object.fromEntries(['source','stepUV','extract'].map(k=>[k,gl.getUniformLocation(post.blur,k)]));
-   post.cu=Object.fromEntries(['scene','halo','strength','depthMap','contact','pixelSize','focal','glowTint'].map(k=>[k,gl.getUniformLocation(post.comp,k)]));
+
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);return true;
   }catch{freePost();postFailed=true;gl.getError();return false}
  }
@@ -141,8 +140,8 @@ export function createRenderer(canvas,groups,meshFactory){
   for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:b.sprite;gl.bindVertexArray(a.vao);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,a.instances);calls++;triangles+=a.count/3*a.instances;instances+=a.instances}
   gl.bindVertexArray(null);
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount)}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
-  if(optical)finishPost(strength,contact,cam,neon);const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);return {calls,triangles,instances,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles};
+  if(optical)finishPost(strength,contact,cam,neon);if(++drawCount===1||drawCount%120===0){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {calls,triangles,instances,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles};
  }
- function dispose(){meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
+ function dispose(){meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
  return {draw,dispose};
 }
