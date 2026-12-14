@@ -1,4 +1,4 @@
-"""0.44 checks same-camera renderer equivalence and records brighter chapter compositions against frozen 0.43.
+"""0.45 checks same-camera renderer equivalence and records actual meadow coverage against frozen 0.44.
 Headless SwiftShader is a laboratory renderer, never a physical mobile FPS test."""
 import json,base64
 from pathlib import Path
@@ -27,7 +27,8 @@ with sync_playwright() as p:
           const opt={...opts,sceneFlow:[.5,.4,1],meadowWake:[.4,1]};
           const orig=snapshot(a,cam,opt),optimized=snapshot(b,cam,opt),prior=snapshot(a,oldLayout.meadowCamera(w,h,0,0,chapter,5,false),opt);
           let sum=0,big=0,max=0;for(let i=0;i<orig.pixels.length;i++){const d=Math.abs(orig.pixels[i]-optimized.pixels[i]);sum+=d;big+=d>4?1:0;max=Math.max(max,d);}
-          runs.push({size:[w,h],chapter,mae:sum/orig.pixels.length,changedOver4:big/orig.pixels.length,max,old:orig.stats,new:optimized.stats,oldError:orig.error,newError:optimized.error,oldPng:orig.png,newPng:optimized.png,priorPng:prior.png});
+          const bands=(pixels)=>{const a=[0,0,0,0],total=[0,0,0,0];for(let i=0;i<pixels.length;i+=4){const band=Math.min(3,Math.floor((h-1-Math.floor(i/4/w))*4/h));total[band]++;if(pixels[i+2]>70&&pixels[i+2]>pixels[i]*1.3&&pixels[i+2]>pixels[i+1]*1.15)a[band]++;}return a.map((v,j)=>v/total[j])};
+          runs.push({size:[w,h],chapter,blueBands:bands(optimized.pixels),priorBlueBands:bands(prior.pixels),mae:sum/orig.pixels.length,changedOver4:big/orig.pixels.length,max,old:orig.stats,new:optimized.stats,oldError:orig.error,newError:optimized.error,oldPng:orig.png,newPng:optimized.png,priorPng:prior.png});
         }
         const cam=layout.meadowCamera(w,h,0,0,1.5,5,false),timings={old:[],new:[]};
         for(let i=0;i<2;i++){snapshot(a,cam,opts);snapshot(b,cam,{...opts,economy:true,cpuCull:true})}
@@ -48,6 +49,8 @@ with sync_playwright() as p:
             assert x['mae']<.10 and x['changedOver4']<.001,x
             assert x['old']['bloom']==x['new']['bloom'] and x['old']['contact']==x['new']['contact'],x
             assert x['newError']==x['oldError']==0,x
+            if x['chapter']>=1:
+                assert x['blueBands'][0]>.025 and x['blueBands'][1]>.05 and x['blueBands'][2]>.05,x
     (OUT/'comparison.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result),flush=True)
     browser.close()
