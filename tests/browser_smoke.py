@@ -22,7 +22,7 @@ with sync_playwright() as p:
         assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
         page.screenshot(path=str(OUT/f"{name}.png"))
         page.evaluate("window.scrollTo({top:innerHeight*1.1,behavior:'instant'})")
-        page.wait_for_function("document.documentElement.dataset.sceneProgress==='1.000'")
+        page.wait_for_function("document.documentElement.dataset.sceneProgress==='1.000' && document.documentElement.dataset.sceneActive==='false'",timeout=60000)
         page.wait_for_timeout(400)
         paints=page.evaluate("document.documentElement.dataset.scenePaints")
         page.wait_for_timeout(400)
