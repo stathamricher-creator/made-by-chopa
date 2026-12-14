@@ -36,7 +36,7 @@ jobs:
         run: |
           curl -L --max-time 25 -sS -o /tmp/chopa-public.html -w "HTTP %{http_code}\n" 'https://stathamricher-creator.github.io/made-by-chopa/' || true
           if test -f /tmp/chopa-public.html; then
-            grep -q 'release/0.17/experience.css' /tmp/chopa-public.html && echo 'Expected root release marker found' || echo 'Expected root release marker not verified'
+            grep -q 'release/0.19/experience.css' /tmp/chopa-public.html && echo 'Expected root release marker found' || echo 'Expected root release marker not verified'
           fi
       - name: Validate rollback locally without altering production
         run: |
@@ -60,13 +60,13 @@ jobs:
       - name: Verify live HTTPS and HTTP redirect
         run: |
           for attempt in 1 2 3 4 5 6; do
-            curl -fsSL --max-time 25 -o /tmp/chopa-live.html 'https://stathamricher-creator.github.io/made-by-chopa/' && grep -q 'release/0.17/experience.css' /tmp/chopa-live.html && break
+            curl -fsSL --max-time 25 -o /tmp/chopa-live.html 'https://stathamricher-creator.github.io/made-by-chopa/' && grep -q 'release/0.19/experience.css' /tmp/chopa-live.html && break
             sleep 10
           done
           curl -fsSL --max-time 25 -o /tmp/chopa-live.html -w "HTTPS status %{http_code}\n" 'https://stathamricher-creator.github.io/made-by-chopa/'
-          grep -q 'release/0.17/experience.css' /tmp/chopa-live.html
+          grep -q 'release/0.19/experience.css' /tmp/chopa-live.html
           curl -fsSL --max-time 25 -o /tmp/chopa-redirect.html -w "HTTP final URL %{url_effective} status %{http_code}\n" 'http://stathamricher-creator.github.io/made-by-chopa/'
-          grep -q 'release/0.17/experience.css' /tmp/chopa-redirect.html
+          grep -q 'release/0.19/experience.css' /tmp/chopa-redirect.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:

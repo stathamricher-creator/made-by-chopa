@@ -16,7 +16,8 @@ with sync_playwright() as p:
         assert "Cinematic Preview" not in page.title()
         page.wait_for_function("Number(document.documentElement.dataset.sceneGroundTriangles)>20000 && Number(document.documentElement.dataset.scenePollen)===180",timeout=60000)
         assert page.locator(".hero h1").is_visible()
-        assert page.locator("script[src*='release/0.17/cinematic-controller.mjs']").count()==1
+        assert float(page.evaluate("document.documentElement.dataset.sceneNeon"))>=.85
+        assert page.locator("script[src*='release/0.19/cinematic-controller.mjs']").count()==1
         page.screenshot(path=str(OUT/f"{name}.png"))
         assert page.evaluate("document.documentElement.dataset.navigation==='stage' && scrollY===0")
         page.locator(".stage-next").click()
