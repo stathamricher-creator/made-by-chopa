@@ -138,10 +138,10 @@ export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
 export function meadowRail(chapter){
  const n=Math.max(0,Math.min(4,Number.isFinite(chapter)?chapter:0)),k=Math.min(3,Math.floor(n)),u=n-k;
  const t=u*u*u*(u*(u*6-15)+10);
- const shots=[[0,0,0,0,0],[.30,.20,.78,-.054,.015],[-.42,.34,1.12,-.083,-.028],[.48,.13,.81,-.042,.016],[.04,.37,1.43,-.090,-.035]];
+ const shots=[[0,0,0,0,0],[.14,.20,-1.45,-.055,-.035],[-.22,.31,-2.05,-.080,-.045],[.26,.39,-2.42,-.098,-.055],[.03,.44,-2.80,-.11,-.065]];
  const p=shots[k].map((x,i)=>x+(shots[k+1][i]-x)*t);
  const wave=Math.sin(Math.PI*u)**2;
- return {x:p[0]+(k%2===0?1:-1)*.34*wave,y:p[1]-.12*wave,z:p[2]+.32*wave,pitch:p[3]-.024*wave,f:p[4]+.025*wave};
+ return {x:p[0]+(k%2===0?1:-1)*.24*wave,y:p[1]+.06*wave,z:p[2]-.13*wave,pitch:p[3]-.009*wave,f:p[4]-.012*wave};
 }
 export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=4.2,still=false){
  const n=Math.max(0,Math.min(4,chapter)),cam=livingCamera(width,height,offsetX*.82,offsetY*.82,0,seconds,still);

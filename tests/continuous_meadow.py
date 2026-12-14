@@ -50,11 +50,13 @@ with sync_playwright() as p:
             page.wait_for_timeout(850)
             page.wait_for_function("(id)=>Number(document.getElementById(id).dataset.chapterPhase)>.8",arg=n,timeout=30000)
             shot(n)
+            assert page.locator('#'+n).evaluate("e=>{const c=document.querySelector('#garden');return Number(getComputedStyle(e.closest('main')).zIndex)>Number(getComputedStyle(c).zIndex)}")
             if n=='works':
-                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)>.65",timeout=30000)
+                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)< -1.30",timeout=30000)
                 shot('meadow-travel-works')
+                assert page.locator('[data-motion-scene=works]').evaluate("e=>e.hasAttribute('data-layer')")
             if n=='contact':
-                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)>1.30",timeout=30000)
+                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)< -2.60",timeout=30000)
                 shot('meadow-travel-finale')
             if n=='services':
                 scene=page.locator('[data-motion-scene=services]')
@@ -151,7 +153,7 @@ with sync_playwright() as p:
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.wait_for_function("scrollY===0 && Number(document.documentElement.dataset.scenePosition)<.05",timeout=60000)
         page.wait_for_function("Number(document.querySelector('#works').dataset.chapterPhase)<.2")
-        page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)<.08 && Number(document.documentElement.dataset.sceneWindDirection)<0",timeout=60000)
+        page.wait_for_function("Math.abs(Number(document.documentElement.dataset.sceneRailDepth))<.08 && Number(document.documentElement.dataset.sceneWindDirection)<0",timeout=60000)
         shot("reverse")
         assert page.locator('#home .hero-content').evaluate("e=>Number(getComputedStyle(e).opacity)>.98")
         assert not errors,errors

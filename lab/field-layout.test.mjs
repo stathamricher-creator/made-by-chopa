@@ -57,12 +57,13 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
 
 for(const [w,h] of [[1440,810],[390,844],[844,390]]){
  const shots=[0,1,2,3,4].map(n=>meadowCamera(w,h,0,0,n,5));
- assert(shots[4].z-shots[0].z>1.3);
- assert(meadowRail(1).z>.7&&meadowRail(2).z>1);
+ assert(shots[4].z-shots[0].z< -2.7);
+ assert(meadowRail(1).z< -1.4&&meadowRail(2).z< -2);
  assert.equal(meadowFlow(.5,1,false,-1).sign,-meadowFlow(.5,1,false,1).sign);
  const a=shots[0],b=shots[1];
  const drift=z=>{const p=project(a,.8,1.3,z),q=project(b,.8,1.3,z);assert(p&&q);return Math.hypot(p[0]-q[0],p[1]-q[1]);};
- assert(drift(4)>drift(30)*1.5);
+ assert(drift(4)>drift(30));
+ assert(project(b,0,1.3,4)[2]>project(a,0,1.3,4)[2]);
  assert.deepEqual(meadowCamera(w,h,0,0,0,5,true),meadowCamera(w,h,0,0,4,5,true));
  console.log('Meadow travel',w,h,{depth:shots[4].z-shots[0].z,nearPixels:drift(4),farPixels:drift(30)});
 }

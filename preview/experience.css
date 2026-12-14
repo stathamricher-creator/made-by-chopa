@@ -583,3 +583,22 @@ html[data-motion=paused] .glass-light{display:none!important}
  html[data-navigation=continuous] #services>.reveal:last-child{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(145deg,#10213bdf,#071020d9)}
  html[data-navigation=continuous] .veil{background:linear-gradient(180deg,#02051044,transparent 30%,transparent 80%,#02051022)}
 }
+
+/* Final 0.38: depth separation without canvas transforms, dynamic blur or
+   transformed service hit areas. The meadow remains one world beneath the UI. */
+html[data-navigation=continuous] #garden,html[data-navigation=continuous] #garden-fallback{will-change:auto}
+html[data-navigation=continuous] #home .hero-content{opacity:calc(1 - var(--hero-depart,0)*.98);translate:0 calc(var(--hero-depart,0)*-5vh)}
+html[data-navigation=continuous] [data-layer]{opacity:calc(.30 + .70*var(--layer-open,1));translate:0 calc((1 - var(--layer-open,1))*64px);scale:calc(.94 + .06*var(--layer-open,1));transform-origin:50% 0}
+html[data-navigation=continuous] :is(.section-index,.display,.split-heading)[data-layer]{translate:0 calc((1 - var(--layer-open,1))*42px);scale:none}
+html[data-navigation=continuous] .motion-scene[data-layer]{opacity:calc(.26 + .74*var(--layer-open,1));translate:0 calc((1 - var(--layer-open,1))*40px);scale:calc(.95 + .05*var(--layer-open,1))}
+html[data-navigation=continuous] #services>.reveal:last-child[data-layer],html[data-navigation=continuous] #services>.reveal:last-child[data-layer]:focus-within{translate:none;scale:none;opacity:calc(.88 + .12*var(--layer-open,1))}
+html[data-navigation=continuous] .service-row summary>:is(h3,p,span:not(.glass-light)){opacity:calc(.72 + .28*var(--row-phase,1));translate:0 calc((1 - var(--row-phase,1))*8px)}
+html[data-navigation=continuous] .service-row summary:focus-visible>*{translate:none;opacity:1}
+html[data-navigation=continuous] [data-layer]:focus-within{opacity:1;translate:none;scale:none}
+html[data-navigation=continuous] .work .project{background:linear-gradient(145deg,#10213be0,#071020ed 78%);border-color:#b1d4ff58}
+html[data-navigation=continuous] .process .step{background:linear-gradient(145deg,#10213bd6,#071020e8)}
+html[data-navigation=continuous] .section :is(.display,.section-index){text-shadow:0 2px 18px #020613d9}
+@media(min-width:701px){html[data-navigation=continuous] .work .project,html[data-navigation=continuous] #services>.reveal:last-child{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(max-width:700px){html[data-navigation=continuous] .hero{min-height:84svh;padding-bottom:38px}html[data-navigation=continuous] [data-layer]{translate:0 calc((1 - var(--layer-open,1))*38px);scale:calc(.97 + .03*var(--layer-open,1))}html[data-navigation=continuous] :is(.section-index,.display,.split-heading)[data-layer]{translate:0 calc((1 - var(--layer-open,1))*22px);scale:none}html[data-navigation=continuous] .motion-scene[data-layer]{translate:0 calc((1 - var(--layer-open,1))*24px);scale:none}html[data-navigation=continuous] #services>.reveal:last-child[data-layer]{translate:none;scale:none}}
+@media(prefers-reduced-motion:reduce){html[data-navigation=continuous] #home .hero-content,html[data-navigation=continuous] [data-layer],html[data-navigation=continuous] .motion-scene[data-layer],html[data-navigation=continuous] #services>.reveal:last-child[data-layer],html[data-navigation=continuous] :is(.section-index,.display,.split-heading)[data-layer],html[data-navigation=continuous] .service-row summary>*{opacity:1;translate:none;scale:none}}
+html[data-navigation=continuous][data-motion=paused] #home .hero-content,html[data-navigation=continuous][data-motion=paused] [data-layer],html[data-navigation=continuous][data-motion=paused] .motion-scene[data-layer],html[data-navigation=continuous][data-motion=paused] #services>.reveal:last-child[data-layer],html[data-navigation=continuous][data-motion=paused] :is(.section-index,.display,.split-heading)[data-layer],html[data-navigation=continuous][data-motion=paused] .service-row summary>*{opacity:1;translate:none;scale:none}

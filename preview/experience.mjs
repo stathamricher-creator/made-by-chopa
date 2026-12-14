@@ -18,7 +18,7 @@ const choreograph=()=>{
  const reduced=()=>mq.matches||document.documentElement.dataset.motion==='paused';
  const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
  let frame=0;const pointer=new Map();
- const layers=[...document.querySelectorAll('#works>.section-index,#works>.display,#works .project,#services .split-heading,#services>.reveal:last-child,#process>.section-index,#process>.display,#process .step,#contact .finale-copy')];
+ const layers=[...document.querySelectorAll('#works>.section-index, #works>.display,#works .project,#services .split-heading,#services>.reveal:last-child,#process>.section-index,#process>.display,#process .step,#contact .finale-copy,[data-motion-scene]')];
  const isNative=()=>document.documentElement.dataset.navigation==='continuous';
  if(isNative())for(const item of layers)item.dataset.layer='';
  const hero=$('#home'),root=document.documentElement,process=$('#process'),steps=[...document.querySelectorAll('#process .step')];
@@ -50,7 +50,7 @@ const choreograph=()=>{
   const h=innerHeight,still=reduced();
   if(isNative()){
    const yScroll=window.scrollY;
-   const depart=still||!hero?0:ease(yScroll/Math.max(1,hero.offsetHeight*.72));
+   const depart=still||!hero?0:ease(yScroll/Math.max(1,hero.offsetHeight*.55));
    write(root,'--hero-depart',depart.toFixed(4));
    // Reversible chapter optics follow native scroll, not a second render loop.
    for(const chapter of chapters){
@@ -62,7 +62,7 @@ const choreograph=()=>{
     write(row,'--row-phase',phase.toFixed(4));state(row,'rowPhase',phase.toFixed(4));
    }
 
-   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.06-stagger)-y)/(h*.38));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));}
+   for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,open=still?1:ease((h*(1.12-stagger)-y)/(h*.53));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));}
   }
   if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));}
   if(process&&steps.length){
@@ -73,7 +73,7 @@ const choreograph=()=>{
    for(let i=0;i<steps.length;i++){const step=steps[i],top=documentTop(step)-y,entry=ease((h*.94-top)/(h*.42)),draw=still||stage?1:Math.max(.06,ease((entry-i*.10)/.70));write(step,'--step-draw',draw.toFixed(4));state(step,'stepDraw',draw.toFixed(4));write(step,'--step-energy',(still?0:Math.sin(Math.PI*draw)**2).toFixed(4));}
   }
   for(const card of cards){
-   const b=card.getBoundingClientRect(),stage=document.documentElement.dataset.navigation==='stage',chapter=Number(document.documentElement.dataset.scenePosition)||0,shot=still?1:stage?ease(1-Math.abs(1-chapter)*1.22):ease((h*.94-b.top)/(h*.49));
+   const top=isNative()?documentTop(card)-window.scrollY:card.getBoundingClientRect().top,stage=document.documentElement.dataset.navigation==='stage',chapter=Number(document.documentElement.dataset.scenePosition)||0,shot=still?1:stage?ease(1-Math.abs(1-chapter)*1.22):ease((h*.94-top)/(h*.49));
    write(card,'--shot',shot.toFixed(3));state(card,'caseShot',shot.toFixed(3));
    const p=still?null:pointer.get(card);
    write(card,'--tilt-x',p?(-p.y*4).toFixed(2)+'deg':'0deg');
@@ -86,7 +86,7 @@ const choreograph=()=>{
    write(activeOptic,'--optic-y',Math.round(opticPoint.y)+'px');
    state(activeOptic,'opticActive','true');
   }
-  if(finale){const b=finale.getBoundingClientRect(),v=still?1:document.documentElement.dataset.navigation==='stage'?ease(1-Math.abs(4-(Number(document.documentElement.dataset.scenePosition)||0))*1.18):ease((h*.92-b.top)/(h*.66));write(finale,'--finale',v.toFixed(3));state(finale,'finaleShot',v.toFixed(3));}
+  if(finale){const top=isNative()?documentTop(finale)-window.scrollY:finale.getBoundingClientRect().top,v=still?1:document.documentElement.dataset.navigation==='stage'?ease(1-Math.abs(4-(Number(document.documentElement.dataset.scenePosition)||0))*1.18):ease((h*.92-top)/(h*.66));write(finale,'--finale',v.toFixed(3));state(finale,'finaleShot',v.toFixed(3));}
  }
  const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(render)};
  function clearOptic(target=activeOptic){if(target&&activeOptic===target){state(target,'opticActive','false');activeOptic=null;opticPoint=null}}
