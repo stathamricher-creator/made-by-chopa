@@ -77,11 +77,13 @@ function mount(){
  window.addEventListener('pointerdown',point,{passive:true});
  window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')release()},{passive:true});
  window.addEventListener('pointercancel',release,{passive:true});
+ window.addEventListener('touchmove',e=>{if(root.dataset.navigation==='stage'&&e.touches.length===1){const p=e.touches[0];point({clientX:p.clientX,clientY:p.clientY,pointerType:'touch'})}},{passive:true});
+ window.addEventListener('touchend',release,{passive:true});window.addEventListener('touchcancel',release,{passive:true});
  document.addEventListener('pointerleave',release,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null}else{onScroll();resize()}});
  function motionChange(){last=null;if(reduced()){tw=weight=0;px=py=0;shotClock=4.2}onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});
- root.dataset.renderer='poster';if(!initGPU())fallback();
+ root.dataset.renderer='poster';onScroll();if(!initGPU())fallback();
 }
 if(typeof document!=='undefined')mount();
