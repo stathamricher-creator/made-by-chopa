@@ -61,7 +61,7 @@ export function mountStage(){
  function canScroll(panel,dy){
   return dy>0?panel.scrollTop+panel.clientHeight<panel.scrollHeight-3:panel.scrollTop>3;
  }
- root.dataset.navigation='stage';root.style.scrollBehavior='auto';
+ root.dataset.navigation='stage';root.style.scrollBehavior='auto';history.scrollRestoration='manual';
  window.scrollTo(0,0);semantics();publish();
  controls.querySelector('.stage-linear').href=location.pathname+'?mode=document#'+ids[index];
  prev.onclick=()=>go(index-1,{focus:true});next.onclick=()=>go(index+1,{focus:true});
@@ -69,7 +69,7 @@ export function mountStage(){
   const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const i=ids.indexOf(a.hash.slice(1));if(i<0)return;e.preventDefault();go(i,{focus:e.detail===0});
  },true);
- const restore=()=>go(lookup(),{historyMode:'none'});
+ const restore=()=>{window.scrollTo(0,0);go(lookup(),{historyMode:'none'})};
  addEventListener('popstate',restore);addEventListener('hashchange',restore);
  addEventListener('wheel',e=>{
   if(dialogOpen()||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
