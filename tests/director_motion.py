@@ -18,9 +18,13 @@ with sync_playwright() as p:
     assert end!=first,(first,end)
     assert page.evaluate("scrollY===0")
     page.screenshot(path=str(OUT/"settled-hero.png"))
-    for t in [.3,.65,1]:
+    for t in [.3,.53,.65,1]:
         page.evaluate("(t)=>window.scrollTo({top:document.querySelector('.hero').offsetHeight*.92*t,behavior:'instant'})",t)
         page.wait_for_function("(t)=>Math.abs(Number(document.documentElement.dataset.sceneProgress)-t)<.035",arg=t,timeout=60000)
+        if t==.53:
+            assert float(page.evaluate("document.documentElement.dataset.sceneLift"))>.90
+        if t==1:
+            assert float(page.evaluate("document.documentElement.dataset.sceneLift"))<.02
         page.screenshot(path=str(OUT/f"scroll-{t}.png"))
     page.wait_for_function("document.documentElement.dataset.sceneActive==='false'",timeout=60000)
     paint=page.evaluate("document.documentElement.dataset.scenePaints")
