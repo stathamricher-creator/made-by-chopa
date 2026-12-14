@@ -77,3 +77,8 @@ html[data-motion=paused] .hero .round:active{transform:none}
 
 /* The original arrive animation used fill-mode:both, which continued to own transform after completion. */
 .hero .round{animation-fill-mode:backwards}
+
+/* Contain the focal vignette at narrow landscape widths; avoid root overflow. */
+.hero{overflow-x:clip}
+.hero-content:before{inset-inline:-18px}
+@media(max-width:480px){.hero-content:before{inset-inline:-12px}}
