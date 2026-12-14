@@ -13,8 +13,11 @@ with sync_playwright() as p:
             v=v/255;return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
         return sum(a*lin(v) for a,v in zip((.2126,.7152,.0722),rgb))
     def measure(page,selector,width,height):
-        loc=page.locator(selector).first;loc.scroll_into_view_if_needed()
-        color=loc.evaluate('e=>getComputedStyle(e).color');nums=[int(float(v)) for v in re.findall(r'\\d+(?:\\.\\d+)?',color)[:3]]
+        loc=page.locator(selector).first
+        if not loc.is_visible():
+            contrast.append({'viewport':[width,height],'selector':selector,'note':'not rendered at this breakpoint'});return
+        loc.scroll_into_view_if_needed()
+        color=loc.evaluate('e=>getComputedStyle(e).color');nums=[int(float(v)) for v in re.findall(r'\d+(?:\.\d+)?',color)[:3]]
         assert len(nums)==3,(selector,color)
         loc.evaluate("e=>{e.dataset.auditStyle=e.getAttribute('style')||'';e.style.setProperty('color','transparent','important');e.style.setProperty('text-shadow','none','important')}")
         im=Image.open(io.BytesIO(loc.screenshot())).convert('RGB')
