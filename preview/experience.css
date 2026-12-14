@@ -158,3 +158,11 @@ html[data-navigation=stage] .veil{background:radial-gradient(ellipse at var(--to
 html[data-navigation=stage] #services{background:linear-gradient(180deg,#07070de8,#080910b8 72%,#08071066)}
 html[data-navigation=stage] #process{background:linear-gradient(180deg,#080910c9,#0d0915b8 75%,#08071050)}
 html[data-navigation=stage] .stage-controls button:focus-visible,html[data-navigation=stage] .stage-linear:focus-visible{outline:2px solid #e8ddff;outline-offset:3px}
+
+/* Cinematic chapter dissolve: not a translated document. At mid-gesture the
+   common field takes over; the next chapter materializes into its own frame. */
+html[data-navigation=stage] main>section{transform:translate3d(0,calc(var(--chapter-offset,0)*19vh),0) scale(calc(1 - var(--chapter-distance,0)*.055));opacity:var(--chapter-presence,1);will-change:transform,opacity}
+html[data-navigation=stage] main>section:not(.chapter-active){pointer-events:none}
+html[data-navigation=stage] .hero-content{transform:translateY(calc(var(--chapter-offset,0)*2vh))}
+@media(prefers-reduced-motion:reduce){html[data-navigation=stage] main>section{transform:none}html[data-navigation=stage] .hero-content{transform:none}}
+html[data-navigation=stage][data-motion=paused] main>section,html[data-navigation=stage][data-motion=paused] .hero-content{transform:none}
