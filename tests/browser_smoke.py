@@ -49,15 +49,18 @@ with sync_playwright() as p:
             page.locator(".project").first.scroll_into_view_if_needed()
             page.wait_for_timeout(650)
             assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
-            boxes=page.locator(".project").evaluate_all("es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width}})")
+            # Measure layout, not the deliberate hover transform.
+            page.mouse.move(0,0)
+            boxes=page.locator(".project").evaluate_all("es=>es.map(e=>({x:e.offsetLeft,y:e.offsetTop,w:e.offsetWidth}))")
+            print("Gallery layout",name,boxes,flush=True)
             if name=="desktop":
-                assert abs(boxes[0]["y"]-boxes[1]["y"])<3 and boxes[0]["w"]>400
+                assert abs(boxes[0]["y"]-boxes[1]["y"])<3 and boxes[0]["w"]>400,boxes
                 page.locator(".project").first.hover()
                 page.wait_for_timeout(700)
                 page.locator(".project").first.screenshot(path=str(OUT/"gallery-desktop-hover.png"))
                 page.mouse.move(0,0)
             else:
-                assert boxes[1]["y"]>boxes[0]["y"] and boxes[0]["w"]>280
+                assert boxes[1]["y"]>boxes[0]["y"] and boxes[0]["w"]>280,boxes
             page.locator("#works").screenshot(path=str(OUT/f"gallery-{name}.png"))
         if name=="mobile":
             page.locator(".real-case img").last.scroll_into_view_if_needed()
