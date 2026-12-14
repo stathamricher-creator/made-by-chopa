@@ -153,8 +153,15 @@ with sync_playwright() as p:
                 action.hover()
                 page.wait_for_timeout(400)
                 assert action.evaluate("e=>getComputedStyle(e).boxShadow!=='none'")
-                page.mouse.down()
+                # Scroll/hover can move the anchor relative to the pointer;
+                # use its actual settled center and verify :active before sampling.
+                action.scroll_into_view_if_needed()
                 page.wait_for_timeout(350)
+                box=action.bounding_box()
+                page.mouse.move(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
+                page.mouse.down()
+                page.wait_for_function("document.querySelector('.hero .round').matches(':active')")
+                page.wait_for_function("new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.hero .round')).transform).a<.98")
                 transform=action.evaluate("e=>new DOMMatrixReadOnly(getComputedStyle(e).transform).a")
                 page.mouse.up()
                 assert .91<=transform<=.98,transform
