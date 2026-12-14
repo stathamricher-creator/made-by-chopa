@@ -15,7 +15,7 @@ export function createField(seed=2048,amount=1){
    const q=zone===0?(iz+.06+r()*.88)/nr:(strata[i]+r())/n;
    const z=zone===2?4.8+81.2*Math.pow(q,.83):a+(b-a)*q;
    const x=((zone===0?(ix+.08+r()*.84)/cols:(i+r())/n)-.5)*z*3.1;
-   const ridge=.045*Math.pow(Math.abs(x),1.25)+.032*x+.38*Math.sin(x*.15+z*.10)+.22*Math.cos(z*.23-x*.14);
+   const ridge=meadowHeight(x,z);
    const hue=r(),size=(.32+r()*.36)*(zone===0?1:zone===1?.98:.58+.31*Math.min(1,z/24));
    rows.push({x,y:ridge,z,size,age:.72+r()*.28,rotation:r()*Math.PI*2,tilt:(r()-.5)*.8,phase:r()*Math.PI*2,species:Math.floor(r()*6),color:hue<.78?0:hue<.9?1:hue<.96?2:3,lod:zone});
   }
@@ -78,6 +78,10 @@ export function createCinematicField(seed=2048,amount=1){
   const distant=Math.min(1,Math.max(0,(p.z-25)/35));
   const accent=hero>.25&&variation>.48?(p.x<0?(variation>.78?2:1):(variation>.79?3:1)):p.color;
   return {...p,color:accent,size:p.size*(1+hero*(.45+.70*variation))*(1-.12*distant),
-   y:p.y+.22*Math.sin(p.z*.24+p.x*.15)*foreground};
+   y:cinematicHeight(p.x,p.z)};
  });
 }
+
+/** Shared height field: ground and plants agree at every world coordinate. */
+export function meadowHeight(x,z){return .045*Math.pow(Math.abs(x),1.25)+.032*x+.38*Math.sin(x*.15+z*.10)+.22*Math.cos(z*.23-x*.14)}
+export function cinematicHeight(x,z){return meadowHeight(x,z)+.22*Math.sin(z*.24+x*.15)*(1-Math.min(1,Math.max(0,(z-3.3)/9)))}
