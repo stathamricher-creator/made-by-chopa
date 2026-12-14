@@ -46,3 +46,37 @@ export function groupField(rows){
  for(const p of rows)groups[p.lod*6+p.species].push(p);
  return groups.map((plants,i)=>({lod:Math.floor(i/6),species:i%6,plants}));
 }
+
+/** Director layer: a finite autonomous opening shot, then reversible scroll choreography.
+ *  cameraFor remains the baseline laboratory camera for controlled comparisons.
+ */
+export function directedCamera(width,height,offsetX=0,offsetY=0,progress=0,seconds=4,still=false){
+ const cam=cameraFor(width,height,offsetX,offsetY,progress);
+ if(still)return cam;
+ const clamp=x=>Math.min(1,Math.max(0,x));
+ const ease=x=>{x=clamp(x);return x*x*x*(x*(x*6-15)+10)};
+ const p=clamp(progress),opening=ease(seconds/4.2),live=1-ease(p/.85);
+ const arc=Math.sin(Math.PI*ease(p));
+ const drift=Math.sin(seconds*.22)*.10*live*opening;
+ const fov=2*Math.atan(1/cam.f)*180/Math.PI+5*(1-opening)*live+3*arc;
+ return {...cam,
+  x:cam.x+(-.46*(1-opening)+drift)*live+.32*arc,
+  y:cam.y-.58*(1-opening)*live-.25*arc,
+  z:cam.z-.78*(1-opening)*live+.62*ease(p),
+  pitch:cam.pitch+.055*(1-opening)*live-.055*arc,
+  f:1/Math.tan(fov*Math.PI/360)
+ };
+}
+/** Make the foreground read as separate close-up flowers, not uniform noise.
+ * Keep deterministic plant IDs, group structure and conservative depth range.
+ */
+export function createCinematicField(seed=2048,amount=1){
+ return createField(seed,amount).map(p=>{
+  const flank=Math.abs(p.x)/p.z, foreground=1-Math.min(1,Math.max(0,(p.z-3.3)/9));
+  const hero=foreground*Math.min(1,Math.max(0,(flank-.22)/.42));
+  const variation=.5+.5*Math.sin(p.phase*2.7+p.x*.18);
+  const distant=Math.min(1,Math.max(0,(p.z-25)/35));
+  return {...p,size:p.size*(1+hero*(.45+.70*variation))*(1-.12*distant),
+   y:p.y+.22*Math.sin(p.z*.24+p.x*.15)*foreground};
+ });
+}
