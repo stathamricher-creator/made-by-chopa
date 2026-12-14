@@ -23,6 +23,34 @@ with sync_playwright() as p:
     assert page.locator('.stage-linear').is_visible()
     page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
     page.screenshot(path=str(OUT/"home.png"))
+    # Inspect the actual GPU colors in an isolated frame, not UI text or CSS.
+    colors=page.evaluate("""async ()=>{
+      const {createRenderer}=await import('../lab/field-renderer.mjs');
+      const {createCinematicField,directedCamera,groupField}=await import('../lab/field-layout.mjs');
+      const {createFlowerMesh}=await import('../lab/botanical-mesh.mjs');
+      const c=document.createElement('canvas');c.width=640;c.height=360;
+      const gl=c.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
+      const r=createRenderer(c,groupField(createCinematicField()),createFlowerMesh);
+      const cam=directedCamera(640,360,0,0,0,4.2);
+      try{
+        const stats=r.draw(cam,2,'hybrid',{bloom:.57,neon:.90,terrain:true});
+        const data=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,data);
+        let blue=0,white=0,other=0;
+        for(let i=0;i<data.length;i+=4){
+          const [rr,g,b,a]=data.subarray(i,i+4);
+          if(a<240)continue;
+          if(b>120&&b>rr*1.6&&b>g*1.17)blue++;
+          if(Math.min(rr,g,b)>220&&Math.max(rr,g,b)-Math.min(rr,g,b)<35)white++;
+          if(rr>145&&rr>b*1.25)other++;
+        }
+        return {blue,white,other,stats,png:c.toDataURL(),error:gl.getError()};
+      }finally{r.dispose()}
+    }""")
+    import base64
+    (OUT/"electric-blue-gpu.png").write_bytes(base64.b64decode(colors.pop("png").split(",",1)[1]))
+    print("Electric blue GPU palette",colors,flush=True)
+    assert colors["blue"]>2000 and colors["white"]>50 and colors["other"]<colors["blue"]*.02 and colors["error"]==0,colors
+
     touch("touchStart",100,710)
     page.wait_for_function("Number(document.documentElement.dataset.sceneRippleStrength)>.5")
     touch("touchEnd")
