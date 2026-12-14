@@ -48,9 +48,8 @@ with sync_playwright() as p:
                 row=page.locator('#services details').first
                 row.locator('summary').click()
                 assert row.evaluate('e=>e.open')
-                page.wait_for_timeout(950)
                 assert row.locator('.service-visual').is_visible()
-                assert row.locator('.service-geometry').evaluate("e=>parseFloat(getComputedStyle(e).strokeDashoffset)===0")
+                page.wait_for_function("[...document.querySelectorAll('#services details[open] .service-geometry>*')].every(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset))<.002)",timeout=30000)
                 shot('service-story')
                 row.locator('summary').click()
                 assert not row.evaluate('e=>e.open')
@@ -64,6 +63,9 @@ with sync_playwright() as p:
             if n=='works':
                 assert page.locator('#works').evaluate("e=>getComputedStyle(e).backgroundImage==='none'")
                 assert page.locator('#works .project').first.evaluate("e=>getComputedStyle(e).backgroundImage.includes('rgba')")
+                page.locator('.chopa-project').scroll_into_view_if_needed()
+                page.wait_for_function("document.querySelector('.chopa-cover').complete && document.querySelector('.chopa-cover').naturalWidth===920")
+                page.screenshot(path=str(OUT/f'{label}-chopa-cover.png'))
         assert page.evaluate("document.documentElement.dataset.sceneActive==='true' && window.__garden===document.querySelector('#garden')")
         assert page.evaluate("[...document.querySelectorAll('main>section')].every(e=>getComputedStyle(e).position!=='fixed')")
         before=page.evaluate("document.documentElement.dataset.scenePaints")
@@ -89,6 +91,12 @@ with sync_playwright() as p:
         page.wait_for_timeout(550)
         page.screenshot(path=str(OUT/f'{label}-case-story.png'))
         page.locator("dialog .close").click()
+        page.locator('[data-project=chopa]').click()
+        assert page.locator('#modal-title').inner_text()=='MADE BY CHOPA'
+        page.wait_for_function("[...document.querySelectorAll('dialog .case-detail img')].length===2 && [...document.querySelectorAll('dialog .case-detail img')].every(i=>i.complete&&i.naturalWidth>0)")
+        assert page.locator('dialog .case-links a').count()==2
+        page.screenshot(path=str(OUT/f'{label}-chopa-story.png'))
+        page.locator('dialog .close').click()
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.wait_for_function("scrollY===0 && Number(document.documentElement.dataset.scenePosition)<.05",timeout=60000)
         shot("reverse")

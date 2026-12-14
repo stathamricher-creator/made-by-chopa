@@ -29,6 +29,7 @@ jobs:
           node lab/botanical-mesh.test.mjs
           node lab/field-layout.test.mjs
           node lab/cinematic-state.test.mjs
+          python tests/security_provenance.py
       - name: Install browser
         run: |
           python -m pip install playwright==1.57.0
