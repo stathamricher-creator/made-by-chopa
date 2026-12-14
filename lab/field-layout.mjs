@@ -168,17 +168,22 @@ export function meadowFlow(chapter,travel=0,still=false,direction=1){
 // most visible blossoms and upgrade previously flat close impostors.
 // No plant is removed or relocated. Stable IDs mean no LOD popping on scroll.
 export function groupBotanicalField(rows){
- const score=p=>p.size/Math.max(.7,p.z-1.6)/(1+.65*Math.abs(p.x)/Math.max(1,p.z));
+ // Worst-case apparent size across the opening camera and both screen orientations.
+ const score=p=>p.size/Math.max(.9,p.z-.35)/(1+.35*Math.abs(p.x)/Math.max(1,p.z));
  const near=rows.filter(p=>p.lod===0).sort((a,b)=>score(b)-score(a));
  const impostors=rows.filter(p=>p.lod===2&&p.z<8&&Math.abs(p.x)<p.z*.85).sort((a,b)=>score(b)-score(a));
- const high=new Set([...near.slice(0,32),...impostors.slice(0,12)]);
- const medium=new Set([...near.slice(32),...impostors.slice(12,46)]);
- const low=new Set(impostors.slice(46,156));
+ const candidates=[...near,...impostors].sort((a,b)=>score(b)-score(a));
+ const macro=new Set(candidates.slice(0,12));
+ const high=new Set(candidates.slice(12,48));
+ const medium=new Set(candidates.slice(48,180));
+ const low=new Set(candidates.slice(180));
+ // Every potentially large close impostor receives a real mesh, not a billboard.
+ const close=new Set(rows.filter(p=>p.lod===2&&p.z<11&&score(p)>.045));
  const bins=new Map();
  for(const p of rows){
-  const detail=high.has(p)?2:medium.has(p)?1:p.lod===1||low.has(p)?0:-1;
+  const detail=macro.has(p)?3:high.has(p)?2:medium.has(p)?1:p.lod===1||low.has(p)||close.has(p)?0:-1;
   const key=detail+':'+p.species;
-  if(!bins.has(key))bins.set(key,{lod:detail<0?2:detail===2?0:1,detail,species:p.species,plants:[]});
+  if(!bins.has(key))bins.set(key,{lod:detail<0?2:detail>=2?0:1,detail,species:p.species,plants:[]});
   bins.get(key).plants.push(p);
  }
  // Opaque foreground first to reduce overdraw. Keep every instance.

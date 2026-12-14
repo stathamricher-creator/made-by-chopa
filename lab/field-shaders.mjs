@@ -153,15 +153,25 @@ void main(){
    float edgeLight=pow(1.-abs(dot(n,view)),3.);
    float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
    float tip=smoothstep(.76,1.,vUV.x);
-   if(uBotanical){base*=.94+.10*cos((vUV.y-.5)*3.14159);}
+   if(uBotanical){base*=.78+.22*cos((vUV.y-.5)*3.14159);}
    color=base*veins*(.58+.27*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.20+.32*root+.30*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels)+vec3(.025,.25,.58)*uNeon*(contour*.65+tip*.32+channels*.23);
+   if(uBotanical){
+    float close=1.-smoothstep(8.,22.,vDepth);
+    float across=abs(vUV.y*2.-1.);
+    float midrib=exp(-across*26.)*smoothstep(.09,.28,vUV.x)*(1.-smoothstep(.82,1.,vUV.x));
+    float striae=pow(.5+.5*cos(across*36.+vUV.x*9.),10.)*smoothstep(.10,.30,vUV.x)*(1.-smoothstep(.82,1.,vUV.x));
+    float relief=pow(max(0.,dot(n,normalize(light+view))),17.);
+    color*=1.-close*(.22*smoothstep(.35,.91,across)+.16*(1.-root));
+    color+=close*(vec3(.018,.19,.55)*(midrib*.28+striae*.17)+vec3(.10,.30,.70)*relief*.30);
+    color+=vec3(.025,.15,.46)*contour*close*.36;
+   }
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.012,.035,.105):vec3(.023,.08,.23);
    float vein=vType>1.5?exp(-abs(vUV.y-.5)*28.)*.09:0.;
    color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52)+bankTint*uNeon*zone*foreground*(.035+.045*rim);
   }else{
    float granule=.84+.16*cos(vUV.x*55.)*cos(vUV.y*76.);
-   color=vec3(.98,.99,1.)*(.92+.08*granule);
+   color=vec3(.98,.99,1.)*(.92+.08*granule);if(uBotanical)color*=.79+.21*max(0.,dot(n,light))+.08*granule;
   }
  }
  color+=neon*vFlow*(uSprite?.28:(vType<.5?.47:.025));

@@ -37,12 +37,12 @@ export function createFlowerMesh(species=0,detail=2){
     surface(detail===0?4:7*detail,detail===0?2:4*detail,0,(u,v)=>{
       const q=2*v-1,span=w*(.045+.955*Math.pow(Math.sin(Math.PI*(.025+.94*u)),.72));
       const r=.037+u*l,side=q*span*(1+.09*Math.sin(u*6+k));
-      const y=center[1]+cup*u*u+curl*(.40*Math.sin(Math.PI*u)+.55*Math.pow(u,4))+.055*q*q*Math.sin(Math.PI*u)+.018*q*Math.sin(k+u*5);
+      const y=center[1]+cup*u*u+curl*(.40*Math.sin(Math.PI*u)+.55*Math.pow(u,4))+.082*q*q*Math.sin(Math.PI*u)+.018*q*Math.sin(k+u*5)+.026*Math.sin(Math.PI*u)*(1-q*q)+.009*Math.sin(u*11+k)*q*q;
       return[center[0]+r*Math.cos(a)-side*Math.sin(a),y,center[2]+r*Math.sin(a)+side*Math.cos(a)];
     },true);
   }
   surface(detail===0?2:5*detail,detail===0?6:8*detail,3,(u,v)=>{
-    const a=v*tau,t=.035+(Math.PI/2-.055)*u,r=(.060+.003*species)*Math.sin(t);
+    const a=v*tau,t=.035+(Math.PI/2-.055)*u,r=(.052+.003*species)*Math.sin(t);
     return[center[0]+r*Math.cos(a),center[1]+.055*Math.cos(t)+.008,center[2]+r*Math.sin(a)];
   },true);
   const norm=new Float64Array(pos.length);
