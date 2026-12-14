@@ -169,3 +169,8 @@ html[data-navigation=stage][data-motion=paused] main>section,html[data-navigatio
 
 /* Residual energy in the optical layer after the finger is released. */
 html[data-navigation=stage] .veil{background:radial-gradient(circle at var(--wave-x,50%) var(--wave-y,50%),transparent max(0%,calc(var(--wave-radius,0%)*.83)),rgba(176,143,255,var(--wave-energy,0)) var(--wave-radius,0%),transparent calc(var(--wave-radius,0%)*1.12 + 2%)),radial-gradient(ellipse at var(--touch-x,50%) var(--touch-y,50%),rgba(165,123,255,var(--touch-glow,0)),transparent 35%),linear-gradient(180deg,#03030755,transparent 25%,transparent 73%,#0202044f),radial-gradient(ellipse at center,transparent 52%,#03030577)}
+
+/* 0.19 — Electric blue: saturated petals, white cores, midnight optical field. */
+#garden{background:radial-gradient(ellipse at 50% 65%,#082b824d,transparent 58%),linear-gradient(180deg,#02040d,#040b20 62%,#02040b)}
+html[data-navigation=stage] .veil{background:radial-gradient(circle at var(--wave-x,50%) var(--wave-y,50%),transparent max(0%,calc(var(--wave-radius,0%)*.83)),rgba(38,120,255,var(--wave-energy,0)) var(--wave-radius,0%),transparent calc(var(--wave-radius,0%)*1.12 + 2%)),radial-gradient(ellipse at var(--touch-x,50%) var(--touch-y,50%),rgba(28,108,255,var(--touch-glow,0)),transparent 35%),linear-gradient(180deg,#02051044,transparent 30%,transparent 80%,#02051022)}
+.hero .round{border-color:#94bdffb0;box-shadow:0 0 0 5px #4488ff15,0 0 32px #276dff52}

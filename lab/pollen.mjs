@@ -19,7 +19,7 @@ void main(){
  float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;
  float halo=exp(-r*r*5.)*(1.-smoothstep(.65,1.,r));
  float core=exp(-r*r*24.);
- vec3 tint=mix(vec3(.64,.75,1.),vec3(1.,.58,.85),vHue);
+ vec3 tint=mix(vec3(.19,.46,1.),vec3(.82,.95,1.),vHue);
  float a=min(.85,vAlpha*(halo*.62+core*.48));outColor=vec4(tint*a,a);
 }`;
 export function createPollen(gl,compile){
