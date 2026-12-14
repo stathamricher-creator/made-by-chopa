@@ -76,7 +76,8 @@ export function createCinematicField(seed=2048,amount=1){
   const hero=foreground*Math.min(1,Math.max(0,(flank-.22)/.42));
   const variation=.5+.5*Math.sin(p.phase*2.7+p.x*.18);
   const distant=Math.min(1,Math.max(0,(p.z-25)/35));
-  return {...p,size:p.size*(1+hero*(.45+.70*variation))*(1-.12*distant),
+  const accent=hero>.25&&variation>.48?(p.x<0?(variation>.78?2:1):(variation>.79?3:1)):p.color;
+  return {...p,color:accent,size:p.size*(1+hero*(.45+.70*variation))*(1-.12*distant),
    y:p.y+.22*Math.sin(p.z*.24+p.x*.15)*foreground};
  });
 }
