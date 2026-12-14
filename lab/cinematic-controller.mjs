@@ -14,11 +14,11 @@ function mount(){
  let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  function show(mode){root.dataset.renderer=mode;poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
- function makeAtlas(){return ['#f5f1e9','#d9c9ee','#c1e6e1','#efcfdc'].map(color=>Array.from({length:6},(_,k)=>{
+ function makeAtlas(){return ['#eee5ff','#d9b2ff','#b4edff','#ffd0e8'].map(color=>Array.from({length:6},(_,k)=>{
   const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d');if(!g)return a;
   g.strokeStyle='#224335';g.lineWidth=2;g.beginPath();g.moveTo(48,31);g.quadraticCurveTo(51,60,48,94);g.stroke();
   g.fillStyle='#284939';for(const [x,y,angle] of [[37,60,-.65],[59,72,.72]]){g.save();g.translate(x,y);g.rotate(angle);g.beginPath();g.ellipse(0,0,9,3,0,0,Math.PI*2);g.fill();g.restore()}
-  g.translate(48,31);const n=[5,6,5,7,6,8][k];for(let j=0;j<n;j++){g.save();g.rotate(j*Math.PI*2/n+k*.13+Math.sin(j*2.7+k)*.08);g.scale([.86,1,.76,.9,1.08,.72][k],1+.09*Math.sin(j+k));const gr=g.createLinearGradient(0,0,0,-29);gr.addColorStop(0,'#a8a0b3');gr.addColorStop(.38,color);gr.addColorStop(1,color);g.fillStyle=gr;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-7,-8,-11,-25,-2,-29);g.bezierCurveTo(11,-31,10,-10,0,0);g.fill();g.restore()}
+  g.translate(48,31);const glow=g.createRadialGradient(0,0,4,0,0,33);glow.addColorStop(0,color+'55');glow.addColorStop(.52,color+'22');glow.addColorStop(1,color+'00');g.fillStyle=glow;g.fillRect(-34,-31,68,64);const n=[5,6,5,7,6,8][k];for(let j=0;j<n;j++){g.save();g.rotate(j*Math.PI*2/n+k*.13+Math.sin(j*2.7+k)*.08);g.scale([.86,1,.76,.9,1.08,.72][k],1+.09*Math.sin(j+k));const gr=g.createLinearGradient(0,0,0,-29);gr.addColorStop(0,'#a8a0b3');gr.addColorStop(.38,color);gr.addColorStop(1,color);g.fillStyle=gr;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-7,-8,-11,-25,-2,-29);g.bezierCurveTo(11,-31,10,-10,0,0);g.fill();g.restore()}
   g.fillStyle='#c9b986';g.beginPath();g.arc(0,0,3.8,0,Math.PI*2);g.fill();return a;
  }))}
  function schedule(){if(!raf&&!document.hidden&&!failed)raf=requestAnimationFrame(frame)}
@@ -45,7 +45,7 @@ function mount(){
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const cam=cameraFor(canvas.width,canvas.height,sx,sy,progress);
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(1-progress)]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(1-progress)],neon:.68-.22*progress,bloom:.52-.23*progress,light:[-.43+.32*progress,.79,-.44]});root.dataset.sceneBloom=String(stats.bloom);root.dataset.sceneNeon=(.68-.22*progress).toFixed(2);root.dataset.sceneContact=String(stats.contact);show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   const opacity=1-.83*(progress*progress*(3-2*progress));
   canvas.style.filter='brightness('+opacity.toFixed(3)+')';root.dataset.sceneInteraction=weight.toFixed(3);root.dataset.sceneProgress=progress.toFixed(3);root.dataset.sceneQuality=quality.toFixed(2);root.dataset.scenePaints=String(++painted);
   if(renderer&&!still&&progress<.95&&raw>0&&raw<200){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%90===0&&frames.length>=60){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality){quality=next;frames=[];resize()}}}
