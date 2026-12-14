@@ -14,7 +14,7 @@ uniform float uPitch,uTime;
 uniform bool uSprite;
 out vec3 vNormal,vView;
 out vec2 vUV;
-out float vDepth,vType,vColor,vAge;
+out float vDepth,vType,vColor,vAge,vPhase;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  vec3 p=aPosition,n=aNormal;
@@ -31,13 +31,13 @@ void main(){
  float c=cos(uPitch),s=sin(uPitch),y=d.y*c-d.z*s,z=d.y*s+d.z*c;
  float near=.2,far=120.;
  gl_Position=vec4(d.x*uOptics.x,y*uOptics.y,((far+near)/(far-near))*z-2.*far*near/(far-near),z);
- vUV=aUV;vNormal=normalize(n);vView=-d;vDepth=z;vType=aMaterial;vColor=aColor;vAge=aPose.w;
+ vUV=aUV;vNormal=normalize(n);vView=-d;vDepth=z;vType=aMaterial;vColor=aColor;vAge=aPose.w;vPhase=aPose.z;
 }`;
 export const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vNormal,vView;
 in vec2 vUV;
-in float vDepth,vType,vColor,vAge;
+in float vDepth,vType,vColor,vAge,vPhase;
 uniform bool uSprite;uniform float uSpecies;
 uniform vec3 uLight;
 uniform float uTransmission,uOcclusion;
@@ -47,8 +47,8 @@ float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if
 void main(){
  vec3 color=tint(vColor);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
  if(uSprite){
-  vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x),r=length(p);
-  float count=petals(uSpecies);float petal=.34+.47*pow(abs(cos(a*count*.5)),2.0);
+  vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase,r=length(p);
+  float count=petals(uSpecies);float petal=.33+.47*pow(abs(cos(a*count*.5)),1.6+.7*sin(vPhase));
   float aa=max(fwidth(r-petal),.008);float flower=1.-smoothstep(petal-aa,petal+aa,r);
   float stem=(1.-smoothstep(.012,.036,abs(vUV.x-.5)))*step(.05,vUV.y)*step(vUV.y,.67);
   vec2 l=(vUV-vec2(.40,.30))*vec2(9.,14.),l2=(vUV-vec2(.62,.42))*vec2(9.,14.);
@@ -75,7 +75,7 @@ void main(){
    color=vec3(.72,.60,.34)*granule*(.39+.61*diff);
   }
  }
- color=mix(color,vec3(.025,.027,.049),fog*.57);
+ color=mix(color,vec3(.025,.027,.049),fog*.44);
  color=color/(1.+.12*max(color-vec3(.72),vec3(0.)));
  outColor=vec4(clamp(color,0.,1.),1.);
 }`;
