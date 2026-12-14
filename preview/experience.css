@@ -617,3 +617,6 @@ html[data-navigation=continuous] .work .info .meta{color:#b9d3ff;letter-spacing:
 html[data-navigation=continuous] .work .chopa-art .chopa-cover{filter:none}
 html[data-navigation=continuous] .work .art:after{background:#071021e6;padding:5px 8px;border:1px solid #aacaff32;border-radius:4px;color:#e8f2ff}
 @media(max-width:700px){html[data-navigation=continuous] .work .art{aspect-ratio:1.30}html[data-navigation=continuous] .work .info{padding-right:64px}html[data-navigation=continuous] .work .real-case .case-device{box-shadow:0 8px 18px #000a}html[data-navigation=continuous] .work .project:not(:focus-within) .case-device{will-change:auto}}
+
+/* Use the text presentation, not the platform's green emoji glyph. */
+html[data-navigation=continuous] .section-index::before{content:"\2727";font-variant-emoji:text;color:#8fbbff}

@@ -173,10 +173,10 @@ export function groupBotanicalField(rows){
  const near=rows.filter(p=>p.lod===0).sort((a,b)=>score(b)-score(a));
  const impostors=rows.filter(p=>p.lod===2&&p.z<8&&Math.abs(p.x)<p.z*.85).sort((a,b)=>score(b)-score(a));
  const candidates=[...near,...impostors].sort((a,b)=>score(b)-score(a));
- const macro=new Set(candidates.slice(0,12));
- const high=new Set(candidates.slice(12,48));
- const medium=new Set(candidates.slice(48,180));
- const low=new Set(candidates.slice(180));
+ const macro=new Set(candidates.slice(0,8));
+ const high=new Set(candidates.slice(8,40));
+ const medium=new Set(candidates.slice(40,150));
+ const low=new Set(candidates.slice(150));
  // Every potentially large close impostor receives a real mesh, not a billboard.
  const close=new Set(rows.filter(p=>p.lod===2&&p.z<11&&score(p)>.045));
  const bins=new Map();

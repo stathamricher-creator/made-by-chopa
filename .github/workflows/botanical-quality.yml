@@ -1,7 +1,7 @@
 name: Botanical quality and performance
 on:
   push:
-    branches: ['cinematic/0.38']
+    branches: ['cinematic/0.38', 'cinematic/0.39']
     paths: ['lab/**','tests/botanical_compare.py','.github/workflows/botanical-quality.yml']
   workflow_dispatch:
 permissions:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 919097863659a5b911b80543c6f8ce078cf50401
+          ref: 33917efb90427bc2a385a21f7bb7e1f63875c0cb
           path: .baseline
           persist-credentials: false
       - uses: actions/setup-python@v5

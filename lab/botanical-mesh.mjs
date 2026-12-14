@@ -20,13 +20,13 @@ export function createFlowerMesh(species=0,detail=2){
     }
   };
   const stemCenter=t=>[bend*t*t,h*t,.035*Math.sin(t*Math.PI)*Math.sin(species+1)];
-  surface(detail===0?4:8*detail,detail===0?4:5+detail,1,(u,v)=>{
+  surface(detail===0?3:8*detail,detail===0?3:5+detail,1,(u,v)=>{
     const p=stemCenter(u),a=v*tau,r=.026*(1-.64*u);
     return[p[0]+r*Math.cos(a),p[1],p[2]+r*Math.sin(a)];
   });
   for(let k=0;k<3;k++){
     const height=.25+k*.18,root=stemCenter(height),angle=k*2.38+species*.43,ln=.24+.035*k;
-    surface(detail===0?3:5*detail,detail===0?2:4*detail,2,(u,v)=>{
+    surface(detail===0?2:5*detail,detail===0?1:4*detail,2,(u,v)=>{
       const q=2*v-1,span=.075*Math.pow(Math.sin(Math.PI*(.013+.974*u)),.85),r=ln*u,side=q*span;
       return[root[0]+r*Math.cos(angle)-side*Math.sin(angle),root[1]+.095*u+.04*Math.sin(u*Math.PI)-.022*q*q*u,root[2]+r*Math.sin(angle)+side*Math.cos(angle)];
     },true);
