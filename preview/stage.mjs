@@ -26,8 +26,12 @@ export function mountStage(){
   root.dataset.scenePosition=position.toFixed(4);
   root.dataset.sceneChapter=String(index);
   panels.forEach((p,i)=>{
-   p.style.setProperty('--chapter-offset',(i-position).toFixed(4));
-   const visible=Math.abs(i-position)<1.001;
+   const offset=i-position,distance=Math.min(1,Math.abs(offset));
+   const presence=Math.max(0,1-distance*1.75);
+   p.style.setProperty('--chapter-offset',offset.toFixed(4));
+   p.style.setProperty('--chapter-distance',distance.toFixed(4));
+   p.style.setProperty('--chapter-presence',(presence*presence*(3-2*presence)).toFixed(4));
+   const visible=Math.abs(offset)<.58;
    p.style.visibility=visible?'visible':'hidden';
    p.classList.toggle('chapter-active',i===index);
   });
