@@ -25,6 +25,8 @@ with sync_playwright() as p:
             page.screenshot(path=str(OUT/f"{label}-{name}.png"))
         page.wait_for_function("Number(document.documentElement.dataset.sceneShot)>.7",timeout=60000)
         shot("home")
+        initial_depth=page.evaluate("Number(document.documentElement.dataset.sceneRailDepth)")
+        assert initial_depth<.08
         assert page.evaluate("!document.documentElement.outerHTML.includes('data:image/webp;base64,')")
         assert page.locator('#process .process-diagram svg').count()==4
         page.evaluate("window.__garden= document.querySelector('#garden')")
@@ -41,12 +43,18 @@ with sync_playwright() as p:
         page.wait_for_function("scrollY>100",timeout=30000)
         shot("native-scroll")
         page.wait_for_function("Number(document.documentElement.dataset.scenePosition)>0",timeout=30000)
-        assert page.evaluate("Number(document.documentElement.dataset.sceneFlow)>=0 && Number(document.documentElement.dataset.sceneFlow)<=.781")
+        assert page.evaluate("Number(document.documentElement.dataset.sceneFlow)>=0 && Number(document.documentElement.dataset.sceneFlow)<=.971")
         for n in ["works","services","process","contact"]:
             page.locator("#"+n).evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
             page.wait_for_timeout(850)
             page.wait_for_function("(id)=>Number(document.getElementById(id).dataset.chapterPhase)>.8",arg=n,timeout=30000)
             shot(n)
+            if n=='works':
+                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)>.65",timeout=30000)
+                shot('meadow-travel-works')
+            if n=='contact':
+                page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)>1.30",timeout=30000)
+                shot('meadow-travel-finale')
             if n=='services':
                 scene=page.locator('[data-motion-scene=services]')
                 scene.scroll_into_view_if_needed()
@@ -142,6 +150,7 @@ with sync_playwright() as p:
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         page.wait_for_function("scrollY===0 && Number(document.documentElement.dataset.scenePosition)<.05",timeout=60000)
         page.wait_for_function("Number(document.querySelector('#works').dataset.chapterPhase)<.2")
+        page.wait_for_function("Number(document.documentElement.dataset.sceneRailDepth)<.08 && Number(document.documentElement.dataset.sceneWindDirection)<0",timeout=60000)
         shot("reverse")
         assert page.locator('#home .hero-content').evaluate("e=>Number(getComputedStyle(e).opacity)>.98")
         assert not errors,errors
@@ -152,6 +161,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.documentElement.dataset.sceneActive==='false'")
     page.locator("#services").scroll_into_view_if_needed()
     assert page.evaluate("scrollY>100")
+    assert page.evaluate("Number(document.documentElement.dataset.sceneRailDepth)===0 && Number(document.documentElement.dataset.sceneFlow)===0")
     assert page.locator("#services .split-heading").evaluate("e=>getComputedStyle(e).opacity==='1'")
     assert not page.locator("#home .round").is_visible()
     assert page.locator('#process .step').first.evaluate("e=>getComputedStyle(e).getPropertyValue('--step-draw').trim()==='1'")

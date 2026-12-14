@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowFlow,cameraFor,project,groupField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,cameraFor,project,groupField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -46,11 +46,23 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
   if(prev){const delta=Math.max(...['x','y','z','pitch','f'].map(k=>Math.abs(cam[k]-prev[k])));maxDelta=Math.max(delta,maxDelta);assert(delta<.008);}
   prev=cam;
   const quiet=meadowFlow(chapter,0),moving=meadowFlow(chapter,1);
-  assert(quiet.energy>=0&&moving.energy>=quiet.energy&&moving.energy<=.781);
+  assert(quiet.energy>=0&&moving.energy>=quiet.energy&&moving.energy<=.971);
   assert.equal(meadowFlow(chapter,1,true).energy,0);
  }
  for(let n=0;n<=4;n++)assert(meadowFlow(n,1).energy<1e-10);
  assert(meadowFlow(.5,1).energy>.7);
  assert.deepEqual(meadowCamera(w,h,0,0,.5,5,true),meadowCamera(w,h,0,0,.5,9,true));
  console.log('Continuous meadow camera and world crest',w,h,{maxDelta});
+}
+
+for(const [w,h] of [[1440,810],[390,844],[844,390]]){
+ const shots=[0,1,2,3,4].map(n=>meadowCamera(w,h,0,0,n,5));
+ assert(shots[4].z-shots[0].z>1.3);
+ assert(meadowRail(1).z>.7&&meadowRail(2).z>1);
+ assert.equal(meadowFlow(.5,1,false,-1).sign,-meadowFlow(.5,1,false,1).sign);
+ const a=shots[0],b=shots[1];
+ const drift=z=>{const p=project(a,.8,1.3,z),q=project(b,.8,1.3,z);assert(p&&q);return Math.hypot(p[0]-q[0],p[1]-q[1]);};
+ assert(drift(4)>drift(30)*1.5);
+ assert.deepEqual(meadowCamera(w,h,0,0,0,5,true),meadowCamera(w,h,0,0,4,5,true));
+ console.log('Meadow travel',w,h,{depth:shots[4].z-shots[0].z,nearPixels:drift(4),farPixels:drift(30)});
 }

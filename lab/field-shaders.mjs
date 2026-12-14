@@ -61,8 +61,8 @@ void main(){
  vResponse=response;vTwist=twist;
  wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
  // Keep a coherent travelling crest with independent flower phases.
- side+=ripple*.24+flow*(.38+.10*proximity*local);
- wind+=flow*uSceneFlow.z*(.34+.16*proximity*gust);
+ side+=ripple*.24+flow*(.48+.13*proximity*local);
+ wind+=flow*uSceneFlow.z*(.46+.19*proximity*gust);
  vRipple=ripple;
  side+=nearInfluence*.09;
  if(uSprite){p.xy*=vec2(1.,1.35);p.y+=.60;p.y*=aPose.w;p.z=0.;}
@@ -70,7 +70,7 @@ void main(){
   if(aMaterial<.5||aMaterial>2.5){
    vec3 crown=vec3(.09*sin(uSpecies*1.3+.5),.96+.035*sin(uSpecies*2.7),0.);
    vec3 q=p-crown;q.xz=rot(twist)*q.xz;n.xz=rot(twist)*n.xz;
-   if(aMaterial<.5){q.xz*=1.+.23*response;q.y+=aUV.x*aUV.x*(.10*sin(uTime*1.6+aPose.z)+.22*response+.075*flow*local);}
+   if(aMaterial<.5){q.xz*=1.+.23*response;q.y+=aUV.x*aUV.x*(.10*sin(uTime*1.6+aPose.z)+.22*response+ .11*flow*local);}
    p=crown+q;
   }
   p.y*=aPose.w;n.y/=aPose.w;

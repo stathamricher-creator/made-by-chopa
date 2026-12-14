@@ -132,30 +132,34 @@ export function livingCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  return cam;
 }
 
-/** A single meadow behind the natural document. Camera remains in the same
- * composition: slow breathing, a restrained pullback and gentle scroll parallax. */
+/** A continuous physical camera rail through the SAME field. The first shot
+ * matches the prior opening; five positions provide real parallax, not a canvas transform.
+ * Coordinates are small world-unit offsets from the original living camera. */
+export function meadowRail(chapter){
+ const n=Math.max(0,Math.min(4,Number.isFinite(chapter)?chapter:0)),k=Math.min(3,Math.floor(n)),u=n-k;
+ const t=u*u*u*(u*(u*6-15)+10);
+ const shots=[[0,0,0,0,0],[.30,.20,.78,-.054,.015],[-.42,.34,1.12,-.083,-.028],[.48,.13,.81,-.042,.016],[.04,.37,1.43,-.090,-.035]];
+ const p=shots[k].map((x,i)=>x+(shots[k+1][i]-x)*t);
+ const wave=Math.sin(Math.PI*u)**2;
+ return {x:p[0]+(k%2===0?1:-1)*.34*wave,y:p[1]-.12*wave,z:p[2]+.32*wave,pitch:p[3]-.024*wave,f:p[4]+.025*wave};
+}
 export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=4.2,still=false){
- const n=Math.max(0,Math.min(4,chapter)),u=Math.min(1,n),a=u*u*(3-2*u);
- const cam=livingCamera(width,height,offsetX*.82,offsetY*.82,0,seconds,still);
+ const n=Math.max(0,Math.min(4,chapter)),cam=livingCamera(width,height,offsetX*.82,offsetY*.82,0,seconds,still);
+ if(still)return cam;
  const portrait=Math.max(0,Math.min(1,(1.05-cam.aspect)*1.5));
- cam.y+=.35*a+.10*n/4;cam.z-=.40*a+.18*n/4;cam.pitch-=.025*a+.015*n/4;
- cam.f*=1-.045*a;cam.x+=.12*Math.sin(n*Math.PI/2);
- // A modest bridge arc separates editorial chapters without moving the canvas.
- // The hero-to-works shot has the most depth; later chapters remain restrained.
- if(!still){
-  const drift=Math.min(1,seconds/4.2),flow=worldFlow(n),bridge=flow.energy,first=1-.55*a;
-  cam.x+=drift*.07*Math.sin(seconds*.35+n*.5)+flow.sign*.20*bridge*(1-.45*portrait);
-  cam.pitch+=drift*.008*Math.sin(seconds*.40+n*.3)-.021*bridge*first;
-  cam.y+=.035*offsetY*(1-.5*portrait)+.11*bridge*first;
-  cam.z+=.28*bridge*first;cam.f*=1+.022*bridge*first;
- }
+ const rail=meadowRail(n),drift=Math.min(1,seconds/4.2);
+ cam.x+=rail.x*(1-.35*portrait)+drift*.07*Math.sin(seconds*.35+n*.5);
+ cam.y+=rail.y+.035*offsetY*(1-.5*portrait);
+ cam.z+=rail.z;
+ cam.pitch+=rail.pitch+drift*.008*Math.sin(seconds*.4+n*.3);
+ cam.f*=1+rail.f;
  return cam;
 }
 
-/** Scroll choreography in world space. Settled chapters have no travelling crest;
- * the entire envelope is reversible and continuous at chapter boundaries. */
-export function meadowFlow(chapter,travel=0,still=false){
- const f=worldFlow(chapter);
- const speed=Math.max(0,Math.min(1,Number.isFinite(travel)?travel:0));
- return {...f,energy:still?0:f.energy*(.12+.66*speed)};
+/** Front moves through the valley as the document advances, and reverses with it.
+ * Signed scroll input is smoothed in the controller; no extra per-plant uniform. */
+export function meadowFlow(chapter,travel=0,still=false,direction=1){
+ const f=worldFlow(chapter),speed=Math.max(0,Math.min(1,Number.isFinite(travel)?travel:0));
+ const dir=Math.max(-1,Math.min(1,Number.isFinite(direction)?direction:1));
+ return {...f,sign:f.sign*dir,energy:still?0:f.energy*(.19+.78*speed)};
 }
