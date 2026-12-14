@@ -69,3 +69,8 @@ html[data-motion=paused] .work .project:hover,html[data-motion=paused] .work .pr
 @media(max-width:340px){.process .steps{grid-template-columns:1fr}.process .step{min-height:0}}
 @media(prefers-reduced-motion:reduce){.pill:active,.round:active,.menu-toggle:active,.hero .round:hover,.service-row summary:hover:after{transform:none}}
 html[data-motion=paused] .pill:active,html[data-motion=paused] .round:active,html[data-motion=paused] .menu-toggle:active,html[data-motion=paused] .hero .round:hover,html[data-motion=paused] .service-row summary:hover:after{transform:none}
+
+/* Keep the pressed state dominant over the hover lift. */
+.hero .round:active{transform:scale(.94)}
+@media(prefers-reduced-motion:reduce){.hero .round:active{transform:none}}
+html[data-motion=paused] .hero .round:active{transform:none}
