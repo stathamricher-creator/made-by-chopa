@@ -18,6 +18,8 @@ with sync_playwright() as p:
         assert page.evaluate("scrollY===0")
         assert page.locator("main>section:not([inert])").count()==1
     settle(0)
+    assert page.locator('.stage-next').is_visible()
+    assert page.locator('.stage-linear').is_visible()
     page.screenshot(path=str(OUT/"home.png"))
     touch("touchStart",38,670)
     page.wait_for_function("Number(document.documentElement.dataset.sceneInteraction)>.08",timeout=30000)
