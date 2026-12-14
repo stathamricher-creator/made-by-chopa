@@ -54,9 +54,9 @@ function mount(){
  window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{onScroll();resize()},{passive:true});
  window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!reduced()&&target.progress<.999){px=e.clientX/Math.max(1,innerWidth)*2-1;py=e.clientY/Math.max(1,innerHeight)*2-1;schedule()}},{passive:true});document.addEventListener('pointerleave',()=>{px=py=0;schedule()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null}else{onScroll();resize()}});
- function motionChange(){last=null;onScroll();if(!reduced()&&!renderer&&gpuCanvas.getContext('webgl2'))initGPU()}
+ function motionChange(){last=null;onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});
  root.dataset.renderer='poster';if(!initGPU())fallback();
 }
-mount();
+if(typeof document!=='undefined')mount();
