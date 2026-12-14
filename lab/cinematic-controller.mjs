@@ -1,4 +1,4 @@
-import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
@@ -69,7 +69,7 @@ function mount(){
   if(Math.abs(chapterTarget-chapterPosition)<.0002)chapterPosition=chapterTarget;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const stage=root.dataset.navigation==='stage',native=continuous(),live=stage||native,chapter=stage?Math.max(0,Math.min(4,Number(root.dataset.scenePosition)||0)):native?chapterPosition:0;
-  const cam=native?meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
+  const cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
   const flow=native?meadowFlow(chapter,scrollTravel,still,windDirection):live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
   const chapterLight=native?meadowLighting(chapter):chapterIllumination(chapter);const profile=mobileRenderProfile(tier);
   const travel=still?0:native?Math.min(1,scrollTravel):stage?Math.min(1,Number(root.dataset.sceneTravel)||0):0;
@@ -89,7 +89,7 @@ function mount(){
   setData('sceneLift',(native?0:shot.lift).toFixed(3));
   setStyle(root,'--field-lift',(native?0:shot.lift).toFixed(3));
   if(native){setData('scenePosition',chapter.toFixed(4));setData('sceneFlow',flow.energy.toFixed(3));setData('sceneWake',wake.toFixed(3));setData('sceneWindDirection',windDirection.toFixed(3));setData('sceneRailDepth',(still?0:meadowRail(chapter).z).toFixed(3));const cover=Math.max(0,Math.min(1,chapter));setData('sceneFieldCover',(still?0:cover).toFixed(3));if(traces.length&&ms-traceAt>66){traceAt=ms;const visible=still?0:Math.min(1,Math.max(0,(chapter-.25)/.65));setStyle(root,'--terrain-trace',visible.toFixed(3));if(visible>0)for(let i=0;i<traces.length;i++){const d=meadowTrace(cam,i);if(traces[i].getAttribute('d')!==d)traces[i].setAttribute('d',d);}}setStyle(root,'--meadow-light',opacity.toFixed(3));setStyle(root,'--world-flow',flow.energy.toFixed(3));}
-  setData('sceneShot',Math.min(1,shotClock/4.2).toFixed(3));setData('sceneCamera',[cam.x,cam.y,cam.z,cam.pitch].map(n=>n.toFixed(3)).join(','));
+  setData('sceneFlight',native&&!still?(time%24).toFixed(3):'0');setData('sceneShot',Math.min(1,shotClock/4.2).toFixed(3));setData('sceneCamera',[cam.x,cam.y,cam.z,cam.pitch].map(n=>n.toFixed(3)).join(','));
   setStyle(canvas,'filter',gpuExposure?'none':'brightness('+opacity.toFixed(3)+')');setStyle(root,'--touch-x',((ix+1)*50).toFixed(1)+'%');setStyle(root,'--touch-y',((1-iy)*50).toFixed(1)+'%');setStyle(root,'--touch-glow',(still?0:weight*.13).toFixed(3));setData('sceneRippleAge',ripple[2].toFixed(3));setData('sceneRippleStrength',(still?0:ripple[3]).toFixed(3));setStyle(root,'--wave-x',((ripple[0]+1)*50).toFixed(1)+'%');setStyle(root,'--wave-y',((1-ripple[1])*50).toFixed(1)+'%');setStyle(root,'--wave-radius',(ripple[2]*43).toFixed(2)+'%');setStyle(root,'--wave-energy',(still?0:ripple[3]*Math.exp(-ripple[2]*1.3)*.10).toFixed(3));setData('sceneInteraction',weight.toFixed(3));setData('sceneProgress',progress.toFixed(3));setData('sceneQuality',(native&&phone?profile.scale:quality).toFixed(2));setData('scenePaints',String(++painted));
   if(renderer&&!still&&!native&&progress<.95&&raw>0&&raw<1000){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%45===0&&frames.length>=40){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality&&(!native||travel<.08)){quality=next;frames=[];resize()}}}
   // Measure actual rendered-frame cadence, not skipped rAF callbacks.

@@ -1,4 +1,4 @@
-"""0.46 checks unchanged meadow and physical board ablation against frozen 0.45.
+"""0.47 checks unchanged meadow, standing board ablation, and flight captures against frozen 0.46.
 Headless SwiftShader is a laboratory renderer, never a physical mobile FPS test."""
 import json,base64
 from pathlib import Path
@@ -41,6 +41,13 @@ with sync_playwright() as p:
           let resetDiff=0;for(let i=0;i<base.pixels.length;i++)resetDiff=Math.max(resetDiff,Math.abs(base.pixels[i]-restored.pixels[i]));
           runs.push({size:[w,h],boardChapter:chapter,base:base.stats,low:low.stats,mid:mid.stats,high:high.stats,changed,resetDiff,error:high.error,basePng:base.png,lowPng:low.png,midPng:mid.png,highPng:high.png});
         }
+        for(const chapter of [0,1,4]){
+          const fixed=layout.meadowCamera(w,h,0,0,chapter,5,false);
+          const phaseA=snapshot(b,layout.meadowFlight(fixed,chapter,0),{...opts,boards:{chapter:1,rise:chapter===1?1:0}});
+          const phaseB=snapshot(b,layout.meadowFlight(fixed,chapter,6),{...opts,boards:{chapter:1,rise:chapter===1?1:0}});
+          let changed=0;for(let i=0;i<phaseA.pixels.length;i+=4){if(Math.max(...[0,1,2].map(k=>Math.abs(phaseA.pixels[i+k]-phaseB.pixels[i+k])))>12)changed++;}
+          runs.push({size:[w,h],flightChapter:chapter,changed,phaseA:phaseA.stats,phaseB:phaseB.stats,error:phaseA.error||phaseB.error,flightAPng:phaseA.png,flightBPng:phaseB.png});
+        }
         const cam=layout.meadowCamera(w,h,0,0,1.5,5,false),timings={old:[],new:[]};
         for(let i=0;i<2;i++){snapshot(a,cam,opts);snapshot(b,cam,{...opts,economy:true,cpuCull:true})}
         for(let i=0;i<12;i++){for(const [key,o] of (i%2?[['new',b],['old',a]]:[['old',a],['new',b]])){const t=performance.now();o.renderer.draw(cam,5+i/60,'hybrid',key==='new'?{...opts,economy:true,cpuCull:true}:{...opts,economy:true});o.gl.readPixels(0,0,w,h,o.gl.RGBA,o.gl.UNSIGNED_BYTE,pixels);timings[key].push(performance.now()-t)}}
@@ -70,6 +77,12 @@ with sync_playwright() as p:
             assert x['changed'] > 500 and x['resetDiff']==0 and x['error']==0,x
             for k in ['instances','triangles','submittedTriangles','bloom','contact']:
                 assert x['base'][k]==x['high'][k],x
+        if 'flightChapter' in x:
+            for k in ['flightAPng','flightBPng']:
+                (OUT/f'{i}-{k}.png').write_bytes(base64.b64decode(x.pop(k).split(',')[1]))
+            assert x['changed']>500 and x['error']==0,x
+            assert x['phaseA']['instances']==x['phaseB']['instances']==8968,x
+            assert x['phaseA']['boardTriangles']==x['phaseB']['boardTriangles'],x
     (OUT/'comparison.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result),flush=True)
     browser.close()

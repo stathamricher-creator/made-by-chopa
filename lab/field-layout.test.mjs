@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -82,3 +82,20 @@ console.log('Editorial meadow occupies whole viewport; ground ribbons use actual
 
 for(let n=1;n<=4;n++){const low=meadowBoards(n,0),high=meadowBoards(n,1);assert.equal(high.length,2);for(let i=0;i<2;i++){assert.equal(low[i].ground,high[i].ground);assert.equal(low[i].x,high[i].x);assert.equal(low[i].z,high[i].z);assert(low[i].bottom+low[i].height<low[i].ground);assert(high[i].bottom>high[i].ground);assert(Math.abs(high[i].ground-cinematicHeight(high[i].x,high[i].z))<1e-10);}}
 console.log('Standing boards rise from fixed terrain anchors');
+
+for(const [w,h] of [[1440,810],[390,844],[844,390]])for(const chapter of [0,1,2,3,4]){
+ const base=meadowCamera(w,h,0,0,chapter,5);
+ assert.deepEqual(meadowFlight(base,chapter,0),meadowFlight(base,chapter,24));
+ assert.deepEqual(meadowFlight(base,chapter,17,true),base);
+ let last=null,min=Infinity,max=0;
+ for(let i=0;i<=1440;i++){
+  const cam=meadowFlight(base,chapter,i/60);
+  if(last){const speed=Math.hypot(cam.x-last.x,cam.z-last.z)*60;min=Math.min(min,speed);max=Math.max(max,speed);}
+  if(chapter>0&&chapter<4)for(const b of meadowBoards(chapter,1))for(const x of [-b.width/2,b.width/2])for(const y of [b.bottom,b.bottom+b.height]){
+   const p=project(cam,b.x+x*Math.cos(b.yaw),y,b.z-x*Math.sin(b.yaw));assert(p[0]>=0&&p[0]<=w);
+  }
+  last=cam;
+ }
+ assert(min>.09&&max<.4);
+}
+console.log('Seamless continuous flight: 24s loop, bounded speed, motion-off preserves camera');

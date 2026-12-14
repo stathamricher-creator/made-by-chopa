@@ -210,3 +210,13 @@ export function meadowBoards(chapter,rise=1){
   return {...b,ground,bottom:ground+.43-(1-s)*(b.height+.65),rise:s};
  });
 }
+
+export function meadowFlight(cam,chapter,time,still=false){
+ if(still)return cam;
+ const p=2*Math.PI*((Number.isFinite(time)?time:0)%24)/24;
+ const u=Math.min(1,Math.max(0,chapter)),k=u*u*(3-2*u);
+ const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
+ const a=(.74+.48*k)*(1-.53*portrait),b=.38+.25*k;
+ return {...cam,x:cam.x*(1-.82*portrait*k)-.06*portrait*k+a*Math.sin(p),z:cam.z+b*(Math.cos(p)-1),
+  y:cam.y+(.12+.08*k)*Math.sin(p*2),pitch:cam.pitch-.012*Math.sin(p)};
+}
