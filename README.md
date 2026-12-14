@@ -9,3 +9,7 @@
 GitHub Pages: main / (root). Ожидаемый адрес: https://stathamricher-creator.github.io/made-by-chopa/ . Фактический статус проверяется в Actions и Settings → Pages.
 
 Превью работ концептуальные; бриф копируется, но не отправляется. Контакты и ссылки на кейсы требуют уточнения. Это не финальная копия референса.
+
+## Beyond Reference
+
+Новая карта из 64 задач — `ROADMAP.md`; прежняя карта — `ROADMAP-v03.md`. Экспериментальная лаборатория `lab/index.html` демонстрирует шесть трёхмерных процедурных моделей. Главная остаётся V0.3 до проверки массового GPU-рендера. Публичный путь лаборатории после успешного Pages: https://stathamricher-creator.github.io/made-by-chopa/lab/ .
