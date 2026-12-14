@@ -22,6 +22,8 @@ const choreograph=()=>{
  const isNative=()=>document.documentElement.dataset.navigation==='continuous';
  if(isNative())for(const item of layers)item.dataset.layer='';
  const hero=$('#home'),root=document.documentElement,process=$('#process'),steps=[...document.querySelectorAll('#process .step')];
+ const services=[...document.querySelectorAll('#services details.service-row')];
+ for(const row of services){row.addEventListener('toggle',()=>{schedule();dispatchEvent(new Event('scene-layout-change'))});}
  const layerOffset=item=>item.matches('.project,.step')?Math.min(3,[...item.parentElement.children].indexOf(item))*.045:0;
  function documentTop(el){let y=0;for(let n=el;n;n=n.offsetParent)y+=n.offsetTop;return y}
  function render(){
@@ -38,7 +40,7 @@ const choreograph=()=>{
    const sectionTop=documentTop(process)-y,sectionHeight=process.offsetHeight;
    const overall=still||stage?1:ease((h*.90-sectionTop)/Math.max(h*.55,sectionHeight*.78));
    process.style.setProperty('--process-progress',overall.toFixed(4));process.dataset.processProgress=overall.toFixed(4);
-   for(let i=0;i<steps.length;i++){const step=steps[i],top=documentTop(step)-y,entry=ease((h*.94-top)/(h*.42)),draw=still||stage?1:Math.max(.06,ease((entry-i*.10)/.70));step.style.setProperty('--step-draw',draw.toFixed(4));step.dataset.stepDraw=draw.toFixed(4);}
+   for(let i=0;i<steps.length;i++){const step=steps[i],top=documentTop(step)-y,entry=ease((h*.94-top)/(h*.42)),draw=still||stage?1:Math.max(.06,ease((entry-i*.10)/.70));step.style.setProperty('--step-draw',draw.toFixed(4));step.dataset.stepDraw=draw.toFixed(4);step.style.setProperty('--step-energy',(still?0:Math.sin(Math.PI*draw)**2).toFixed(4));}
   }
   for(const card of cards){
    const b=card.getBoundingClientRect(),stage=document.documentElement.dataset.navigation==='stage',chapter=Number(document.documentElement.dataset.scenePosition)||0,shot=still?1:stage?ease(1-Math.abs(1-chapter)*1.22):ease((h*.94-b.top)/(h*.49));

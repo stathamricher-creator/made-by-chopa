@@ -339,3 +339,29 @@ html[data-navigation=continuous] #process .step .process-diagram{background:radi
 @media(prefers-reduced-motion:reduce){.process .step{--step-draw:1!important}#process .steps{--process-progress:1!important}html[data-renderer=canvas2d] #garden-fallback{animation:none}}
 html[data-motion=paused] .process .step{--step-draw:1!important}
 html[data-motion=paused] #process .steps{--process-progress:1!important}
+
+/* 0.26 — service micro-stories. Preserve native details, focus and natural scroll. */
+.service-visual{display:none}
+html[data-navigation=continuous] #services .service-more{max-width:none;display:grid;grid-template-columns:1fr minmax(0,.82fr);gap:clamp(16px,3vw,44px);align-items:center;padding:0 0 24px}
+html[data-navigation=continuous] #services .service-detail-copy{min-width:0;line-height:1.75;color:#e0e9fa}
+html[data-navigation=continuous] #services .service-visual{display:grid;grid-template-columns: minmax(92px,.85fr) 1fr;align-items:center;gap:14px;min-width:0;padding:14px;border:1px solid #9dbfff35;border-radius:15px;background:linear-gradient(145deg,#24468036,#06122b63);box-shadow:inset 0 1px 0 #bdd8ff29}
+html[data-navigation=continuous] .service-visual-art{min-width:0;overflow:hidden;border-radius:7px;background:radial-gradient(ellipse,#326eff2b,transparent 71%)}
+html[data-navigation=continuous] .service-visual svg{display:block;width:100%;height:auto;fill:none;stroke:#9dc9ff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+html[data-navigation=continuous] .service-visual .service-grid{stroke:#8bbaff;opacity:.10}
+html[data-navigation=continuous] .service-visual .service-geometry{stroke-dasharray:210;stroke-dashoffset:0}
+html[data-navigation=continuous] .service-visual-copy{min-width:0}
+html[data-navigation=continuous] .service-visual-copy strong{display:block;color:#e4eeff;font-size:13px;font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
+html[data-navigation=continuous] .service-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+html[data-navigation=continuous] .service-tags span{padding:3px 7px;border:1px solid #9cbcff36;border-radius:20px;font-size:10px;color:#c5d8fc;white-space:normal;line-height:1.25}
+html[data-navigation=continuous] .service-row[open] summary{color:#e4eeff}
+html[data-navigation=continuous] .service-row[open] summary::after{background:#dcecff;color:#102144;border-color:#dcecff;box-shadow:0 0 18px #75a8ff35}
+html[data-navigation=continuous] .service-row[open] .service-more{animation:service-open .40s cubic-bezier(.2,.8,.2,1) both}
+html[data-navigation=continuous] .service-row[open] .service-geometry{animation:service-draw .85s cubic-bezier(.22,.72,.24,1) both}
+@keyframes service-open{from{opacity:.15;transform:translateY(-7px)}to{opacity:1;transform:none}}
+@keyframes service-draw{from{stroke-dashoffset:210;opacity:.30}to{stroke-dashoffset:0;opacity:1}}
+/* Secondary process animation: glow follows the same scroll-bound stroke, never a separate screen. */
+html[data-navigation=continuous] #process .step .diagram-live{filter:drop-shadow(0 0 calc(4px + 3px*var(--step-energy,0)) #69a6ff85)}
+html[data-navigation=continuous] #process .step .diagram-live [pathLength]{stroke-width:calc(1.15 + .35*var(--step-energy,0))}
+@media(max-width:700px){html[data-navigation=continuous] #services .service-more{grid-template-columns:1fr;gap:12px;padding-bottom:18px}html[data-navigation=continuous] #services .service-visual{grid-template-columns: minmax(86px,.66fr) 1fr;padding:10px;gap:10px}html[data-navigation=continuous] .service-visual-art svg{max-height:86px}html[data-navigation=continuous] .service-tags span{font-size:10px}}
+@media(prefers-reduced-motion:reduce){html[data-navigation=continuous] .service-row[open] :is(.service-more,.service-geometry){animation:none}}
+html[data-navigation=continuous][data-motion=paused] .service-row[open] :is(.service-more,.service-geometry){animation:none}

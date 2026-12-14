@@ -44,6 +44,16 @@ with sync_playwright() as p:
             page.locator("#"+n).evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-80,behavior:'instant'})")
             page.wait_for_timeout(850)
             shot(n)
+            if n=='services':
+                row=page.locator('#services details').first
+                row.locator('summary').click()
+                assert row.evaluate('e=>e.open')
+                page.wait_for_timeout(950)
+                assert row.locator('.service-visual').is_visible()
+                assert row.locator('.service-geometry').evaluate("e=>parseFloat(getComputedStyle(e).strokeDashoffset)===0")
+                shot('service-story')
+                row.locator('summary').click()
+                assert not row.evaluate('e=>e.open')
             if n=='process':
                 assert page.locator('#process .step').count()==4
                 assert page.locator('#process .step').first.evaluate("e=>Number(e.dataset.stepDraw)>.20")

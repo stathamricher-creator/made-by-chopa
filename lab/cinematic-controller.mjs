@@ -94,7 +94,7 @@ function mount(){
   }else if(target.progress>.85&&root.dataset.navigation!=='stage'){tw=0;px=py=0}
   schedule()
  }
- window.addEventListener('scene-navigation',onScroll);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{onScroll();resize()},{passive:true});
+ window.addEventListener('scene-navigation',onScroll);window.addEventListener('scene-layout-change',onScroll);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{onScroll();resize()},{passive:true});
  function pulse(x,y,energy){ripple2=ripple;ripple=[x,y,0,energy];lastRipple=performance.now();lastWaveX=x;lastWaveY=y;schedule()}
  function point(e,down=false){
   if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage'&&!continuous())||document.querySelector('dialog[open]'))return;
