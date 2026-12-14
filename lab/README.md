@@ -9,3 +9,7 @@ Open `/lab/` after Pages deploy. Six parametric indexed meshes, three detail lev
 ## Field Lab 0.3 / Optical Atmosphere
 
 `field-shaders.mjs` centralizes GLSL sources, compiled and rendered in native GLES 3.2 software rasterizer. 5768 plants; 18 batches; hybrid 603288 triangles, sprite-only 11536. Improved material response, normals, petal tilt, fog and horizon. See QA.md for actual rendering conditions and limitations; earlier numbers describe 0.2. Browser WebGL2 and target-device tests still required.
+
+## Field Lab 0.4 / Organic Valley & Camera
+
+Compact mid-distance mesh `detail=0`, shuffled depth strata, reversible `cameraFor(..., progress)` with manual timeline scrubber. 5768 plants, 18 batches, 405152 hybrid triangles. Native GLES software renders verified; no real browser GPU or target-device FPS claim. Scroll integration is still pending. Main page unchanged.
