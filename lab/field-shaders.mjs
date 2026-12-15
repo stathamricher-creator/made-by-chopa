@@ -206,6 +206,18 @@ void main(){
    color=vec3(.98,.99,1.)*(.92+.08*granule);if(uBotanical)color*=.79+.21*max(0.,dot(n,light))+.08*granule;
   }
  }
+ // Compose the middle distance as overlapping pools of light, not a fully
+ // illuminated blue carpet. The pattern is anchored to the terrain; neither
+ // flower counts nor plant attributes vary with the camera.
+ if(uBotanical&&vDepth>5.){
+  float middle=smoothstep(5.,12.,vDepth)*(1.-smoothstep(41.,72.,vDepth));
+  float bend=vWorld.x*.47+sin(vWorld.z*.20)*1.20;
+  float pockets=smoothstep(.15,.83,.5+.28*sin(bend+vWorld.z*.095)+.22*cos(vWorld.z*.39-vWorld.x*.24));
+  float skyward=smoothstep(30.,74.,vDepth);
+  color*=mix(1.,.51+.51*pockets,middle);
+  color=mix(color,vec3(color.r*.91,color.g*.94,color.b*.86),skyward*.46);
+  color+=middle*pockets*vec3(.008,.045,.080)*(uSprite?.68:(vType<.5?.82:.17));
+ }
  color+=neon*vFlow*(uSprite?.28:(vType<.5?.47:.025));
  color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));
  if((!uSprite&&vType<.5)||(uSprite&&vUV.y>.45)){color.g+=vResponse*.13;}
