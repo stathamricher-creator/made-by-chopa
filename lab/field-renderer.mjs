@@ -127,7 +127,7 @@ function makeBoardAtlas(onChange,onExhibit){
   g.fillStyle='#fff';g.beginPath();g.arc(211,460,3.8,0,Math.PI*2);g.fill();g.restore();
  }
  for(const item of previews)loadCase(item);
- for(const file of ['chopa-genesis-desktop.jpg','chopa-genesis-mobile.jpg']){const img=new Image();img.onload=()=>onExhibit?.(file,img);img.onerror=()=>onExhibit?.(file,null);img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;}
+ for(const file of ['chopa-genesis-desktop.jpg','chopa-genesis-mobile.jpg','account-mobile.jpg','nails-mobile.jpg']){const img=new Image();img.onload=()=>onExhibit?.(file,img);img.onerror=()=>onExhibit?.(file,null);img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;}
  return c;
 }
 function createBoardRenderer(gl,compile){
@@ -187,27 +187,26 @@ function createBoardRenderer(gl,compile){
   if(index>=3){const plate=studioPlate(index-3);return plate?uploadCase(index,plate):null;}
   if(index===2){const img=caseImages.get('chopa-cover.jpg');if(!img||!caseImages.has('chopa-genesis-desktop.jpg')||!caseImages.has('chopa-genesis-mobile.jpg'))return null;const plate=chopaPlate(img,caseImages.get('chopa-genesis-desktop.jpg'),caseImages.get('chopa-genesis-mobile.jpg'));return plate?uploadCase(index,plate):null;}
   const item=exhibitSources[index],img=item&&caseImages.get(item.file);
-  if(!img)return null;
-  const c=document.createElement('canvas');const density=Math.min(2,Math.max(1,Math.min(img.naturalWidth/item.width,img.naturalHeight/item.height)));c.width=Math.round(item.width*density);c.height=Math.round(item.height*density);
+  const mobile=caseImages.get(index===0?'account-mobile.jpg':'nails-mobile.jpg');
+  if(!img||!mobile)return null;
+  const c=document.createElement('canvas');c.width=1920;c.height=Math.round(1920/(item.aspectScale/2));
   const g=c.getContext('2d');if(!g)return null;
-  // Same tile coordinate system, border and contain fit as the original atlas.
-  g.scale(c.width/256,c.height/512);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
-  const accents=['#95d4ff','#f2c8bc','#87acff'],accent=accents[index];
-  const plate=g.createLinearGradient(0,0,256,512);plate.addColorStop(0,'#1b2b40');plate.addColorStop(.24,'#0b1425');plate.addColorStop(.82,'#050a14');plate.addColorStop(1,'#203049');g.fillStyle=plate;g.fillRect(0,0,256,512);
-  const x=index===2?10:4,y=index===2?88:8,w=index===2?236:248,h=index===2?402:496,k=Math.min(w*item.aspectScale/img.naturalWidth,h/img.naturalHeight);
-  const dw=img.naturalWidth*k/item.aspectScale,dh=img.naturalHeight*k,dx=x+(w-dw)/2,dy=y+(h-dh)/2;
-  // Render the actual case capture at its native aspect, without painted-over text or fake UI.
-  g.fillStyle='#02060d';g.fillRect(x,y,w,h);g.drawImage(img,dx,dy,dw,dh);
-  if(index===2){g.save();g.scale(1/item.aspectScale,1);const ax=12*item.aspectScale;g.fillStyle='#9fceff';g.font='600 11px system-ui';g.fillText('03 / INTERACTIVE WORLD',ax,25);g.fillStyle='#f0f7ff';g.font='600 34px system-ui';g.fillText('Made by Chopa',ax,66,232*item.aspectScale);g.restore();g.strokeStyle='#7faef16e';g.beginPath();g.moveTo(12,77);g.lineTo(244,77);g.stroke();}
-  // Distinct material bands in unused frame margins; no overpainting the image.
-  g.fillStyle=accent+'50';g.fillRect(0,0,256,2);g.fillRect(0,510,256,2);
-  const rim=g.createLinearGradient(0,0,256,512);rim.addColorStop(0,'#e1f3ff');rim.addColorStop(.32,accent);rim.addColorStop(.65,'#304963');rim.addColorStop(1,'#c6e4ff');g.strokeStyle=rim;g.lineWidth=.8;g.strokeRect(x-.8,y-1.6,w+1.6,h+3.2);
-  g.strokeStyle=accent+'88';g.lineWidth=.55;g.beginPath();g.moveTo(6,29);g.lineTo(6,13);g.lineTo(20,13);g.moveTo(236,499);g.lineTo(250,499);g.lineTo(250,483);g.stroke();
-  // Editorial markings occupy only unused letterbox space. Never cover the real screenshot.
-  const topGap=dy-y,bottomGap=y+h-dy-dh;g.textAlign='left';
-  if(index!==2&&topGap>19){g.fillStyle=accent;g.font='600 7px system-ui';g.fillText('0'+(index+1)+' / SELECTED WORK',12,y+11);g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['CORPORATE WEB','BOOKING EXPERIENCE','INTERACTIVE WORLD'][index],12,y+19);}
-  if(index!==2&&bottomGap>15){const yy=y+h-7;g.strokeStyle=accent+'70';g.beginPath();g.moveTo(12,yy-5);g.lineTo(244,yy-5);g.stroke();g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['IDENTITY / INTERFACE','SERVICES / BOOKING','3D / MOTION'][index],12,yy+3);}
-  g.textAlign='start';
+  g.scale(c.width/1920,c.height/1200);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  const corporate=index===0,accent=corporate?'#95d4ff':'#f2c8bc';
+  const bg=g.createLinearGradient(0,0,1920,1200);bg.addColorStop(0,corporate?'#142d43':'#38262e');bg.addColorStop(1,'#060b15');g.fillStyle=bg;g.fillRect(0,0,1920,1200);
+  g.strokeStyle=accent+'88';g.lineWidth=2;g.strokeRect(28,28,1864,1144);
+  g.fillStyle=accent;g.font='600 28px system-ui';g.fillText(corporate?'01 / CORPORATE WEB':'02 / BOOKING EXPERIENCE',70,88);
+  g.fillStyle='#f4f6fb';g.font='700 84px system-ui';g.fillText(corporate?'БУХ-ИННОВАЦИЯ':'ATELIER NOIR',70,185,1780);
+  function screen(image,x,y,w,h){
+   g.fillStyle='#040810';g.fillRect(x,y,w,h);g.strokeStyle=accent;g.lineWidth=2;g.strokeRect(x,y,w,h);
+   const ratio=(c.width/1920)/(c.height/1200),k=Math.min((w-16)*ratio/image.naturalWidth,(h-16)/image.naturalHeight);
+   const dw=image.naturalWidth*k/ratio,dh=image.naturalHeight*k;
+   g.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+  }
+  if(corporate){screen(img,70,245,1360,790);screen(mobile,1480,280,360,755);}
+  else{screen(mobile,70,250,365,785);screen(img,485,245,1365,790);}
+  g.fillStyle=accent;g.font='600 25px system-ui';g.fillText(corporate?'БИЗНЕС / УСЛУГИ':'СТУДИЯ / ОНЛАЙН-ЗАПИСЬ',70,1110);
+  g.textAlign='right';g.fillText('DESKTOP + MOBILE',1850,1110);
   return uploadCase(index,c);
  }
  function uploadCase(index,c){

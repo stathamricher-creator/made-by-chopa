@@ -99,3 +99,9 @@ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=p
  .studio-slot-action{background:linear-gradient(150deg,#1d3c59,#0b1c2f);border-color:#b8dfffaa;box-shadow:inset 0 1px 0 #e1f3ff35,0 5px 16px #02071166}
  .studio-slot-action:focus-visible{outline:2px solid #f1f8ff;outline-offset:3px}
 }
+
+/* 0.84 editorial lower thirds: retain native links and distinct project identity. */
+@media(prefers-reduced-motion:no-preference){
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .info{padding:14px 90px 14px 16px;background:linear-gradient(100deg,#050c18f5,#050c18d9 75%,#050c1880);border-bottom:1px solid rgb(var(--gallery-color)/.2);border-radius:0 0 8px 8px}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .round:focus-visible{outline:2px solid rgb(var(--gallery-color));outline-offset:3px}
+}
