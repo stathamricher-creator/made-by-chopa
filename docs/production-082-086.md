@@ -21,3 +21,7 @@ Quality gate: numeric tests, Portfolio QA, Retina comparison in both engines, no
 ## Cycle 3 — 0.84 verified / 0.85 candidate
 - 0.84 Portfolio QA 49636646998 and Retina Chromium/WebKit 49636647101 passed; main d42a93004aa0ab64eaf19dd03c57bccf3df67842. Existing authentic captures, not fresh captures.
 - 0.85 continuous signed light handoff and bounded gesture-linked wake during exhibits; no additional draw loop or geometry changes. Candidate awaits CI.
+
+## Cycle 4 — 0.85 verified / 0.86 candidate
+- 0.85 Portfolio QA 49647697891, Retina Chromium/WebKit 49647698030, Root QA 49647697917 passed. Published main 2691e005c90e3ec707200a625867aef5c06da50f.
+- 0.86 exact instance packing and redundant per-batch uniform suppression; same attributes, order, draw calls, shader and resolution. CPU improvement hypothesis, not a measured result. Candidate awaits CI; fixed-frame parity and physical-device profiling remain outstanding.

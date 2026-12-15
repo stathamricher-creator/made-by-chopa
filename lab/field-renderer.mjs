@@ -629,7 +629,7 @@ export function createRenderer(canvas,groups,meshFactory){
   }
   if(changed){
    let dst=0;
-   for(let i=0,j=0;i<a.instances;i++,j+=9)if(mask[i]){for(let k=0;k<9;k++)a.packed[dst++]=src[j+k];}
+   for(let i=0,j=0;i<a.instances;i++,j+=9)if(mask[i]){a.packed[dst]=src[j];a.packed[dst+1]=src[j+1];a.packed[dst+2]=src[j+2];a.packed[dst+3]=src[j+3];a.packed[dst+4]=src[j+4];a.packed[dst+5]=src[j+5];a.packed[dst+6]=src[j+6];a.packed[dst+7]=src[j+7];a.packed[dst+8]=src[j+8];dst+=9;}
    if(count){gl.bindBuffer(gl.ARRAY_BUFFER,a.instanceBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,a.packed,0,count*9);instanceUploads++;}
    a.compacted=true;a.uploadedCount=count;
   }
@@ -673,7 +673,8 @@ export function createRenderer(canvas,groups,meshFactory){
   }
   gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,ox,oy);gl.uniform2f(u.uCameraTrig,cc,ss);gl.uniform2f(u.uCullNorm,Math.hypot(1,ox),Math.hypot(1,oy));gl.uniform1f(u.uTime,time);gl.uniform1i(u.uCull,optics.cull===true?1:0);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(u.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(u.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(u.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(u.uMeadowWake,...(optics.meadowWake||[0,0]));gl.uniform1i(u.uBotanical,optics.botanical===true?1:0);gl.uniform1i(u.uArtFinish,optics.artFinish===true?1:0);
   const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform4f(u.uExhibitLight,...exhibitLight);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);gl.uniform1f(u.uNeon,neon);
-  for(const b of batch){const a=b.active,n=b.visibleCount;if(!n)continue;gl.bindVertexArray(a.vao);gl.uniform1i(u.uCachedMotion,motionProgram&&a.motionVao?1:0);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
+  let lastMotion=-1,lastSprite=-1,lastSpecies=-1;
+  for(const b of batch){const a=b.active,n=b.visibleCount;if(!n)continue;gl.bindVertexArray(a.vao);const motion=motionProgram&&a.motionVao?1:0,sprite=a.sprite?1:0;if(motion!==lastMotion){gl.uniform1i(u.uCachedMotion,motion);lastMotion=motion;}if(sprite!==lastSprite){gl.uniform1i(u.uSprite,sprite);lastSprite=sprite;}if(a.species!==lastSpecies){gl.uniform1f(u.uSpecies,a.species);lastSpecies=a.species;}gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
   gl.bindVertexArray(null);
   if(terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
