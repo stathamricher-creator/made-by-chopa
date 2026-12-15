@@ -36,8 +36,14 @@ export function createFlowerMesh(species=0,detail=2){
     const a=k*tau/petals+.16*species+.085*Math.sin(k*2.37+species),l=length*(1+.11*Math.sin(k*4.3+species)),w=width*(1+.13*Math.cos(k*2.1+species));
     surface(detail===0?4:7*detail,detail===0?2:4*detail,0,(u,v)=>{
       const q=2*v-1,span=w*(.045+.955*Math.pow(Math.sin(Math.PI*(.025+.94*u)),.72));
-      const r=.037+u*l,side=q*span*(1+.09*Math.sin(u*6+k));
-      const y=center[1]+cup*u*u+curl*(.40*Math.sin(Math.PI*u)+.55*Math.pow(u,4))+.082*q*q*Math.sin(Math.PI*u)+.018*q*Math.sin(k+u*5)+.026*Math.sin(Math.PI*u)*(1-q*q)+.009*Math.sin(u*11+k)*q*q;
+      const macro=detail>=2?1:0;
+      // Irregular scalloped rims and a sculpted central keel. Existing vertex
+      // counts and silhouette bounds stay within the established mesh budget.
+      const edge=Math.pow(Math.abs(q),3),fold=Math.sin(Math.PI*u);
+      const r=.037+u*l+macro*.006*Math.sin(q*7+k*1.7)*Math.pow(u,5),
+      side=q*span*(1+.09*Math.sin(u*6+k)+macro*.065*edge*Math.sin(u*17+k*2.1));
+      const y=center[1]+cup*u*u+curl*(.40*fold+.55*Math.pow(u,4))+.082*q*q*fold+.018*q*Math.sin(k+u*5)+.026*fold*(1-q*q)+.009*Math.sin(u*11+k)*q*q
+        +macro*fold*(.022*Math.exp(-q*q*18)+.012*edge*Math.sin(u*22+k)+.012*q*Math.sin(u*7+k));
       return[center[0]+r*Math.cos(a)-side*Math.sin(a),y,center[2]+r*Math.sin(a)+side*Math.cos(a)];
     },true);
   }
