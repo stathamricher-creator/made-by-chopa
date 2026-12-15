@@ -120,3 +120,16 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
  assert(meadowServicePoints(cam,0).every(p=>p.rise===0));
 }
 console.log('Service actions: non-overlapping projected anchors throughout the flight');
+for(const [w,h] of [[1440,810],[390,844],[844,390]]){
+ const at=p=>meadowFlight(meadowCamera(w,h,0,0,p,5),p,3);
+ let from=at(0);
+ for(let i=1;i<=2000;i++){
+  const to=at(i/500);assert([to.x,to.y,to.z,to.pitch].every(Number.isFinite));
+  assert(Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z)<.07);
+  assert(Math.abs(to.pitch-from.pitch)<.009);from=to;
+ }
+ const forward=[.92,1.37,1.85,2.4,3.54].map(at);
+ const backward=[3.54,2.4,1.85,1.37,.92].map(at);
+ assert.deepEqual(forward,backward.reverse());
+}
+console.log('Chapter approach rail is continuous and deterministic across portrait and desktop');

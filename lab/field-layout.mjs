@@ -221,8 +221,13 @@ export function meadowFlight(cam,chapter,time,still=false){
  const u=Math.min(1,Math.max(0,chapter)),k=u*u*(3-2*u);
  const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
  const a=(.74+.48*k)*(1-.53*portrait),b=.38+.25*k;
- return {...cam,x:cam.x*(1-.82*portrait*k)-.06*portrait*k+a*Math.sin(p),z:cam.z+b*(Math.cos(p)-1),
-  y:cam.y+(.12+.08*k)*Math.sin(p*2),pitch:cam.pitch-.012*Math.sin(p)};
+ // An approach curve on the physical rail: reverses exactly when the visitor
+ // scrolls back. Integer chapter compositions and the 24s idle orbit remain.
+ const station=Math.max(0,Math.min(4,chapter)),fraction=station-Math.floor(station);
+ const approach=Math.sin(Math.PI*fraction)**2,side=Math.floor(station)%2===0?1:-1;
+ return {...cam,x:cam.x*(1-.82*portrait*k)-.06*portrait*k+a*Math.sin(p)+side*approach*(.30-.12*portrait),
+  z:cam.z+b*(Math.cos(p)-1)-.37*approach,
+  y:cam.y+(.12+.08*k)*Math.sin(p*2)+.13*approach,pitch:cam.pitch-.012*Math.sin(p)-.022*approach};
 }
 
 // Project actionable points from the same world faces and UV positions as the

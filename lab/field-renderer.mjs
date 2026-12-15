@@ -2,7 +2,7 @@
 import {VERTEX,FRAGMENT} from './field-shaders.mjs';
 import {createPollen} from './pollen.mjs';
 import {createMeadow} from './meadow.mjs';
-import {meadowBoards} from './field-layout.mjs';
+import {cinematicHeight,meadowBoards} from './field-layout.mjs';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */
@@ -21,13 +21,21 @@ void main(){
 const BOARD_FS=`#version 300 es
 precision highp float;
 in vec2 tex;in float material;in vec3 world;in float depth;
-uniform sampler2D atlas;out vec4 outColor;
+uniform sampler2D atlas;uniform vec3 camera;uniform float clock,rise;out vec4 outColor;
 void main(){
  vec3 col;
- if(material<.5){col=texture(atlas,tex).rgb;}
- else if(material<1.5){vec3 n=normalize(cross(dFdx(world),dFdy(world)));col=vec3(.09,.20,.39)*(.65+.35*abs(n.y))+vec3(.09,.23,.44)*pow(abs(n.z),2.);}
- else if(material<2.5){col=vec3(.32,.68,.98);}
- else {col=vec3(.023,.055,.11);}
+ vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+ vec3 viewDir=normalize(camera-world);
+ float edge=pow(1.-abs(dot(n,viewDir)),2.4);
+ float mineral=.5+.5*sin(world.y*19. + world.x*7.9 + sin(world.y*5.2-world.z*4.3)*1.6);
+ float glow=.80+.20*sin(clock*1.35+world.x*.64);
+ float sweep=exp(-pow((world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57,2.0));
+ if(material<.5){col=texture(atlas,tex).rgb;col+=vec3(.038,.085,.15)*(sweep*.43+edge*.45)*glow;}
+ else if(material<1.5){col=mix(vec3(.032,.067,.097),vec3(.067,.20,.27),mineral*.42+edge*.38)+vec3(.12,.29,.45)*edge;}
+ else if(material<2.5){col=mix(vec3(.085,.29,.41),vec3(.42,.71,.83),.2+.65*edge)*glow;}
+ else if(material<3.5){col=vec3(.016,.039,.065)+vec3(.027,.059,.084)*mineral;}
+ else if(material<4.5){float birth=sin(3.14159265*clamp(rise,0.,1.));col=vec3(.075,.26,.43)*(.52+.38*birth+.10*glow);}
+ else {col=mix(vec3(.032,.15,.25),vec3(.27,.58,.83),edge*.70)+vec3(.035,.09,.16)*sweep*glow;}
  col=mix(col,vec3(.018,.035,.085),1.-exp(-max(0.,depth-8.)*.018));
  outColor=vec4(col,1.);
 }`;
@@ -51,10 +59,11 @@ function makeBoardAtlas(onChange){
  for(let i=0;i<8;i++){
   const ox=(i%4)*256,oy=Math.floor(i/4)*512;
   g.save();g.translate(ox,oy);g.beginPath();g.rect(0,0,256,512);g.clip();
-  const grad=g.createLinearGradient(0,0,256,512);grad.addColorStop(0,'#1b3865');grad.addColorStop(.55,'#0c1a34');grad.addColorStop(1,'#060d20');
+  const grad=g.createLinearGradient(0,0,256,512);grad.addColorStop(0,'#203c55');grad.addColorStop(.24,'#10273e');grad.addColorStop(.66,'#0a1a2e');grad.addColorStop(1,'#071522');
   g.fillStyle=grad;g.fillRect(0,0,256,512);
-  g.strokeStyle='#7db6f9';g.lineWidth=2;g.strokeRect(5,5,246,502);
-  g.strokeStyle='#a1ccff44';g.lineWidth=1;g.strokeRect(13,13,230,486);
+  g.strokeStyle='#a7d8ed50';g.lineWidth=1;g.beginPath();g.moveTo(20,21);g.lineTo(236,21);g.moveTo(20,489);g.lineTo(236,489);g.stroke();
+  g.strokeStyle='#b8e3ff0e';g.beginPath();
+  for(let l=0;l<12;l++){const x=14+l*20;g.moveTo(x,23);g.bezierCurveTo(x+55,136,x-67,345,x-11,489);}g.stroke();
   g.fillStyle='#b9daff';g.font='600 13px Arial';g.fillText(names[i][0],22,40,212);
   g.fillStyle='#f1f7ff';g.font='bold 30px Arial';g.fillText(names[i][1],22,86,212);
   g.fillStyle='#9fc8ff';g.font='600 13px Arial';g.fillText(names[i][2],22,114,212);
@@ -72,7 +81,7 @@ function makeBoardAtlas(onChange){
   }else{
    g.beginPath();g.arc(128,250,77,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(65,250);g.lineTo(191,250);g.moveTo(128,187);g.lineTo(128,313);g.stroke();
   }
-  g.strokeStyle='#a8d7ff';g.lineWidth=1.5;g.beginPath();g.arc(211,460,24,0,Math.PI*2);g.stroke();
+  g.strokeStyle='#a8d7ff75';g.lineWidth=1;g.beginPath();g.arc(211,460,21,0,Math.PI*2);g.stroke();
   for(let k=0;k<6;k++){let a=k*Math.PI/3;g.beginPath();g.ellipse(211+Math.sin(a)*11,460+Math.cos(a)*11,5.5,10,-a,0,Math.PI*2);g.fillStyle='#347bff';g.fill();g.stroke();}
   g.fillStyle='#fff';g.beginPath();g.arc(211,460,3.8,0,Math.PI*2);g.fill();g.restore();
  }
@@ -94,7 +103,7 @@ function createBoardRenderer(gl,compile){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }catch(e){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture);throw e}
  finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f)}
- const u=Object.fromEntries(['camera','optics','pitch','atlas'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise'].map(k=>[k,gl.getUniformLocation(program,k)]));
  let key='',count=0;
  function build(chapter,rise){
   const vertices=[];
@@ -108,25 +117,63 @@ function createBoardRenderer(gl,compile){
     quad(a,d,e,f,front?0:kind,front);quad(A,F,E,D,kind);quad(a,f,F,A,kind);quad(d,D,E,e,kind);quad(f,e,E,F,kind);quad(a,A,D,d,kind);
    }
    const w=b.width/2,y=b.bottom,top=y+b.height;
-   box(-w,w,y,top,-.075,.075,1,true);
-   const rim=.023;for(const x of [-w,w])box(x-rim,x+rim,y,top,-.093,-.061,2);
-   for(const yy of [y,top])box(-w,w,yy-rim,yy+rim,-.093,-.061,2);
-   // Bases stay planted; the rising plates uncover their support legs.
+   // Beveled mineral faces, cut from long rounded slabs, not screen rectangles.
+   function outline(inset,z){
+    const l=-w+inset,r=w-inset,lo=y+inset,hi=top-inset,radius=.35-inset*.53,points=[];
+    for(const [x,h,a] of [[r-radius,lo+radius,-90],[r-radius,hi-radius,0],[l+radius,hi-radius,90],[l+radius,lo+radius,180]])
+     for(let i=0;i<=4;i++){const t=(a+i*22.5)*Math.PI/180;points.push([x+radius*Math.cos(t),h+radius*Math.sin(t),z]);}
+    return points;
+   }
+   function world(v){return p(...v);}
+   function onFace(v){
+    const f=(v[0]+w)/b.width,g=(v[1]-y)/b.height;
+    return [...world(v),uv0[0]+f*(uv1[0]-uv0[0]),uv0[1]+g*(uv1[1]-uv0[1]),0];
+   }
+   const skin=outline(.062,-.105),chamfer=outline(0,-.045),back=outline(.038,.115);
+   const center=[0,y+b.height*.5,-.105];
+   for(let i=0;i<skin.length;i++){
+    const j=(i+1)%skin.length;vertices.push(...onFace(center),...onFace(skin[i]),...onFace(skin[j]));
+    quad(world(skin[i]),world(skin[j]),world(chamfer[j]),world(chamfer[i]),2);
+    quad(world(chamfer[i]),world(chamfer[j]),world(back[j]),world(back[i]),1);
+    vertices.push(...p(0,y+b.height*.5,.115),0,0,1,...world(back[j]),0,0,1,...world(back[i]),0,0,1);
+   }
    if(b.rise>.045){
-    const foot=b.ground-.09,stand=Math.max(foot+.08,y);
-    box(-w*.8,w*.8,foot,foot+.09,-.26,.26,3);
-    for(const x of [-w*.58,w*.58])box(x-.035,x+.035,foot,stand,-.045,.045,1);
+    const foot=b.ground-.09,stand=Math.max(foot+.08,y+.12);
+    // One embedded tapered mount, with a quiet blue seam at the root.
+    box(-w*.54,w*.54,foot,foot+.16,-.29,.29,3);
+    const low=w*.22,high=w*.10;
+    for(const k of [-1,1]){
+     quad(p(-low,foot,-.13*k),p(low,foot,-.13*k),p(high,stand,-.063*k),p(-high,stand,-.063*k),1);
+     quad(p(low*k,foot,-.13),p(low*k,foot,.13),p(high*k,stand,.063),p(high*k,stand,-.063),1);
+    }
+    // Four low calyx ribs grow from the mount. They occupy world space, below
+    // the readable part of the face, rather than dressing it in a DOM border.
+    const rib=(side,depth,height,span)=>{
+     const shape=t=>{
+      const h=height*b.rise*t,lead=span*(.12*t+.88*t*t),x=side*(w*.43+lead),z=depth+Math.sin(t*Math.PI*.72)*.32;
+      const half=.19*Math.sin(Math.PI*t)+.014*(1-t);
+      return [p(x-half,foot+h,z),p(x+half,foot+h,z+.14*Math.sin(Math.PI*t))];
+     };
+     for(let i=0;i<5;i++){const a=shape(i/5),z=shape((i+1)/5);quad(a[0],a[1],z[1],z[0],5);}
+    };
+    rib(-1,-.28,1.22,w*.66);rib(1,-.19,1.45,w*.72);
+    rib(-1,.37,.82,w*.81);rib(1,.42,.90,w*.91);
+    const az=b.tile%2===0?.12:.42;
+    const ring=(angle,d)=>{const a=angle+az,x=b.x+Math.cos(a)*b.width*d,z=b.z+Math.sin(a)*1.55*d;return [x,cinematicHeight(x,z)+.023,z]};
+    for(let i=0;i<20;i++){const angle=i/20*Math.PI*2,next=(i+1)/20*Math.PI*2;if(i%9===8)continue;
+     quad(ring(angle,.89),ring(next,.89),ring(next,.911),ring(angle,.911),4);
+    }
    }
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);count=vertices.length/6;
  }
- return {draw(cam,chapter,rise){
+ return {draw(cam,chapter,rise,time){
   if(!(rise>.003&&chapter>=1&&chapter<=4))return 0;
   const n=Math.round(chapter),q=Math.round(rise*1000)/1000,next=n+':'+q;
   if(next!==key){build(n,q);key=next;}
   gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.atlas,0);
   if(atlasDirty){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,atlas);atlasDirty=false}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}}
-  gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);
+  gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.clock,time);gl.uniform1f(u.rise,q);
   gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);return count/3;
  },dispose(){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture)}};
 }
@@ -289,7 +336,7 @@ export function createRenderer(canvas,groups,meshFactory){
   let groundTriangles=0;
   if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}
   let boardTriangles=0;
-  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
+  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
   gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);gl.uniform1i(u.uCull,optics.cull===true?1:0);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(u.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(u.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(u.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(u.uMeadowWake,...(optics.meadowWake||[0,0]));gl.uniform1i(u.uBotanical,optics.botanical===true?1:0);
   const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);gl.uniform1f(u.uNeon,neon);
   const cpuCull=optics.cpuCull===true&&optics.cull===true;

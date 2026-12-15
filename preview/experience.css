@@ -717,3 +717,19 @@ html:not([data-renderer=webgl2]) :is(#meadow-case-controls,#meadow-service-contr
 .service-dialog-list article{padding:14px 16px;border:1px solid #a0c1ff38;border-radius:12px;background:#1b315044}
 .service-dialog-list h3,.service-dialog-list p{margin:0}
 .service-dialog-list p{margin-top:5px;color:#c9d9ee}
+
+/* The glyph is a light on the mineral face. Hit targets remain 44px. */
+:is(#meadow-case-controls,#meadow-service-controls) button:not([hidden]){
+ background:transparent;border:0;box-shadow:none;color:#edfaff;font-size:15px;
+ text-shadow:0 0 6px #76dafa,0 1px 5px #03111d;
+}
+:is(#meadow-case-controls,#meadow-service-controls) button::before{
+ content:"";position:absolute;inset:10px;border:1px solid #cae9fb7a;border-radius:50%;
+ background:#103653dc;box-shadow:0 0 14px #7fdaff5c,inset 0 0 8px #90d7fa35;z-index:-1;
+}
+:is(#meadow-case-controls,#meadow-service-controls) button:is(:hover,:focus-visible){
+ color:#fff;outline:1px solid #bbebff;outline-offset:-6px;
+}
+:is(#meadow-case-controls,#meadow-service-controls) button:is(:hover,:focus-visible)::before{
+ background:#315f81;box-shadow:0 0 18px #98e2ff88;
+}

@@ -1,0 +1,4 @@
+# 0.52 · Living installations
+- Starts from the published 0.51 scene. Replaces the boxed placards with beveled blue-mineral slabs, tapered ground anchors, four low calyx ribs per slab and ground-conforming seams. Case imagery and labels remain real. The small projected light glyphs retain native 44px touch targets and keyboard operation.
+- On approach to a chapter, the camera follows a reversible physical curve; the ascent adds a short wind accent to the existing flower shader. Surfaces catch a restrained moving reflection, with no added render pass or independent animation loop. The existing night sky and 8,968 plants are unchanged.
+- Verify with numeric layout/state tests and real Chromium/WebGL2 route checks. Record separately whether Pages, Safari, physical iPhone performance or the entire regression suite has been checked.
