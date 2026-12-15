@@ -116,6 +116,7 @@ in vec2 vUV;
 in float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
 uniform bool uSprite,uBotanical,uArtFinish;uniform float uSpecies;
 uniform vec3 uLight;
+uniform vec4 uExhibitLight;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
 vec3 tint(float c){return mix(vec3(.025,.085,.54),vec3(.035,.30,.80),c/3.);}
@@ -229,6 +230,13 @@ void main(){
   color*=mix(1.,.44+.56*pockets,middle*bodyMask);
   color=mix(color,vec3(color.r*.91,color.g*.94,color.b*.86),skyward*.46);
   color+=middle*pockets*vec3(.008,.045,.080)*(uSprite?.68:(vType<.5?.82:.17));
+ }
+ // A local light from the actual moving aperture, not a screen overlay.
+ if(uExhibitLight.w>0.&&uBotanical){
+  vec3 d=uExhibitLight.xyz-vWorld;float dist=dot(d,d);
+  float pool=uExhibitLight.w/(1.+dist*.32);
+  float facing=uSprite?.65:.30+.70*abs(dot(normalize(vNormal),d*inversesqrt(max(dist,.01))));
+  color+=vec3(.035,.16,.34)*pool*facing*(uSprite?.62:(vType<.5?1.:.34));
  }
  color+=neon*vFlow*(uSprite?.28:(vType<.5?.47:.025));
  color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));

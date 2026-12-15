@@ -14,7 +14,7 @@ void main(){
 const FS=`#version 300 es
 precision highp float;
 in vec3 world;in float depth;
-uniform float time,amount;out vec4 outColor;
+uniform float time,amount;uniform vec4 exhibitLight;out vec4 outColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void main(){
@@ -33,7 +33,9 @@ void main(){
  // the same cool aerial perspective as the flower shader.
  vec3 air=mix(vec3(.010,.019,.048),vec3(.018,.035,.080),smoothstep(-.65,.65,world.x/max(1.,world.z)));
  float basin=.5+.5*sin(world.z*.19+sin(world.x*.21)*1.6);
- vec3 col=mix(earth+glow*(.55+.45*basin),air,fog*.88);
+ vec2 delta=xz-exhibitLight.xz;
+ float spill=exhibitLight.w/(1.+dot(delta,delta)*.72);
+ vec3 col=mix(earth+glow*(.55+.45*basin)+vec3(.015,.065,.15)*spill,air,fog*.88);
  outColor=vec4(col,1.);
 }`;
 export function createMeadow(gl,compile){
@@ -53,6 +55,6 @@ export function createMeadow(gl,compile){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);gl.bindVertexArray(null);
  }catch(e){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteBuffer(ib);throw e}
  finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f)}
- const u=Object.fromEntries(['camera','optics','pitch','time','amount'].map(k=>[k,gl.getUniformLocation(program,k)]));
- return {draw(cam,t,amount){gl.useProgram(program);gl.bindVertexArray(vao);gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.time,t);gl.uniform1f(u.amount,amount);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(null);return count/3},dispose(){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteBuffer(ib)}};
+ const u=Object.fromEntries(['camera','optics','pitch','time','amount','exhibitLight'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ return {draw(cam,t,amount,exhibitLight=[0,0,0,0]){gl.useProgram(program);gl.bindVertexArray(vao);gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.time,t);gl.uniform1f(u.amount,amount);gl.uniform4f(u.exhibitLight,...exhibitLight);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(null);return count/3},dispose(){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteBuffer(ib)}};
 }

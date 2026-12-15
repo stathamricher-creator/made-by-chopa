@@ -93,7 +93,7 @@ function mount(){
  let ripple=[0,0,3,0],ripple2=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,lastPaintGPU=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  let boardState={chapter:0,rise:0},pendingPaintTime=0;
- let shownMode='',anchorCache=null;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?1:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0;
+ let shownMode='',anchorCache=null,pendingSize=null;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?1:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0;
  function show(mode){if(shownMode===mode&&root.dataset.renderer===mode)return;shownMode=mode;root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value)}
  function setData(key,value){if(root.dataset[key]!==value)root.dataset[key]=value}
@@ -107,7 +107,7 @@ function mount(){
   g.fillStyle='#ffffff';g.beginPath();g.arc(0,0,3.8,0,Math.PI*2);g.fill();return a;
  }))}
  function schedule(){if(!raf&&!document.hidden&&!dialogOpen&&!failed)raf=requestAnimationFrame(frame)}
- function resize(){if(dialogOpen)return;const native=continuous(),profile=mobileRenderProfile(tier),dpr=native?Math.min(devicePixelRatio||1,phone?profile.scale:1.75*quality,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight))):Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)))*quality,w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}schedule()}
+ function resize(){if(dialogOpen)return;const native=continuous(),profile=mobileRenderProfile(tier),dpr=native?Math.min(devicePixelRatio||1,phone?profile.scale:1.75*quality,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight))):Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)))*quality,w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));pendingSize=canvas.width!==w||canvas.height!==h?[w,h]:null;schedule()}
  function fallback(){
   setData('exhibitMode','fallback');
   placeSceneControls(null,boardState,false);
@@ -134,14 +134,16 @@ function mount(){
   if(!still){for(const wave of [ripple,ripple2]){wave[2]=Math.min(3,wave[2]+Math.min(.1,raw/1000));if(wave[2]>=3)wave[3]=0}time+=dt;shotClock+=Math.min(.25,raw/1000);const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;chapterPosition+=(chapterTarget-chapterPosition)*damp;scrollTravel*=Math.exp(-dt*2.7);windDirection+=(scrollDirection-windDirection)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;chapterPosition=chapterTarget;scrollTravel=0;windDirection=scrollDirection=1;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(Math.abs(chapterTarget-chapterPosition)<.0002)chapterPosition=chapterTarget;
-  if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
+  if(ctx&&!still&&!pendingSize&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const stage=root.dataset.navigation==='stage',native=continuous(),live=stage||native,chapter=stage?Math.max(0,Math.min(4,Number(root.dataset.scenePosition)||0)):native?chapterPosition:0;
   const travel=still?0:native?Math.min(1,scrollTravel):stage?Math.min(1,Number(root.dataset.sceneTravel)||0):0;
   // In settled secondary chapters the background stays alive at a bounded paint cadence.
   const idleStage=live&&chapter>.85&&travel<.025&&Math.abs(chapterTarget-chapterPosition)<.01&&weight<.03&&ripple[3]===0&&ripple2[3]===0;
   const profile=mobileRenderProfile(tier);
   const interval=native?(phone?Math.max(profile.interval,idleStage?31:0):idleStage?31:0):idleStage?32:0;
-  if(renderer&&!still&&ms-lastPaintGPU<interval){schedule();return}lastPaintGPU=ms;
+  if(renderer&&!still&&!pendingSize&&ms-lastPaintGPU<interval){schedule();return}lastPaintGPU=ms;
+  // Changing a canvas dimension clears its pixels; only do it inside the same paint.
+  if(pendingSize){const [w,h]=pendingSize;pendingSize=null;canvas.width=w;canvas.height=h;}
   const paintDt=pendingPaintTime;pendingPaintTime=0;
   let cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still,exhibitApproach):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
   // The outgoing exhibit descends before the next world object is drawn.
@@ -191,7 +193,7 @@ function mount(){
     const sorted=drawTimes.slice().sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],median=sorted[Math.floor(sorted.length/2)];
     setData('sceneFrameP95',p95.toFixed(1));setData('sceneRenderedFPS',(1000/median).toFixed(1));
     goodWindows=p95<(tier===0?36:19)?goodWindows+1:0;drawTimes=[];
-    if(phone&&now-lastTierAt>(tier===0?9000:2500)){const next=renderTier(tier,p95,goodWindows);if(next!==tier&&travel<.08&&Math.abs(exhibitApproach-targetApproach)<.035){tier=next;lastTierAt=now;lastDrawAt=0;goodWindows=0;resize()}}
+    if(phone&&shotClock>5.4&&now-lastTierAt>(tier===0?9000:2500)){const next=renderTier(tier,p95,goodWindows);if(next!==tier&&travel<.08&&Math.abs(exhibitApproach-targetApproach)<.035){tier=next;lastTierAt=now;lastDrawAt=0;goodWindows=0;resize()}}
    }}
    setData('sceneTier',String(tier));
   }

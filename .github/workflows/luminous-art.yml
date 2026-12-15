@@ -1,7 +1,7 @@
 name: Retina visual comparison
 on:
   push:
-    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach', 'cinematic/0.63-botanical-cinema']
+    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach', 'cinematic/0.63-botanical-cinema', 'cinematic/0.64-spatial-light']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 2a8f189fa288f62b7e81ad57254aa8cdba7c5bb7
+          ref: 9a4b0039ab98cbeec02056622ade17495f08f91f
           path: baseline
           persist-credentials: false
       - name: Verify reversible camera and framing

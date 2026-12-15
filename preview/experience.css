@@ -311,10 +311,11 @@ html[data-navigation=continuous][data-motion=paused] [data-layer],html[data-navi
 
 /* 0.25 — a clean first frame; the old bitmap garden is no longer embedded.
    Show only a midnight optical field until a live frame or an explicit fallback. */
-html[data-renderer=boot] #garden-poster{background-image:radial-gradient(ellipse at 50% 77%,#08215a 0%,#03091e 38%,#02040d 76%)!important;opacity:1;filter:none!important}
+html[data-renderer=boot] #garden-poster{opacity:1;filter:none!important}
 html[data-renderer=boot] #garden{opacity:0}
-html[data-renderer=webgl2] #garden{opacity:1;transition:opacity .32s ease}
-html[data-renderer=canvas2d] #garden-fallback{animation:meadow-arrival .32s ease both}
+html[data-renderer=webgl2] #garden{opacity:1;transition:none}
+html[data-renderer=webgl2] #garden-poster.live{transition:opacity .30s ease;opacity:0}
+html[data-renderer=canvas2d] #garden-fallback{opacity:1;animation:none}
 @keyframes meadow-arrival{from{opacity:0}to{opacity:1}}
 /* Process narrative: an optical circuit builds itself while the user scrolls. */
 .process .step{--step-draw:1}
