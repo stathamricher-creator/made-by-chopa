@@ -224,3 +224,13 @@ export function meadowFlight(cam,chapter,time,still=false){
  return {...cam,x:cam.x*(1-.82*portrait*k)-.06*portrait*k+a*Math.sin(p),z:cam.z+b*(Math.cos(p)-1),
   y:cam.y+(.12+.08*k)*Math.sin(p*2),pitch:cam.pitch-.012*Math.sin(p)};
 }
+
+// Project actionable points from the same world faces and UV positions as the
+// case texture atlas; CSS conversion happens only at the UI boundary.
+export function meadowCasePoints(camera,rise){
+ const boards=meadowBoards(1,rise);
+ return [['account',0,215,265],['nails',1,215,265],['chopa',1,215,426]].map(([id,index,u,v])=>{
+  const b=boards[index],x=(u/256-.5)*b.width,z=-.10,c=Math.cos(b.yaw),s=Math.sin(b.yaw);
+  return {id,rise:b.rise,point:project(camera,b.x+x*c+z*s,b.bottom+(1-v/512)*b.height,b.z-x*s+z*c)};
+ });
+}
