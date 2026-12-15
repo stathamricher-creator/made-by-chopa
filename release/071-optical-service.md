@@ -1,0 +1,3 @@
+# 0.71 Optical Service
+
+Landscape ATELIER NOIR uses original desktop capture with preserved aspect; Chopa exhibit has real title, a more spacious composition and camera pullback. Services rise as physical beveled phone bodies with device controls, service diagrams and matching action anchors. Star density and petal mesh retained; static geometry buffers shared, unnecessary recurring synchronous GL error polling removed outside profiling (initial checks and context-loss detection remain), SVG star opacity instead of continuous transforms. Candidate visual regression compares against 0.70 and captures services. Physical FPS and final visual approval unverified.

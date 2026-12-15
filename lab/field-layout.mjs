@@ -222,7 +222,7 @@ export function meadowBoards(chapter,rise=1){
   const delay=b.tile%2===0?0:.13;
   const u=Math.max(0,Math.min(1,(q-delay)/(1-delay)));
   const lift=u*u*u*(u*(u*6-15)+10);
-  return {...b,ground,bottom:ground+.43-(1-lift)*(b.height+.65),rise:lift};
+  return {...b,ground,yaw:b.yaw+(n===2?(b.tile%2===0?-.29:.29)*(1-lift):0),bottom:ground+.43-(1-lift)*(b.height+.65),rise:lift};
  });
 }
 
@@ -250,8 +250,8 @@ export function exhibitStoryboard(position,beats,viewport){
 export function meadowExhibit(index,rise){
  const id=Math.max(0,Math.min(2,index|0)),data=[
   {x:-.32,z:10.2,width:4.72,height:3.02,yaw:.15,tile:6},
-  {x:.28,z:10.05,width:2.40,height:4.33,yaw:-.19,tile:7},
-  {x:-.04,z:10.5,width:5.03,height:2.32,yaw:.095,tile:0}
+  {x:.08,z:10.05,width:4.65,height:2.88,yaw:-.13,tile:7},
+  {x:-.04,z:10.5,width:5.03,height:2.82,yaw:.095,tile:0}
  ][id];
  const lift=Math.max(0,Math.min(1,rise)),unfurl=1-lift,side=id===1?-1:1;
  const z=data.z+2.35*unfurl*unfurl,ground=cinematicHeight(data.x,z);
@@ -271,7 +271,7 @@ export function exhibitCamera(cam,index,approach){
  // Each artwork has its own restrained approach arc, with the same settled framing.
  // Descend first, then travel forward at petal height, with a physically framed arrival.
  const descent=exhibitEase(Math.min(1,p/.58));
- const targetZ=b.z-[4.85,5.25,4.90][index];
+ const targetZ=b.z-[4.85,4.95,5.70][index];
  const glide=p+[.10,.04,.07][index]*Math.sin(Math.PI*p)**2;
  const x=cam.x+(b.x-cam.x)*p+arc,z=cam.z+(targetZ-cam.z)*glide;
  const lowY=cinematicHeight(x,z)+1.32;
@@ -290,7 +290,7 @@ export function exhibitCamera(cam,index,approach){
   fit=Math.min(fit,cam.width*.465/Math.max(1,dx),(dy<0?.42:.30)*cam.height/Math.max(1,Math.abs(dy)));
  }
  const pitch=cam.pitch+(Math.atan2(aimY-y,Math.max(.4,b.z-z))-.095-cam.pitch)*descent;
- return {...cam,x,y,z,pitch,f:cam.f+(fit-cam.f)*p};
+ return {...cam,x,y,z,pitch,f:cam.f+(fit*(index===2?.94:1)-cam.f)*p};
 }
 
 export function meadowFlight(cam,chapter,time,still=false,focus=0){

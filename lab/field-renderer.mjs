@@ -61,8 +61,8 @@ function makeBoardAtlas(onChange,onExhibit){
  const names=[['01 / CASE 01','БУХ-ИННОВАЦИЯ','КОРПОРАТИВНЫЙ САЙТ'],['01 / CASE 02—03','ATELIER NOIR','MADE BY CHOPA'],['02 / SERVICES','УСЛУГИ','САЙТЫ / СЕРВИСЫ'],['02 / EXPERIENCE','3D И АНИМАЦИЯ','ИНТЕРАКТИВ'],['03 / PROCESS','ОТ ИДЕИ','К ДИЗАЙНУ'],['03 / DELIVERY','К РЕЛИЗУ','РАЗРАБОТКА / QA'],['04 / CONTACT','СВЯЗЬ','MADE BY CHOPA'],['04 / STUDIO','ПРОЕКТ','LET’S CREATE']];
  const previews=[
   {file:'account-desktop.jpg',x:518,y:522,w:244,h:492,aspectScale:2*4.72/3.02},
-  {file:'nails-mobile.jpg',x:774,y:522,w:244,h:492,aspectScale:2*2.40/4.33},
-  {file:'chopa-cover.jpg',x:6,y:10,w:244,h:492,aspectScale:2*5.03/2.32}
+  {file:'nails-desktop.jpg',x:774,y:522,w:244,h:492,aspectScale:2*4.65/2.88},
+  {file:'chopa-cover.jpg',x:6,y:10,w:244,h:492,aspectScale:2*5.03/2.82}
  ];
  const exhibitNames={0:'MADE BY CHOPA',6:'БУХ-ИННОВАЦИЯ',7:'ATELIER NOIR'};
  // Real same-origin case captures. A failed image leaves an honest label, never a fabricated chart.
@@ -91,8 +91,9 @@ function makeBoardAtlas(onChange,onExhibit){
   }else if(i<2){
    g.fillStyle='#071223';g.fillRect(22,145,212,135);
   }else if(i<4){
-   const labels=i===2?['01  Сайт-визитка','02  Лендинг','03  Веб-сервис']:['04  3D и анимация','05  Своя идея','Стоимость по запросу'];
-   for(let j=0;j<labels.length;j++){const y=165+j*76;g.strokeStyle='#89b9ff66';g.beginPath();g.moveTo(22,y+51);g.lineTo(234,y+51);g.stroke();g.fillStyle='#e3f0ff';g.font='bold 17px Arial';g.fillText(labels[j],22,y+25,212);}
+   const labels=i===2?['Сайт-визитка','Лендинг','Веб-сервис']:['3D и анимация','Интерактив','Своя идея'];
+   for(let j=0;j<labels.length;j++){const y=151+j*70;g.fillStyle='#0c2036';g.fillRect(18,y,220,57);g.strokeStyle='#8cc6ff55';g.strokeRect(18.5,y+.5,219,56);g.fillStyle='#8ac7ff';g.font='600 11px Arial';g.fillText('0'+((i-2)*3+j+1),28,y+17);g.fillStyle='#f1f7ff';g.font='bold 16px Arial';g.fillText(labels[j],28,y+37,154);const cx=211,cy=y+28;g.strokeStyle='#91ceff';g.lineWidth=1.5;g.beginPath();if(i===2){g.rect(cx-12,cy-9,24,18);g.moveTo(cx-12,cy-4);g.lineTo(cx+12,cy-4);g.moveTo(cx-7,cy+1);g.lineTo(cx+5,cy+1);}else{g.moveTo(cx,cy-13);g.lineTo(cx+13,cy-5);g.lineTo(cx+13,cy+7);g.lineTo(cx,cy+14);g.lineTo(cx-13,cy+7);g.lineTo(cx-13,cy-5);g.closePath();g.moveTo(cx,cy-13);g.lineTo(cx,cy+14);g.moveTo(cx-13,cy-5);g.lineTo(cx+13,cy+7);}g.stroke();}
+   g.fillStyle='#173956';g.fillRect(18,385,220,52);g.strokeStyle='#9bd6ff';g.strokeRect(18.5,385.5,219,51);g.fillStyle='#e1f4ff';g.font='600 14px Arial';g.fillText('Подробнее',28,408);g.fillStyle='#92bde4';g.font='11px Arial';g.fillText('Стоимость по запросу',28,425,158);
   }else if(i<6){
    const labels=i===4?['01','Задача и идея','02','Дизайн']:['03','Разработка','04','Готовый проект'];
    for(let j=0;j<2;j++){const y=175+j*139;g.fillStyle='#8cc6ff';g.font='bold 43px Arial';g.fillText(labels[j*2],22,y+24);g.fillStyle='#eff6ff';g.font='bold 20px Arial';g.fillText(labels[j*2+1],22,y+58,212);g.strokeStyle='#82b9ff66';g.beginPath();g.moveTo(22,y+82);g.lineTo(234,y+82);g.stroke();
@@ -132,8 +133,8 @@ function createBoardRenderer(gl,compile){
  // Prepare on idle after the opening shot, with on-demand upload as a fallback.
  const exhibitSources=[
   {file:'account-desktop.jpg',tile:6,width:1024,height:656,aspectScale:2*4.72/3.02},
-  {file:'nails-mobile.jpg',tile:7,width:512,height:924,aspectScale:2*2.40/4.33},
-  {file:'chopa-cover.jpg',tile:0,width:1024,height:472,aspectScale:2*5.03/2.32}
+  {file:'nails-desktop.jpg',tile:7,width:1280,height:793,aspectScale:2*4.65/2.88},
+  {file:'chopa-cover.jpg',tile:0,width:1152,height:646,aspectScale:2*5.03/2.82}
  ];
  function caseTexture(index){
   if(caseTextures.has(index))return caseTextures.get(index);
@@ -145,16 +146,17 @@ function createBoardRenderer(gl,compile){
   g.scale(c.width/256,c.height/512);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   const accents=['#95d4ff','#f2c8bc','#87acff'],accent=accents[index];
   const plate=g.createLinearGradient(0,0,256,512);plate.addColorStop(0,'#1b2b40');plate.addColorStop(.24,'#0b1425');plate.addColorStop(.82,'#050a14');plate.addColorStop(1,'#203049');g.fillStyle=plate;g.fillRect(0,0,256,512);
-  const x=4,y=8,w=248,h=496,k=Math.min(w*item.aspectScale/img.naturalWidth,h/img.naturalHeight);
+  const x=index===2?10:4,y=index===2?88:8,w=index===2?236:248,h=index===2?402:496,k=Math.min(w*item.aspectScale/img.naturalWidth,h/img.naturalHeight);
   const dw=img.naturalWidth*k/item.aspectScale,dh=img.naturalHeight*k,dx=x+(w-dw)/2,dy=y+(h-dh)/2;
   // Render the actual case capture at its native aspect, without painted-over text or fake UI.
   g.fillStyle='#02060d';g.fillRect(x,y,w,h);g.drawImage(img,dx,dy,dw,dh);
+  if(index===2){g.save();g.scale(1/item.aspectScale,1);const ax=12*item.aspectScale;g.fillStyle='#9fceff';g.font='600 11px system-ui';g.fillText('03 / INTERACTIVE WORLD',ax,25);g.fillStyle='#f0f7ff';g.font='600 34px system-ui';g.fillText('Made by Chopa',ax,66,232*item.aspectScale);g.restore();g.strokeStyle='#7faef16e';g.beginPath();g.moveTo(12,77);g.lineTo(244,77);g.stroke();}
   const rim=g.createLinearGradient(0,0,256,512);rim.addColorStop(0,'#e1f3ff');rim.addColorStop(.32,accent);rim.addColorStop(.65,'#304963');rim.addColorStop(1,'#c6e4ff');g.strokeStyle=rim;g.lineWidth=.8;g.strokeRect(x-.8,y-1.6,w+1.6,h+3.2);
   g.strokeStyle=accent+'88';g.lineWidth=.55;g.beginPath();g.moveTo(6,29);g.lineTo(6,13);g.lineTo(20,13);g.moveTo(236,499);g.lineTo(250,499);g.lineTo(250,483);g.stroke();
   // Editorial markings occupy only unused letterbox space. Never cover the real screenshot.
   const topGap=dy-y,bottomGap=y+h-dy-dh;g.textAlign='left';
-  if(topGap>19){g.fillStyle=accent;g.font='600 7px system-ui';g.fillText('0'+(index+1)+' / SELECTED WORK',12,y+11);g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['CORPORATE WEB','BOOKING EXPERIENCE','INTERACTIVE WORLD'][index],12,y+19);}
-  if(bottomGap>15){const yy=y+h-7;g.strokeStyle=accent+'70';g.beginPath();g.moveTo(12,yy-5);g.lineTo(244,yy-5);g.stroke();g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['IDENTITY / INTERFACE','SERVICES / BOOKING','3D / MOTION'][index],12,yy+3);}
+  if(index!==2&&topGap>19){g.fillStyle=accent;g.font='600 7px system-ui';g.fillText('0'+(index+1)+' / SELECTED WORK',12,y+11);g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['CORPORATE WEB','BOOKING EXPERIENCE','INTERACTIVE WORLD'][index],12,y+19);}
+  if(index!==2&&bottomGap>15){const yy=y+h-7;g.strokeStyle=accent+'70';g.beginPath();g.moveTo(12,yy-5);g.lineTo(244,yy-5);g.stroke();g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['IDENTITY / INTERFACE','SERVICES / BOOKING','3D / MOTION'][index],12,yy+3);}
   g.textAlign='start';
   const tex=gl.createTexture();if(!tex)return null;
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -235,7 +237,7 @@ function createBoardRenderer(gl,compile){
    }
    // Beveled mineral faces, cut from long rounded slabs, not screen rectangles.
    function outline(inset,z){
-    const l=-w+inset,r=w-inset,lo=y+inset,hi=top-inset,radius=.35-inset*.53,points=[];
+    const l=-w+inset,r=w-inset,lo=y+inset,hi=top-inset,radius=(chapter===2?.43:.35)-inset*.53,points=[];
     for(const [x,h,a] of [[r-radius,lo+radius,-90],[r-radius,hi-radius,0],[l+radius,hi-radius,90],[l+radius,lo+radius,180]])
      for(let i=0;i<=4;i++){const t=(a+i*22.5)*Math.PI/180;points.push([x+radius*Math.cos(t),h+radius*Math.sin(t),z]);}
     return points;
@@ -252,6 +254,14 @@ function createBoardRenderer(gl,compile){
     quad(world(skin[i]),world(skin[j]),world(chamfer[j]),world(chamfer[i]),2);
     quad(world(chamfer[i]),world(chamfer[j]),world(back[j]),world(back[i]),1);
     vertices.push(...p(0,y+b.height*.5,.115),0,0,1,...world(back[j]),0,0,1,...world(back[i]),0,0,1);
+   }
+   // Service installations are actual beveled phone bodies, not DOM overlays.
+   if(chapter===2){const mid=w*.33,sz=-.116;
+    box(-mid,mid,top-.24,top-.13,sz,-.108,3);box(-w*.26,w*.26,y+.12,y+.15,sz,-.109,2);
+    box(w-.01,w+.048,y+b.height*.53,y+b.height*.67,-.035,.035,7);
+    box(-w-.035,-w+.005,y+b.height*.59,y+b.height*.70,-.035,.035,7);
+    const e=b.rise,sign=b.tile%2===0?-1:1,xx=sign*(w+.15+.33*(1-e)),yy=y+b.height*.45;
+    if(e>.18){const span=.62*e;quad(p(xx,yy-.24,.04),p(xx+sign*span,yy-.24,.04),p(xx+sign*span,yy+.24,.04),p(xx,yy+.24,.04),1);quad(p(xx,yy+.20,.032),p(xx+sign*span,yy+.20,.032),p(xx+sign*span,yy+.23,.032),p(xx,yy+.23,.032),10);}
    }
    // Thin luminous assembly schematics rise alongside the process boards.
    // They share world projection, occlusion, the existing vertex batch and bloom.
@@ -320,7 +330,7 @@ export function createRenderer(canvas,groups,meshFactory){
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
  gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uCameraTrig','uCullNorm','uTime','uSprite','uSpecies','uLight','uExhibitLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uMeadowWake','uCull','uBotanical','uArtFinish','uCachedMotion'].map(k=>[k,gl.getUniformLocation(prog,k)]));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
- const resources=[],batch=[];let allocatedBuffers=0,cullScans=0,instanceUploads=0;
+ const resources=[],batch=[],geometryBuffers=new WeakMap();let allocatedBuffers=0,cullScans=0,instanceUploads=0;
  const motionKeys=['uCamera','uOptics','uCameraTrig','uTime','uInteraction','uRipple','uRipple2','uSceneFlow','uMeadowWake'];
  let motionProgram=null,motionUniforms=null,feedback=null,motionChecked=false,motionInstances=0;
  if(new URLSearchParams(location.search).get('instanceMotion')!=='0'){
@@ -345,8 +355,8 @@ export function createRenderer(canvas,groups,meshFactory){
  function build(g,mesh,sprite){
   const vao=gl.createVertexArray();resources.push(['vao',vao]);gl.bindVertexArray(vao);
   const buffer=(target,data)=>{const b=gl.createBuffer();resources.push(['buffer',b]);allocatedBuffers++;gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
-  const attr=(loc,n,data)=>{buffer(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0)};
-  attr(0,3,mesh.positions);attr(1,3,mesh.normals);attr(2,2,mesh.uvs);attr(3,1,Float32Array.from(mesh.materials));
+  let geom=geometryBuffers.get(mesh);if(!geom){geom={attrs:[mesh.positions,mesh.normals,mesh.uvs,Float32Array.from(mesh.materials)].map(data=>buffer(gl.ARRAY_BUFFER,data)),index:buffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices)};geometryBuffers.set(mesh,geom);}
+  for(const [loc,n] of [[0,3],[1,3],[2,2],[3,1]]){gl.bindBuffer(gl.ARRAY_BUFFER,geom.attrs[loc]);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0);}
   // Identical attribute values and order, no temporary array per plant.
   const instances=new Float32Array(g.plants.length*9);let offset=0;
   for(const p of g.plants){
@@ -357,7 +367,7 @@ export function createRenderer(canvas,groups,meshFactory){
   const localBounds=[0,0,0];for(let j=0;j<instances.length;j+=9){for(let k=0;k<3;k++)localBounds[k]=Math.max(localBounds[k],Math.abs(instances[j+k]));}
   const instanceBuffer=gl.createBuffer();resources.push(['buffer',instanceBuffer]);allocatedBuffers++;gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,instances,gl.DYNAMIC_DRAW);
   for(const [loc,n,offset] of [[4,4,0],[5,4,16],[6,1,32]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset);gl.vertexAttribDivisor(loc,1)}
-  buffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geom.index);
   let motionBuffer=null,motionVao=null;
   if(motionProgram&&!sprite){
    motionBuffer=gl.createBuffer();resources.push(['buffer',motionBuffer]);allocatedBuffers++;gl.bindBuffer(gl.ARRAY_BUFFER,motionBuffer);gl.bufferData(gl.ARRAY_BUFFER,g.plants.length*48,gl.DYNAMIC_COPY);
@@ -536,7 +546,7 @@ export function createRenderer(canvas,groups,meshFactory){
   for(const b of batch){const a=b.active,n=b.visibleCount;if(!n)continue;gl.bindVertexArray(a.vao);gl.uniform1i(u.uCachedMotion,motionProgram&&a.motionVao?1:0);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
   gl.bindVertexArray(null);
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
-  if(optical)finishPost(strength,contact,cam,neon,optics);if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(++drawCount===1||drawCount%120===0){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {cpuSubmitMs:performance.now()-cpuStart,gpuMs,cullScans,instanceUploads,motionInstances,motionEnabled:!!motionProgram,calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,haloPixels:optical?post.bw*post.bh:0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,exhibitTextureReady:boardTriangles>0&&optics.boards?.exhibit>=0&&!!boards?.exhibitReady,boardsFailed};
+  if(optical)finishPost(strength,contact,cam,neon,optics);if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(++drawCount===1||(gpuTimer&&drawCount%120===0)){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {cpuSubmitMs:performance.now()-cpuStart,gpuMs,cullScans,instanceUploads,motionInstances,motionEnabled:!!motionProgram,calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,haloPixels:optical?post.bw*post.bh:0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,exhibitTextureReady:boardTriangles>0&&optics.boards?.exhibit>=0&&!!boards?.exhibitReady,boardsFailed};
  }
  function warmCases(){if(gl.isContextLost()||boardsFailed)return true;try{boards??=createBoardRenderer(gl,shader);return boards.warmOne();}catch{return true;}}
  function dispose(){if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(pendingQuery){gl.deleteQuery(pendingQuery);pendingQuery=null;}boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}if(motionProgram)gl.deleteProgram(motionProgram);if(feedback)gl.deleteTransformFeedback(feedback);gl.deleteProgram(prog)}

@@ -55,3 +55,13 @@ html[data-exhibit-mode=cinematic][data-scene-exhibit]:not([data-scene-exhibit="-
 html[data-motion=paused] #night-sky .studio-dust{animation:none}
 body:has(#modal[open]) #night-sky .studio-dust{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#night-sky .studio-dust{animation:none}.process-scene .studio-process-labels{transform:none;opacity:1}}
+
+/* 0.71: preserve star density, reduce animated SVG transform repaint on mobile. */
+#night-sky .studio-dust{animation:studio-dust-twinkle 32s ease-in-out infinite alternate}
+@keyframes studio-dust-twinkle{from{opacity:.48}to{opacity:.82}}
+#night-sky .sky-star-cluster{animation-name:sky-breathe}
+#night-sky{background:radial-gradient(ellipse at 68% 89%,#426dc63d 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 20% 54%,#504b8f22 0%,transparent 51%),linear-gradient(180deg,#030511 0%,#070d236c 71%,transparent)}
+html[data-motion=paused] #night-sky .studio-dust{animation:none}
+@media(prefers-reduced-motion:reduce){#night-sky .studio-dust{animation:none}}
+.service-scene .service-phone-shell{transform-box:fill-box;transform-origin:center;opacity:var(--assembly,1);transform:translateY(calc((1 - var(--assembly,1))*48px))}
+@media(prefers-reduced-motion:reduce){.service-scene .service-phone-shell{transform:none;opacity:1}}

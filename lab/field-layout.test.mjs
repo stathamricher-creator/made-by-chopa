@@ -227,3 +227,7 @@ console.log('Petal-level arrival and full artwork framing across four viewports'
 // Reversible spatial assembly is monotone and has no hidden temporal state.
 {const {processStations}=await import('./field-layout.mjs');const timeline=Array.from({length:101},(_,i)=>i/100);const forward=timeline.map(t=>processStations(t,t));assert.deepEqual(forward,timeline.slice().reverse().map(t=>processStations(t,t)).reverse());assert(forward[0].every(s=>s.entry===0&&s.build===0));assert(forward[100].every(s=>s.entry===1&&s.build===1));for(let i=1;i<forward.length;i++)for(let j=0;j<4;j++){assert(forward[i][j].entry>=forward[i-1][j].entry);assert(forward[i][j].build>=forward[i-1][j].build);}}
 console.log('Spatial process stations: deterministic reversible rise and four sequential assembly phases');
+
+assert(meadowExhibit(1,1).width>meadowExhibit(1,1).height,'nail case is landscape');
+{const a=meadowBoards(2,0),b=meadowBoards(2,1);assert(a.every((p,i)=>p.x===b[i].x&&p.z===b[i].z&&p.yaw!==b[i].yaw));}
+console.log('Landscape nail case and phone reveal at fixed world anchors');

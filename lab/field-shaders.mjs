@@ -201,7 +201,7 @@ void main(){
     float fold=smoothstep(.22,.96,across);
     color*=1.-close*(.25*fold+.12*(1.-root));
     color+=close*(mix(vec3(.045,.13,.31),vec3(.09,.23,.42),vAge)*satin*.34+vec3(.065,.19,.42)*midrib*.24);
-    color+=close*vec3(.065,.19,.40)*contour*(.18+.10*grain);
+    color+=close*vec3(.065,.19,.40)*contour*(.18+.10*grain)+close*vec3(.012,.036,.065)*midrib*(1.-fold);
     color+=close*vec3(.035,.12,.28)*transmitted*.24;
     if(uArtFinish){
      // A broad silk reflection follows the petal curvature, with deeper folds
