@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scrollState,qualityStep,transitionShot,mobileRenderProfile,renderTier,documentChapter,boardHandoff} from './cinematic-controller.mjs';
+import {scrollState,qualityStep,transitionShot,mobileRenderProfile,renderTier,documentChapter,boardHandoff,accumulatePaintTime} from './cinematic-controller.mjs';
 for(const h of [390,844,1080]){
  assert.deepEqual(scrollState(0,h),{progress:0,opacity:1});
  assert.equal(scrollState(h*.46,h).progress,.5);
@@ -42,3 +42,13 @@ for(const goal of [2,3,1,0,3]){
 }
 assert.deepEqual(boardHandoff(board,1,1,1/60,true),{chapter:0,rise:0});
 console.log('World installations: sequential grounded handoff, reversal and reduced motion passed');
+
+// 30 Hz paint throttling must preserve 60 Hz simulation time, independent of
+// skipped callbacks. A paused or blocked tab cannot accumulate an unbounded step.
+let smooth={chapter:1,rise:0},throttled={chapter:1,rise:0},pending=0;
+for(let i=0;i<60;i++){
+ smooth=boardHandoff(smooth,1,1,1/60);pending=accumulatePaintTime(pending,1/60);
+ if(i%2===1){throttled=boardHandoff(throttled,1,1,pending);pending=0;assert(Math.abs(smooth.rise-throttled.rise)<1e-10);}
+}
+assert.equal(accumulatePaintTime(.09,.06),.1);
+console.log('Paint cadence preserves reveal timing and bounded catch-up');

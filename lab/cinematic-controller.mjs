@@ -18,6 +18,7 @@ export function documentChapter(y,anchors,viewport=0){if(!anchors.length)return 
 export function meadowLighting(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k,t=u*u*(3-2*u),levels=[1,.79,.76,.76,.82];return levels[k]+(levels[k+1]-levels[k])*t}
 export function mobileRenderProfile(tier){return [{scale:.95,interval:31,economy:true},{scale:1.10,interval:15,economy:true},{scale:1.35,interval:0,economy:false}][Math.max(0,Math.min(2,tier|0))]}
 export function renderTier(tier,p95,goodWindows=0){return p95>38?Math.max(0,tier-1):p95<(tier===0?36:19)&&goodWindows>=3?Math.min(2,tier+1):tier}
+export function accumulatePaintTime(pending,dt){return Math.min(.10,Math.max(0,pending)+Math.max(0,dt));}
 export function qualityStep(current,p95){return p95>32?Math.max(.7,current-.15):p95<18?Math.min(1,current+.1):current}
 // A chapter change first lowers the outgoing installation into the shared
 // terrain. Only then can the incoming installation rise at the same anchors.
@@ -72,7 +73,7 @@ function mount(){
  function placeSceneControls(cam,state,enabled){
   for(const group of sceneControls){
    const show=enabled&&group.scene&&state.chapter===group.chapter&&state.rise>.92&&root.dataset.worldBoardChapter===String(group.chapter);
-   const bounds=show?group.scene.getBoundingClientRect():null;
+   const bounds=show?(group.bounds??=group.scene.getBoundingClientRect()):null;
    const points=show?group.points(cam,state.rise):[];
    for(const [id,button] of group.buttons){
     const item=points.find(p=>p.id===id),q=item?.point;
@@ -91,13 +92,13 @@ function mount(){
  let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0,shotClock=0,chapterPosition=0,chapterTarget=0,scrollTravel=0,scrollDirection=1,windDirection=1,lastScroll=window.scrollY,lastScrollAt=performance.now();
  let ripple=[0,0,3,0],ripple2=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,lastPaintGPU=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
- let boardState={chapter:0,rise:0};
+ let boardState={chapter:0,rise:0},pendingPaintTime=0;
  let shownMode='',anchorCache=null;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?0:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0;
  function show(mode){if(shownMode===mode&&root.dataset.renderer===mode)return;shownMode=mode;root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value)}
  function setData(key,value){if(root.dataset[key]!==value)root.dataset[key]=value}
- function invalidateLayout(){anchorCache=null;exhibitAnchors=null;onScroll()}
- if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{anchorCache=null;exhibitAnchors=null;onScroll()});for(const section of sections)observer.observe(section)}
+ function invalidateLayout(){anchorCache=null;exhibitAnchors=null;for(const group of sceneControls)group.bounds=null;onScroll()}
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(invalidateLayout);for(const section of sections)observer.observe(section)}
  function makeAtlas(){return ['#175bff','#237bff','#189dff','#3eb7ff'].map(color=>Array.from({length:6},(_,k)=>{
   const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d');if(!g)return a;
   g.strokeStyle='#102b79';g.lineWidth=2;g.beginPath();g.moveTo(48,31);g.quadraticCurveTo(51,60,48,94);g.stroke();
@@ -128,7 +129,7 @@ function mount(){
   }ctx.globalAlpha=1;return visible
  }
  function frame(ms){raf=0;if(document.hidden||dialogOpen||failed)return;
-  const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;
+  const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;pendingPaintTime=still?0:accumulatePaintTime(raw===0?0:pendingPaintTime,dt);
   if(still&&root.dataset.exhibitMode==='cinematic')setData('exhibitMode','fallback');
   if(!still){for(const wave of [ripple,ripple2]){wave[2]=Math.min(3,wave[2]+Math.min(.1,raw/1000));if(wave[2]>=3)wave[3]=0}time+=dt;shotClock+=Math.min(.25,raw/1000);const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;chapterPosition+=(chapterTarget-chapterPosition)*damp;scrollTravel*=Math.exp(-dt*2.7);windDirection+=(scrollDirection-windDirection)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;chapterPosition=chapterTarget;scrollTravel=0;windDirection=scrollDirection=1;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
@@ -141,14 +142,15 @@ function mount(){
   const profile=mobileRenderProfile(tier);
   const interval=native?(phone?Math.max(profile.interval,idleStage?31:0):idleStage?31:0):idleStage?32:0;
   if(renderer&&!still&&ms-lastPaintGPU<interval){schedule();return}lastPaintGPU=ms;
+  const paintDt=pendingPaintTime;pendingPaintTime=0;
   let cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
   // The outgoing exhibit descends before the next world object is drawn.
-  exhibitState=boardHandoff(exhibitState,exhibitIntent.index+1,exhibitIntent.lift,dt,still||!native);
+  exhibitState=boardHandoff(exhibitState,exhibitIntent.index+1,exhibitIntent.lift,paintDt,still||!native);
   const exhibit=exhibitState.chapter-1;
   if(still){exhibitApproach=0;framedExhibit=-1;}
   if(exhibit>=0&&(framedExhibit<0||exhibitApproach<.035))framedExhibit=exhibit;
   const targetApproach=exhibit===framedExhibit&&exhibit===exhibitIntent.index&&exhibit>=0?exhibitIntent.approach:0;
-  exhibitApproach+=(targetApproach-exhibitApproach)*(1-Math.exp(-dt*(targetApproach>exhibitApproach?4.8:6.4)));
+  exhibitApproach+=(targetApproach-exhibitApproach)*(1-Math.exp(-paintDt*(targetApproach>exhibitApproach?4.8:6.4)));
   if(exhibit<0&&exhibitApproach<.001){exhibitApproach=0;framedExhibit=-1;}
   if(!still&&native&&framedExhibit>=0)cam=exhibitCamera(cam,framedExhibit,exhibitApproach);
   const caption=Math.max(0,Math.min(1,(Math.min(exhibitState.rise,exhibitApproach)-.60)/.38));
@@ -162,13 +164,13 @@ function mount(){
   const glowLift=live&&!still?weight*.09+travel*.035+flow.energy*.075:0;
   const shot=transitionShot(progress,still),opacity=live?Math.min(1.12,chapterLight+glowLift):shot.opacity;
   let gpuExposure=false;
-  boardState=boardHandoff(boardState,Number(root.dataset.worldBoardChapter)||0,Number(root.dataset.worldBoardRise)||0,dt,still||!native);
+  boardState=boardHandoff(boardState,Number(root.dataset.worldBoardChapter)||0,Number(root.dataset.worldBoardRise)||0,paintDt,still||!native);
   const boardChapter=exhibitState.rise>.003?1:boardState.chapter,boardRise=exhibitState.rise>.003?exhibitState.rise:boardState.rise;
   // The installations gently displace the surrounding flowers as they rise.
   // Works in the existing wake uniforms; no extra flower draw or animation loop.
   const emergence=native&&!still&&boardChapter>0?Math.sin(Math.PI*boardRise)*.32:0;
   setData('sceneBoardChapter',String(boardChapter));setData('sceneBoardRise',boardRise.toFixed(3));
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[Math.min(1,wake+emergence),windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise,exhibit:exhibitState.rise>.003?exhibit:-1},economy:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:[-.55+.55*progress+(live?ix*weight*.25:0),.79,-.44]});gpuExposure=native&&stats.bloom;setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));setData('sceneExhibitTexture',String(stats.exhibitTextureReady));if(stats.boardsFailed){setData('exhibitBroken','true');setData('exhibitMode','fallback');}placeSceneControls(cam,boardState,native&&!still&&stats.boardsReady&&!stats.boardsFailed);setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[Math.min(1,wake+emergence),windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise,exhibit:exhibitState.rise>.003?exhibit:-1},economy:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:[-.55+.55*progress+(live?ix*weight*.25:0),.79,-.44]});gpuExposure=native&&stats.bloom;setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));setData('sceneExhibitTexture',String(stats.exhibitTextureReady));if(stats.boardsFailed){setData('exhibitBroken','true');setData('exhibitMode','fallback');}placeSceneControls(cam,boardState,native&&!still&&exhibitState.rise<=.003&&stats.boardTriangles>0&&stats.boardsReady&&!stats.boardsFailed);setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   setData('sceneIllumination',opacity.toFixed(3));
   setStyle(canvas,'transform',!live&&shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none');
   setData('sceneLift',(native?0:shot.lift).toFixed(3));
@@ -192,7 +194,7 @@ function mount(){
   const active=!still&&(target.progress<.999||moving||Math.abs(tw-weight)>.003||weight>.004||ripple[3]>0||ripple2[3]>0||live);setData('sceneActive',String(active));if(active)schedule();else last=null
  }
  function onScroll(){
-  const y=window.scrollY,now=performance.now();
+  const y=window.scrollY,now=performance.now();for(const group of sceneControls)group.bounds=null;
   target=root.dataset.navigation==='stage'?{progress:Math.min(1,Number(root.dataset.scenePosition)||0)}:scrollState(y,hero.offsetHeight,reduced());
   if(continuous()){
    const anchors=anchorCache??=sections.map((s,i)=>i===0?0:Math.max(0,s.getBoundingClientRect().top+y-innerHeight*.20));

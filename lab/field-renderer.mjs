@@ -41,7 +41,7 @@ void main(){
    float birth=1.-smoothstep(.26,.86,rise);
    float filament=.5+.5*sin(world.x*3.1-world.y*4.4+clock*1.6);
    vec3 blue=mix(vec3(.12,.29,.88),vec3(.35,.75,1.),pulse*.65+filament*.20);
-   if(material<9.5)col=mix(vec3(.20,.36,.60),vec3(.65,.82,.96),.30+.24*pulse+.14*birth);
+   if(material<9.5)col=mix(vec3(.13,.25,.43),vec3(.61,.79,.96),.19+.13*pulse+.28*birth);
    else if(material<10.5)col=mix(blue,vec3(.92,.98,1.),.48+.38*pulse)*(.72+.28*birth);
    else col=mix(vec3(.25,.39,.86),vec3(.69,.86,1.),pulse)*(.55+.35*birth);
   }

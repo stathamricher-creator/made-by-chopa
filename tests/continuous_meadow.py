@@ -77,7 +77,7 @@ with sync_playwright() as p:
                 shot('meadow-travel-finale')
             if n=='services':
                 scene=page.locator('[data-motion-scene=services]')
-                scene.scroll_into_view_if_needed()
+                scene.evaluate("e=>{const r=e.getBoundingClientRect();scrollBy({top:r.top+(r.height-innerHeight)*.5,behavior:'instant'})}")
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=services]').dataset.motionPhase)>.25")
                 page.wait_for_function("Number(document.documentElement.dataset.sceneBoardTriangles)>0 && document.documentElement.dataset.worldBoardChapter==='2'",timeout=30000)
                 shot('service-cinematic')

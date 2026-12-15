@@ -176,8 +176,8 @@ void main(){
     float grain=.5+.5*cos(across*19.+vUV.x*8.);
     float fold=smoothstep(.22,.96,across);
     color*=1.-close*(.25*fold+.12*(1.-root));
-    color+=close*(vec3(.055,.15,.35)*satin*.34+vec3(.065,.19,.42)*midrib*.24);
-    color+=close*vec3(.07,.20,.43)*contour*(.20+.12*grain);
+    color+=close*(mix(vec3(.045,.13,.31),vec3(.09,.23,.42),vAge)*satin*.34+vec3(.065,.19,.42)*midrib*.24);
+    color+=close*vec3(.065,.19,.40)*contour*(.18+.10*grain);
     color+=close*vec3(.035,.12,.28)*transmitted*.24;
    }
   }else if(vType<2.5){
