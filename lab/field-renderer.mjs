@@ -284,10 +284,24 @@ export function createRenderer(canvas,groups,meshFactory){
  const v=shader(gl.VERTEX_SHADER,VERTEX),f=shader(gl.FRAGMENT_SHADER,FRAGMENT),prog=gl.createProgram();
  gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);gl.deleteShader(v);gl.deleteShader(f);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
- gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uPitch','uTime','uSprite','uSpecies','uLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uMeadowWake','uCull','uBotanical'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+ gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uPitch','uTime','uSprite','uSpecies','uLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uMeadowWake','uCull','uBotanical','uArtFinish'].map(k=>[k,gl.getUniformLocation(prog,k)]));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
  const resources=[],batch=[];
- const cpuView=new Float64Array(9);
+ const cpuView=new Float64Array(9),planes=new Float64Array(24),cachedPlanes=new Float64Array(24);
+ const bounds=[0,0,0];for(const g of groups)for(const p of g.plants){bounds[0]=Math.max(bounds[0],Math.abs(Math.fround(p.x)));bounds[1]=Math.max(bounds[1],Math.abs(Math.fround(p.y)));bounds[2]=Math.max(bounds[2],Math.abs(Math.fround(p.z)));}
+ const margin=.22;let cacheValid=false,cacheReuse=false,cacheEpoch=0;
+ function updateFrustum(cam,enabled){
+  cacheReuse=false;if(!enabled){cacheValid=false;return;}
+  const [cx,cy,cz,cc,ss,ox,oy,mx,my]=cpuView;
+  const plane=(i,x,y,z,d,n)=>{const j=i*4;planes[j]=x/n;planes[j+1]=y/n;planes[j+2]=z/n;planes[j+3]=(d-x*cx-y*cy-z*cz)/n;};
+  plane(0,0,ss,cc,-.2,1);plane(1,0,-ss,-cc,120,1);
+  plane(2,ox,ss,cc,0,mx);plane(3,-ox,ss,cc,0,mx);
+  plane(4,0,ss+oy*cc,cc-oy*ss,0,my);plane(5,0,ss-oy*cc,cc+oy*ss,0,my);
+  let drift=0;
+  if(cacheValid)for(let i=0;i<24;i+=4){const d=Math.abs(planes[i]-cachedPlanes[i])*bounds[0]+Math.abs(planes[i+1]-cachedPlanes[i+1])*bounds[1]+Math.abs(planes[i+2]-cachedPlanes[i+2])*bounds[2]+Math.abs(planes[i+3]-cachedPlanes[i+3]);drift=Math.max(drift,d);}
+  if(cacheValid&&drift<margin*.96){cacheReuse=true;return;}
+  cachedPlanes.set(planes);cacheEpoch++;cacheValid=true;
+ }
  function build(g,mesh,sprite){
   const vao=gl.createVertexArray();resources.push(['vao',vao]);gl.bindVertexArray(vao);
   const buffer=(target,data)=>{const b=gl.createBuffer();resources.push(['buffer',b]);gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
@@ -306,7 +320,7 @@ export function createRenderer(canvas,groups,meshFactory){
   return {vao,count:mesh.indices.length,instances:g.plants.length,sprite,species:g.species,lod:g.lod,instanceBuffer,source:instances,packed:new Float32Array(instances.length),visible:new Uint8Array(g.plants.length),uploadedCount:g.plants.length,compacted:false};
  }
  const quad={positions:new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),normals:new Float32Array([0,0,-1,0,0,-1,0,0,-1,0,0,-1]),uvs:new Float32Array([0,0,1,0,1,1,0,1]),materials:new Uint8Array(4),indices:new Uint16Array([0,1,2,0,2,3])};
- for(const g of groups){if(!g.plants.length)continue;const sprite=build(g,quad,true);const detail=g.detail??(g.lod<2?(g.lod===0?2:0):-1);const mesh=detail>=0?build(g,meshFactory(g.species,detail),false):null;batch.push({sprite,mesh})}
+ for(const g of groups){if(!g.plants.length)continue;const detail=g.detail??(g.lod<2?(g.lod===0?2:0):-1);const mesh=detail>=0?build(g,meshFactory(g.species,detail),false):null;const sprite=mesh?null:build(g,quad,true);batch.push({group:g,sprite,mesh})}
 
  // Bounded, half-resolution, separable highlight bloom. Scene is RGBA8,
  // not HDR; preserve transparent background and the opaque petal detail.
@@ -408,16 +422,17 @@ export function createRenderer(canvas,groups,meshFactory){
  // CPU counterpart to the existing conservative GPU sphere test. Margin
  // exceeds the shader radius (6*size); the shader still clips every kept plant.
  // Preserve order, attributes and LOD. Upload only when membership changes.
- function selectInstances(a,enabled){
+ function selectInstances(a,enabled,cached){
   if(!enabled){
    if(a.compacted){gl.bindBuffer(gl.ARRAY_BUFFER,a.instanceBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,a.source);a.compacted=false;a.visible.fill(0);a.uploadedCount=a.instances;}
-   return a.instances;
+   a.cacheEpoch=-1;return a.instances;
   }
+  if(cached&&cacheReuse&&a.compacted&&a.cacheEpoch===cacheEpoch)return a.uploadedCount;
   const [cx,cy,cz,cc,ss,ox,oy,mx,my]=cpuView,src=a.source,mask=a.visible;
   let count=0,changed=!a.compacted;
   for(let i=0,j=0;i<a.instances;i++,j+=9){
    const dx=src[j]-cx,dy=src[j+1]-cy,dz=src[j+2]-cz,z=dy*ss+dz*cc,y=dy*cc-dz*ss;
-   const radius=6.15*src[j+3]+.025;
+   const radius=6.15*src[j+3]+.025+(cached?margin:0);
    const keep=z+radius>=.2&&z-radius<=120&&Math.abs(dx*ox)<=z+radius*mx&&Math.abs(y*oy)<=z+radius*my;
    const bit=keep?1:0;if(mask[i]!==bit){mask[i]=bit;changed=true;}count+=bit;
   }
@@ -427,7 +442,7 @@ export function createRenderer(canvas,groups,meshFactory){
    if(count){gl.bindBuffer(gl.ARRAY_BUFFER,a.instanceBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,a.packed,0,count*9);}
    a.compacted=true;a.uploadedCount=count;
   }
-  return count;
+  a.cacheEpoch=cached?cacheEpoch:-1;return count;
  }
  function draw(cam,time,mode,optics={}){
   if(gl.isContextLost())throw Error('context lost');
@@ -442,15 +457,16 @@ export function createRenderer(canvas,groups,meshFactory){
   if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}
   let boardTriangles=0;
   if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time,optics.boards.exhibit)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
-  gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);gl.uniform1i(u.uCull,optics.cull===true?1:0);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(u.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(u.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(u.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(u.uMeadowWake,...(optics.meadowWake||[0,0]));gl.uniform1i(u.uBotanical,optics.botanical===true?1:0);
+  gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);gl.uniform1i(u.uCull,optics.cull===true?1:0);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(u.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(u.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(u.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(u.uMeadowWake,...(optics.meadowWake||[0,0]));gl.uniform1i(u.uBotanical,optics.botanical===true?1:0);gl.uniform1i(u.uArtFinish,optics.artFinish===true?1:0);
   const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);gl.uniform1f(u.uNeon,neon);
   const cpuCull=optics.cpuCull===true&&optics.cull===true;
   if(cpuCull){const ox=cam.f/cam.aspect,oy=cam.f;cpuView.set([cam.x,cam.y,cam.z,Math.cos(cam.pitch),Math.sin(cam.pitch),ox,oy,Math.sqrt(1+ox*ox),Math.sqrt(1+oy*oy)]);}
+  const cached=cpuCull&&optics.cacheCull===true;updateFrustum(cam,cached);
   let calls=0,triangles=0,instances=0,submitted=0,submittedTriangles=0;
-  for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:b.sprite;const n=selectInstances(a,cpuCull);instances+=a.instances;triangles+=a.count/3*a.instances;if(!n)continue;gl.bindVertexArray(a.vao);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
+  for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:(b.sprite??=build(b.group,quad,true));const n=selectInstances(a,cpuCull,cached);instances+=a.instances;triangles+=a.count/3*a.instances;if(!n)continue;gl.bindVertexArray(a.vao);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
   gl.bindVertexArray(null);
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
-  if(optical)finishPost(strength,contact,cam,neon,optics);if(++drawCount===1||drawCount%120===0){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {calls,triangles,instances,submitted,submittedTriangles,cpuCull,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,exhibitTextureReady:boardTriangles>0&&optics.boards?.exhibit>=0&&!!boards?.exhibitReady,boardsFailed};
+  if(optical)finishPost(strength,contact,cam,neon,optics);if(++drawCount===1||drawCount%120===0){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers:resources.filter(x=>x[0]==='buffer').length,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,exhibitTextureReady:boardTriangles>0&&optics.boards?.exhibit>=0&&!!boards?.exhibitReady,boardsFailed};
  }
  function dispose(){boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
  return {draw,dispose};

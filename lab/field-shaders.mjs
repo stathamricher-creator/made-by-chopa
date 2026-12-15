@@ -16,7 +16,7 @@ uniform vec3 uSceneFlow; // spatial handoff: phase, energy, bank direction
 uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
-uniform bool uSprite,uCull;
+uniform bool uSprite,uCull,uArtFinish;
 out vec3 vNormal,vView,vWorld;
 out vec2 vUV;
 out float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
@@ -87,8 +87,10 @@ void main(){
   float lean=-.55+.18*sin(aPose.z);p.yz=rot(lean)*p.yz;n.yz=rot(lean)*n.yz;
  }
  float h=max(0.,p.y);
- p.x+=wind*h*h;p.z+=side*h*h;
- n.y-=2.*h*(wind*n.x+side*n.z);
+ float flex=h*h,derivative=2.*h;
+ if(uArtFinish){float elastic=.08*gust+.045*local;flex*=1.+elastic*h;derivative+=3.*elastic*h*h;}
+ p.x+=wind*flex;p.z+=side*flex;
+ n.y-=derivative*(wind*n.x+side*n.z);
  vec3 d=aOrigin.xyz+p*aOrigin.w-uCamera;
  float y=d.y*cp-d.z*sp,z=d.y*sp+d.z*cp;
  float near=.2,far=120.;
@@ -100,7 +102,7 @@ precision highp float;
 in vec3 vNormal,vView,vWorld;
 in vec2 vUV;
 in float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
-uniform bool uSprite,uBotanical;uniform float uSpecies;
+uniform bool uSprite,uBotanical,uArtFinish;uniform float uSpecies;
 uniform vec3 uLight;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
@@ -179,6 +181,13 @@ void main(){
     color+=close*(mix(vec3(.045,.13,.31),vec3(.09,.23,.42),vAge)*satin*.34+vec3(.065,.19,.42)*midrib*.24);
     color+=close*vec3(.065,.19,.40)*contour*(.18+.10*grain);
     color+=close*vec3(.035,.12,.28)*transmitted*.24;
+    if(uArtFinish){
+     // A broad silk reflection follows the petal curvature, with deeper folds
+     // and a colder tip. Reuse root, midrib, grain and satin already computed.
+     float silk=(1.-fold)*satin*(.65+.35*grain);
+     color+=close*vec3(.045,.15,.29)*(silk*.24+midrib*.11+tip*contour*.08);
+     color*=1.-close*fold*(1.-root)*.065;
+    }
    }
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.012,.035,.105):vec3(.023,.08,.23);

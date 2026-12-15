@@ -270,19 +270,20 @@ export function exhibitCamera(cam,index,approach){
  return shot;
 }
 
-export function meadowFlight(cam,chapter,time,still=false){
+export function meadowFlight(cam,chapter,time,still=false,focus=0){
  if(still)return cam;
  const p=2*Math.PI*((Number.isFinite(time)?time:0)%24)/24;
  const u=Math.min(1,Math.max(0,chapter)),k=u*u*(3-2*u);
  const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
- const a=(.74+.48*k)*(1-.53*portrait),b=.38+.25*k;
+ const settled=Math.max(0,Math.min(1,focus)),orbit=1-.62*settled*settled*(3-2*settled);
+ const a=(.74+.48*k)*(1-.53*portrait)*orbit,b=(.38+.25*k)*orbit;
  // An approach curve on the physical rail: reverses exactly when the visitor
  // scrolls back. Integer chapter compositions and the 24s idle orbit remain.
  const station=Math.max(0,Math.min(4,chapter)),fraction=station-Math.floor(station);
  const approach=Math.sin(Math.PI*fraction)**2,side=Math.floor(station)%2===0?1:-1;
  return {...cam,x:cam.x*(1-.82*portrait*k)-.06*portrait*k+a*Math.sin(p)+side*approach*(.30-.12*portrait),
   z:cam.z+b*(Math.cos(p)-1)-.37*approach,
-  y:cam.y+(.12+.08*k)*Math.sin(p*2)+.13*approach,pitch:cam.pitch-.012*Math.sin(p)-.022*approach};
+  y:cam.y+(.12+.08*k)*Math.sin(p*2)*orbit+.13*approach,pitch:cam.pitch-.012*Math.sin(p)*orbit-.022*approach};
 }
 
 // Project actionable points from the same world faces and UV positions as the

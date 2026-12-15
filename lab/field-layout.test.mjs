@@ -178,3 +178,12 @@ for(const density of [.25,1,2]){
  assert.equal(groupBotanicalField(p).flatMap(g=>g.plants).length,p.length);
 }
 console.log('Luminous foreground: near depth, deterministic population and full LOD coverage');
+
+for(const [w,h] of [[390,844],[1440,810]]){
+ const cam=meadowCamera(w,h,0,0,1.2,5);
+ const drift=focus=>Math.abs(meadowFlight(cam,1.2,6,false,focus).x-meadowFlight(cam,1.2,18,false,focus).x);
+ assert(drift(1)<drift(0)*.4);
+ assert.deepEqual(meadowFlight(cam,1.2,6,true,1),cam);
+ assert.deepEqual(meadowFlight(cam,1.2,6,false,0),meadowFlight(cam,1.2,6));
+}
+console.log('Exhibit-focused flight remains reversible and reduces settled lateral drift.');
