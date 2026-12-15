@@ -34,7 +34,17 @@ void main(){
  if(material>5.5){
   if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.039,.08,.113)*(sweep*.31+edge*.32);}
   else if(material<7.5){col=mix(vec3(.085,.20,.27),vec3(.57,.86,.92),.30+.59*edge)*(.82+.18*glow);}
-  else{col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
+  else if(material<8.5){col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
+  else{
+   // World-space travelling light. No distortion or overlay on the artwork.
+   float pulse=.5+.5*sin(clock*1.35-world.y*2.7+world.x*1.8);
+   float birth=1.-smoothstep(.26,.86,rise);
+   float filament=.5+.5*sin(world.x*3.1-world.y*4.4+clock*1.6);
+   vec3 blue=mix(vec3(.12,.29,.88),vec3(.35,.75,1.),pulse*.65+filament*.20);
+   if(material<9.5)col=blue*(.42+.25*pulse+.18*birth);
+   else if(material<10.5)col=mix(blue,vec3(.92,.98,1.),.48+.38*pulse)*(.72+.28*birth);
+   else col=mix(vec3(.25,.39,.86),vec3(.69,.86,1.),pulse)*(.55+.35*birth);
+  }
  }
  else if(material<.5){col=texture(atlas,tex).rgb;col+=vec3(.038,.085,.15)*(sweep*.43+edge*.45)*glow;}
  else if(material<1.5){col=mix(vec3(.032,.067,.097),vec3(.067,.20,.27),mineral*.42+edge*.38)+vec3(.12,.29,.45)*edge;}
@@ -162,7 +172,11 @@ function createBoardRenderer(gl,compile){
    if(exhibit>=0){
     // Floating optical apertures. The project occupies the lens; everything
     // around it is negative space. No pedestal, face label or opaque backing.
-    const ease=b.rise*b.rise*(3-2*b.rise),scale=.07+.93*ease;
+    const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+    // A portal blooms before its image: the aperture expands first, the
+    // image follows. Both close along the same reversible scroll timeline.
+    const portalScale=.09+.91*smooth(b.rise/.86);
+    const scale=.07+.93*smooth((b.rise-.10)/.90);
     const cy=y+b.height*.5,wx=w*scale,hy=b.height*.5*scale;
     const cut=[.16,.24,.14][exhibit], outline=(inset,z)=>[
      [-1+cut,-1],[1-cut,-1],[1,-1+cut],[1,1-cut],[1-cut,1],[-1+cut,1],[-1,1-cut],[-1,-1+cut]
@@ -172,26 +186,55 @@ function createBoardRenderer(gl,compile){
      const x=(v[0]+wx)/Math.max(.01,2*wx),h=(v[1]-cy+hy)/Math.max(.01,2*hy);
      return [...p(...v),uv0[0]+x*(uv1[0]-uv0[0]),uv0[1]+h*(uv1[1]-uv0[1]),6];
     };
-    for(let i=0;i<front.length;i++){
+    if(b.rise>.10)for(let i=0;i<front.length;i++){
      const j=(i+1)%front.length;vertices.push(...uvVertex([0,cy,-.054]),...uvVertex(front[i]),...uvVertex(front[j]));
      quad(p(...front[i]),p(...front[j]),p(...lip[j]),p(...lip[i]),7);
      quad(p(...lip[i]),p(...lip[j]),p(...rear[j]),p(...rear[i]),1);
     }
-    // A wide optic arc on the horizontal projects and two narrow crescents
-    // on Atelier's portrait. They curve behind rather than masking the work.
-    const orbit=(phase,extent,height,slant)=>{
-     const at=t=>{
-      const a=phase+t*Math.PI*[1.05,.64,1.18][exhibit],x=Math.cos(a)*extent*scale;
-      const yy=cy+Math.sin(a)*height*scale+x*slant,z=.24+Math.sin(a+phase)*.31;
-      const r=(.014+.036*Math.sin(Math.PI*t))*scale;
-      return [p(x,yy-r,z),p(x,yy+r,z+.024)];
-     };
-     for(let i=0;i<20;i++){const a=at(i/20),b=at((i+1)/20);quad(a[0],a[1],b[1],b[0],8);}
+    // Three differently proportioned, open celestial apertures. The path
+    // follows a rounded superellipse, outside the rectangular artwork, and
+    // curves behind it in genuine depth. Deliberate gaps preserve negative
+    // space; a narrow luminous filament sits inside each broader blue ribbon.
+    const power=[.58,.72,.54][exhibit],rx=w*[1.22,1.30,1.23][exhibit],ry=b.height*.5*[1.24,1.14,1.27][exhibit];
+    const signed=(x,e)=>Math.sign(x)*Math.pow(Math.abs(x),e);
+    const portalPoint=(a,radial,z)=>{
+     const x=signed(Math.cos(a),power)*rx*portalScale*radial;
+     const yy=cy+signed(Math.sin(a),power)*ry*portalScale*radial;
+     return p(x,yy,z+.14*Math.sin(a*2+exhibit));
     };
-    orbit(-.69,1.21*w,b.height*.66,-.13);orbit(2.58,1.16*w,b.height*.61,.13);
+    const arc=(phase,span,layer,steps)=>{
+     const at=t=>{
+      const a=phase+t*span;
+      const taper=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.55);
+      const width=(.012+.033*taper)*(layer===0?1:.43);
+      const offset=layer===0?1:1.04;
+      const z=layer===0?.34:.53;
+      return [portalPoint(a,offset-width,z),portalPoint(a,offset+width,z+.015),
+       portalPoint(a,offset-width*.23,z-.012),portalPoint(a,offset+width*.23,z-.009)];
+     };
+     for(let i=0;i<steps;i++){
+      const a=at(i/steps),d=at((i+1)/steps);
+      quad(a[0],a[1],d[1],d[0],9);
+      quad(a[2],a[3],d[3],d[2],10);
+     }
+    };
+    const offset=[-.83,-1.10,-.58][exhibit];
+    arc(offset,Math.PI*.89,0,24);
+    arc(offset+Math.PI,Math.PI*.89,0,24);
+    arc(offset+.45,Math.PI*.51,1,16);
+    arc(offset+Math.PI+.45,Math.PI*.51,1,16);
+    // Small faceted light seeds at the ends. Their size is world-space,
+    // so they recede with the camera instead of reading as UI decoration.
+    for(const a of [offset,offset+Math.PI,offset+Math.PI*.89,offset+Math.PI*1.89]){
+     const radial=1.008,z=.36,d=.021*portalScale;
+     const center=portalPoint(a,radial,z);
+     const left=portalPoint(a-.019,radial,z),right=portalPoint(a+.019,radial,z);
+     const top=portalPoint(a,radial+d,z-.025),bottom=portalPoint(a,radial-d,z-.025);
+     quad(left,top,right,bottom,11);
+    }
     // Faint spill in the grass: a broken ellipse following the actual terrain.
     // The stems can occlude it; no screen-space drop shadow under the project.
-    const pool=(angle,r)=>{const x=b.x+Math.cos(angle)*wx*1.14*r,z=b.z+Math.sin(angle)*.92*scale*r;return [x,cinematicHeight(x,z)+.023,z];};
+    const pool=(angle,r)=>{const x=b.x+Math.cos(angle)*w*portalScale*1.16*r,z=b.z+Math.sin(angle)*.92*portalScale*r;return [x,cinematicHeight(x,z)+.023,z];};
     for(let i=0;i<24;i++)if(i%6<4){
      const a=i/24*Math.PI*2,n=(i+1)/24*Math.PI*2;
      quad(pool(a,.95),pool(n,.95),pool(n,1.018),pool(a,1.018),4);

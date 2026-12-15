@@ -23,6 +23,12 @@ with sync_playwright() as p:
             report.append({'stem':stem,'home':snap(page,stem+'-home')})
             for i,key in enumerate(['account','nails','chopa']):
                 action=page.locator('[data-project='+key+']')
+                # Capture a genuine mid-unfurl frame in the same scroll route.
+                # At 0.39 viewport before the centre, storyboard lift is ~0.5.
+                if i==0:
+                    action.evaluate("e=>{const r=e.closest('article').getBoundingClientRect();scrollBy({top:r.top+r.height*.46-innerHeight*.86,behavior:'instant'})}")
+                    wait(page,"()=>{const d=document.documentElement.dataset;const q=Number(d.sceneExhibitRise);return d.sceneExhibit==='0'&&q>.25&&q<.75&&Number(d.sceneBoardTriangles)>0}")
+                    report.append({'stem':stem,'case':'account-opening','stats':snap(page,stem+'-opening')})
                 action.evaluate("e=>{const r=e.closest('article').getBoundingClientRect();scrollBy({top:r.top+r.height*.46-innerHeight*.47,behavior:'instant'})}")
                 wait(page,"i=>{const d=document.documentElement.dataset;return d.sceneExhibit===String(i)&&Number(d.sceneExhibitRise)>.95&&Number(d.sceneExhibitApproach)>.85&&d.sceneExhibitTexture==='true'}",i)
                 report.append({'stem':stem,'case':key,'stats':snap(page,stem+'-'+key)})
