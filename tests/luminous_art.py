@@ -39,6 +39,7 @@ with sync_playwright() as p:
                 assert page.locator('#night-sky .astral-depth path').count()==3
                 assert page.locator('#night-sky .astral-depth ellipse').count()==2
                 assert page.locator('.studio-process-labels text').count()==4
+                assert page.locator('#services [data-studio-service]').count()==5
             report.append({'stem':stem,'home':home})
             if version=='candidate':
                 page.evaluate("""()=>window.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',clientX:innerWidth*.45,clientY:innerHeight*.72,bubbles:true}))""")

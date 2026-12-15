@@ -382,7 +382,7 @@ export function createRenderer(canvas,groups,meshFactory){
    instances[offset++]=p.size;instances[offset++]=p.rotation;instances[offset++]=p.tilt;
    instances[offset++]=p.phase;instances[offset++]=p.age;instances[offset++]=p.color;
   }
-  const localBounds=[0,0,0];for(let j=0;j<instances.length;j+=9){for(let k=0;k<3;k++)localBounds[k]=Math.max(localBounds[k],Math.abs(instances[j+k]));}
+  const localBounds=[0,0,0],cullRadii=new Float64Array(g.plants.length);for(let j=0;j<instances.length;j+=9){for(let k=0;k<3;k++)localBounds[k]=Math.max(localBounds[k],Math.abs(instances[j+k]));cullRadii[j/9]=6.15*instances[j+3]+.025;}
   const instanceBuffer=gl.createBuffer();resources.push(['buffer',instanceBuffer]);allocatedBuffers++;gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,instances,gl.DYNAMIC_DRAW);
   for(const [loc,n,offset] of [[4,4,0],[5,4,16],[6,1,32]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset);gl.vertexAttribDivisor(loc,1)}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geom.index);
@@ -394,7 +394,7 @@ export function createRenderer(canvas,groups,meshFactory){
    for(const [loc,n,offset] of [[4,4,0],[5,4,16]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset);}
   }
   gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
-  return {vao,motionBuffer,motionVao,count:mesh.indices.length,instances:g.plants.length,sprite,species:g.species,lod:g.lod,instanceBuffer,source:instances,packed:new Float32Array(instances.length),visible:new Uint8Array(g.plants.length),uploadedCount:g.plants.length,compacted:false,localBounds,localPlanes:new Float64Array(24),localValid:false};
+  return {vao,motionBuffer,motionVao,count:mesh.indices.length,instances:g.plants.length,sprite,species:g.species,lod:g.lod,instanceBuffer,source:instances,packed:new Float32Array(instances.length),visible:new Uint8Array(g.plants.length),uploadedCount:g.plants.length,compacted:false,cullRadii,localBounds,localPlanes:new Float64Array(24),localValid:false};
  }
  const quad={positions:new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),normals:new Float32Array([0,0,-1,0,0,-1,0,0,-1,0,0,-1]),uvs:new Float32Array([0,0,1,0,1,1,0,1]),materials:new Uint8Array(4),indices:new Uint16Array([0,1,2,0,2,3])};
  for(const g of groups){if(!g.plants.length)continue;const detail=g.detail??(g.lod<2?(g.lod===0?2:0):-1);const mesh=detail>=0?build(g,meshFactory(g.species,detail),false):null;const sprite=mesh?null:build(g,quad,true);batch.push({group:g,sprite,mesh})}
@@ -506,6 +506,8 @@ export function createRenderer(canvas,groups,meshFactory){
    a.cacheEpoch=-1;a.localValid=false;return a.instances;
   }
   if(cached&&a.compacted&&a.localValid){
+   // A global cache hit is exact for batches scanned in that same epoch.
+   if(cacheReuse&&a.cacheEpoch===cacheEpoch)return a.uploadedCount;
    // Each batch retains the exact planes used for its last conservative scan.
    // Nearby meshes do not inherit the distant field's enormous motion bounds.
    let drift=0;const b=a.localBounds,p=a.localPlanes;
@@ -516,7 +518,7 @@ export function createRenderer(canvas,groups,meshFactory){
   let count=0,changed=!a.compacted;cullScans++;
   for(let i=0,j=0;i<a.instances;i++,j+=9){
    const dx=src[j]-cx,dy=src[j+1]-cy,dz=src[j+2]-cz,z=dy*ss+dz*cc,y=dy*cc-dz*ss;
-   const radius=6.15*src[j+3]+.025+(cached?margin:0);
+   const radius=a.cullRadii[i]+(cached?margin:0);
    const keep=z+radius>=.2&&z-radius<=120&&Math.abs(dx*ox)<=z+radius*mx&&Math.abs(y*oy)<=z+radius*my;
    const bit=keep?1:0;if(mask[i]!==bit){mask[i]=bit;changed=true;}count+=bit;
   }

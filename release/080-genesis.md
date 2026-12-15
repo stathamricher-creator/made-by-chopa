@@ -1,0 +1,3 @@
+# 0.80 Genesis
+
+Integrated #5–#9: Astral World, Living Nature, Spatial Gallery and Living Studio. Final renderer optimization caches immutable conservative culling radii at Float64 precision and reuses frustum membership on exact matching cache epochs; original comparisons, margins, order, count, meshes, texture assets, render scale, lighting and animation retained. Existing root/portfolio tests, fixed-frame render parity against 0.79 and live Retina comparison in Chromium/WebKit are required. No claim of physical iPhone 60 FPS until measured. Isolated combined preview only; preserve older releases.
