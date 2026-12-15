@@ -1,0 +1,95 @@
+/* The first shot keeps a dark optical interval between sky and flowers,
+   so the name can float in negative space without a card or blur backing. */
+#night-sky{
+ background:
+  radial-gradient(ellipse at 70% 91%,#375aa326 0%,#192e6d13 28%,transparent 62%),
+  radial-gradient(ellipse at 20% 81%,#30468e16 0%,transparent 49%),
+  linear-gradient(180deg,#030511 0%,#070d236c 71%,transparent);
+ height:61vh;height:61svh;
+ -webkit-mask-image:linear-gradient(#000 0 72%,#000b 86%,transparent);
+ mask-image:linear-gradient(#000 0 72%,#000b 86%,transparent)
+}
+html[data-navigation=continuous] #home .hero-content{transform:translateY(-9svh)}
+html[data-navigation=continuous] #home .eyebrow{letter-spacing:.25em;color:#e1e9fa;text-shadow:0 2px 7px #020617}
+html[data-navigation=continuous] #home h1{color:#f4f8ff;text-shadow:0 3px 15px #020410bb;letter-spacing:-.057em}
+html[data-navigation=continuous] #home .hero-content p{color:#e2ebfb;text-shadow:0 2px 7px #020410,0 2px 15px #020410}
+html[data-navigation=continuous] #home .hero-content::before{content:none}
+html[data-exhibit-mode=cinematic][data-scene-exhibit]:not([data-scene-exhibit="-1"]) #meadow-traces{visibility:hidden}
+@media(max-width:700px){
+ #night-sky{height:52vh;height:52svh}
+ html[data-navigation=continuous] #home .hero-content{transform:translateY(-14svh)}
+ html[data-navigation=continuous] #home .hero-content p{font-size:clamp(12px,3.8vw,15px);margin-top:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ html[data-navigation=continuous] #home .hero-content{transform:translateY(-3svh)}
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{bottom:15svh}
+ @media(max-width:700px){
+  html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{bottom:22svh}
+  html[data-navigation=continuous] #home .hero-content{transform:translateY(-13svh)}
+ }
+}
+
+/* Static atmospheric halo: no filter, no extra animated DOM or GPU pass. */
+#night-sky svg{opacity:.94}
+
+/* 0.69 Celestial Studio: layered sky, editorial assembly, no blur filters or additional render pass. */
+#night-sky{background:radial-gradient(ellipse at 68% 89%,#426dc63d 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 18% 66%,#564c9920 0%,transparent 48%),linear-gradient(180deg,#030511 0%,#070d236c 71%,transparent)}
+#night-sky .studio-dust{transform-origin:50% 50%;animation:studio-dust-drift 32s ease-in-out infinite alternate;opacity:.7}
+@keyframes studio-dust-drift{from{transform:translate(-5px,0);opacity:.48}to{transform:translate(5px,-3px);opacity:.82}}
+#night-sky .sky-star-cluster{transform-origin:50% 50%;animation-name:studio-stars}
+@keyframes studio-stars{0%,12%{opacity:.42;transform:translate(-1px,0)}62%{opacity:.76}100%{opacity:.98;transform:translate(2px,-1px)}}
+.studio-case-no{display:inline-block;font-variant-numeric:tabular-nums;font-weight:650;color:#9fd7ff;border-right:1px solid #93caff77;padding-right:7px;margin-right:5px}
+.process-scene .studio-process-orbit{opacity:var(--assembly,1)}
+.process-scene .studio-process-orbit path{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--assembly,1))}
+.process-scene .studio-process-labels{opacity:var(--assembly,1);transform:translateY(calc((1 - var(--assembly,1))*12px))}
+@media(prefers-reduced-motion:no-preference){
+ .process-scene .build-layer{opacity:calc(.12 + .88*var(--studio-stage,var(--scene-phase,1)))}
+ .process-scene .layer-one{transform:translate3d(calc((1 - var(--studio-stage,1))*-22px),calc((1 - var(--studio-stage,1))*34px),0)}
+ .process-scene .layer-two{transform:translate3d(calc((1 - var(--studio-stage,1))*34px),calc((1 - var(--studio-stage,1))*44px),0)}
+ .process-scene .layer-three{transform:translate3d(calc((1 - var(--studio-stage,1))*-34px),calc((1 - var(--studio-stage,1))*60px),0)}
+ .process-scene .layer-four{transform:translate3d(0,calc((1 - var(--studio-stage,1))*-35px),0)}
+ html[data-navigation=continuous] #process .step .process-diagram{translate:calc(var(--studio-direction,1)*(1 - var(--step-draw,1))*22px) 0;scale:calc(.96 + .04*var(--step-draw,1))}
+}
+html[data-motion=paused] #night-sky .studio-dust{animation:none}
+body:has(#modal[open]) #night-sky .studio-dust{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#night-sky .studio-dust{animation:none}.process-scene .studio-process-labels{transform:none;opacity:1}}
+
+/* 0.71: preserve star density, reduce animated SVG transform repaint on mobile. */
+#night-sky .studio-dust{animation:studio-dust-twinkle 32s ease-in-out infinite alternate}
+@keyframes studio-dust-twinkle{from{opacity:.48}to{opacity:.82}}
+#night-sky .sky-star-cluster{animation-name:sky-breathe}
+#night-sky{background:radial-gradient(ellipse at 68% 89%,#426dc63d 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 20% 54%,#504b8f22 0%,transparent 51%),linear-gradient(180deg,#030511 0%,#070d236c 71%,transparent)}
+html[data-motion=paused] #night-sky .studio-dust{animation:none}
+@media(prefers-reduced-motion:reduce){#night-sky .studio-dust{animation:none}}
+.service-scene .service-phone-shell{transform-box:fill-box;transform-origin:center;opacity:var(--assembly,1);transform:translateY(calc((1 - var(--assembly,1))*48px))}
+@media(prefers-reduced-motion:reduce){.service-scene .service-phone-shell{transform:none;opacity:1}}
+
+/* 0.72 Starlight: static fine star band, low-cost opacity-only twinkle. */
+#night-sky{background:radial-gradient(ellipse at 63% 82%,#426dc646 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 15% 34%,#54478525,transparent 55%),radial-gradient(ellipse at 91% 11%,#35588a25,transparent 44%),linear-gradient(180deg,#020410 0%,#070d236c 71%,transparent)}
+#night-sky .starlight-band{opacity:.86}
+#night-sky .sky-star-cluster{animation-timing-function:ease-in-out}
+@media(prefers-reduced-motion:no-preference){
+ html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row summary>:is(h3,p){translate:calc(var(--service-side,1)*(1 - var(--row-phase,1))*17px) calc((1 - var(--row-phase,1))*9px);opacity:calc(.48 + .52*var(--row-phase,1))}
+ html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row summary>:is(span:not(.glass-light)){translate:0 calc((1 - var(--row-phase,1))*7px)}
+ html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row summary:focus-within>*{translate:none;opacity:1}
+ html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row[open] .service-visual{animation:starlight-service-enter .48s cubic-bezier(.16,.76,.25,1) both}
+ @keyframes starlight-service-enter{from{opacity:.45;transform:translate3d(0,15px,0) scale(.98)}to{opacity:1;transform:none}}
+}
+
+/* 0.75 Celestial Odyssey — stationary, high-resolution vector celestial panorama. */
+#night-sky{height:64svh;background:radial-gradient(ellipse at 68% 89%,#426dc64b 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 20% 28%,#6255a02c,transparent 56%),radial-gradient(ellipse at 92% 10%,#35588a25,transparent 44%),linear-gradient(180deg,#01030c 0%,#060b1d85 70%,transparent)}
+#night-sky .odyssey-nebula{opacity:.94}
+@media(max-width:700px){#night-sky{height:54svh}}
+.odyssey-signal{display:inline-block;width:6px;height:6px;border-radius:50%;background:#c9eaff;box-shadow:0 0 8px #80b7ff;margin-right:5px;vertical-align:1px}
+html[data-navigation=continuous] #home .hero-content h1{text-shadow:0 2px 10px #020613,0 0 22px #518bff30}
+
+/* Astral World: restrained split lighting and vector sky with no animated filters. */
+#night-sky{height:66svh;background:radial-gradient(ellipse at 68% 89%,#426dc64b 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 18% 24%,#6255a031,transparent 56%),radial-gradient(ellipse at 89% 19%,#365f9a2c,transparent 44%),linear-gradient(180deg,#01030b 0%,#060b1d85 70%,transparent)}
+#night-sky .astral-depth{opacity:.94}
+@media(max-width:700px){#night-sky{height:56svh}}
+html[data-navigation=continuous] #home .hero-content h1{text-shadow:0 2px 10px #020613,0 0 17px #518bff30}
+
+/* Living Studio: existing illustrations assemble with each disclosure; no extra animation loop. */
+@media(prefers-reduced-motion:no-preference){html[data-navigation=continuous]:not([data-motion=paused]) #services [data-studio-service][open] .service-visual .service-geometry{animation:studio-detail-assemble .65s cubic-bezier(.16,.76,.25,1) both;transform-box:fill-box;transform-origin:center}html[data-navigation=continuous]:not([data-motion=paused]) #services [data-studio-service][open] .service-detail-copy{animation:studio-copy-arrival .42s ease-out both}@keyframes studio-detail-assemble{from{opacity:.15;transform:translateY(9px) scale(.93)}to{opacity:1;transform:none}}@keyframes studio-copy-arrival{from{opacity:.45;transform:translateY(6px)}to{opacity:1;transform:none}}}
