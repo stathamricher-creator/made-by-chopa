@@ -9,7 +9,8 @@ void main(){
  // A slow, individually phased drift. The rare near motes have a broader
  // orbit; the far ones remain pinpoints. Still one depth-tested point batch.
  float firefly=smoothstep(.86,.98,seed.w);
- vec3 p=seed.xyz+vec3(sin(time*.42+phase)*(.55+.35*firefly),sin(time*.68+phase*2.)*(.33+.25*firefly),cos(time*.24+phase)*.48);
+ float breeze=sin(time*.31-seed.z*.11);
+ vec3 p=seed.xyz+vec3(sin(time*.42+phase)*(.55+.35*firefly)+.24*breeze,sin(time*.68+phase*2.)*(.33+.25*firefly)+.14*breeze,cos(time*.24+phase)*.48);
  p.y+=firefly*.16*sin(time*.27+phase*3.);
  if(wake.x>0.){float dz=(p.z-camera.z-4.)/5.;float dx=(p.x-camera.x)/5.;float w=wake.x*exp(-dz*dz-dx*dx);p+=vec3(clamp(dx,-1.,1.)*w*.65,w*.25,-wake.y*w*.72);}
  vec3 d=p-camera;float c=cos(pitch),s=sin(pitch),y=d.y*c-d.z*s,z=d.y*s+d.z*c;

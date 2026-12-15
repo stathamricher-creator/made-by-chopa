@@ -36,7 +36,7 @@ void main(){
  }
  // Two travelling gust fronts, slow coherent wind and independent local flutter.
  float gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
- float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25);
+ float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25+(gust-.5)*.64);
  float local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
  float proximity=1.-smoothstep(8.,24.,aOrigin.z);
  float wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
@@ -128,7 +128,7 @@ void main(){
  }
  float zone=smoothstep(.15,.55,abs(vWorld.x)/max(1.,vWorld.z));
  float foreground=1.-smoothstep(8.,30.,vDepth);
- vec3 bankTint=mix(vec3(.015,.28,1.),vec3(.04,.55,1.),smoothstep(-2.,2.,vWorld.x));float crest=.5+.5*sin(uTime*.72-vDepth*.24+vPhase*.22);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
+ vec3 bankTint=mix(vec3(.015,.28,1.),vec3(.04,.55,1.),smoothstep(-2.,2.,vWorld.x));float crest=.5+.5*sin(uTime*.72-vWorld.z*.24+vWorld.x*.18+vPhase*.10);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
  if(uSprite){
   vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase+vTwist,r=length(p)/(1.+.18*vResponse);
   float count=petals(uSpecies);float petal=.33+.47*pow(abs(cos(a*count*.5)),1.6+.7*sin(vPhase));
