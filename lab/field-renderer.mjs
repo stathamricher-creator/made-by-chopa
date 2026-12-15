@@ -507,7 +507,7 @@ export function createRenderer(canvas,groups,meshFactory){
   }
   if(cached&&a.compacted&&a.localValid){
    // A global cache hit is exact for batches scanned in that same epoch.
-   if(cacheReuse&&a.cacheEpoch===cacheEpoch)return a.uploadedCount;
+   if(cacheReuse&&a.cacheEpoch===cacheEpoch&&a.globalAligned)return a.uploadedCount;
    // Each batch retains the exact planes used for its last conservative scan.
    // Nearby meshes do not inherit the distant field's enormous motion bounds.
    let drift=0;const b=a.localBounds,p=a.localPlanes;
@@ -528,7 +528,7 @@ export function createRenderer(canvas,groups,meshFactory){
    if(count){gl.bindBuffer(gl.ARRAY_BUFFER,a.instanceBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,a.packed,0,count*9);instanceUploads++;}
    a.compacted=true;a.uploadedCount=count;
   }
-  a.cacheEpoch=cached?cacheEpoch:-1;a.localValid=cached;if(cached)a.localPlanes.set(planes);return count;
+  a.cacheEpoch=cached?cacheEpoch:-1;a.localValid=cached;a.globalAligned=cached&&!cacheReuse;if(cached)a.localPlanes.set(planes);return count;
  }
  function draw(cam,time,mode,optics={}){
   if(gl.isContextLost())throw Error('context lost');
