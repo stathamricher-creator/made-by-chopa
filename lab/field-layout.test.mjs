@@ -22,13 +22,13 @@ console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timelin
 
 for(const density of [.25,1,2]){
  const rows=createCinematicField(2048,density),base=createField(2048,density);
- assert.equal(rows.length,base.length);assert.deepEqual(rows,createCinematicField(2048,density));
+ assert.equal(rows.length,[168,612,10690].reduce((n,count)=>n+Math.round(count*density),0));assert.deepEqual(rows,createCinematicField(2048,density));
  assert(rows.filter(p=>p.z<9.3).length>base.filter(p=>p.z<9.3).length);
  for(const [w,h] of [[1440,810],[390,844],[844,390]])for(const t of [0,.3,.65,1]){
   const cam=directedCamera(w,h,0,0,t,4.2);for(const p of rows){const q=project(cam,p.x,p.y+p.size,p.z);assert(q&&q.every(Number.isFinite))}
  }
 }
-console.log('Reference-aligned foreground: fixed instance budget, deterministic distribution and valid camera projection');
+console.log('Reference-aligned foreground: denser cinematic coverage, deterministic distribution and valid camera projection');
 
 for(const [w,h] of [[1440,810],[390,844],[844,390]]){
  const one=livingCamera(w,h,0,0,0,5),two=livingCamera(w,h,0,0,0,9);
@@ -141,7 +141,7 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
   assert.deepEqual(c,{index:i,lift:1,approach:1,distance:0});
   assert.ok(Math.abs(exhibitStoryboard(m-.36*h,marks,h).lift-exhibitStoryboard(m+.36*h,marks,h).lift)<1e-12);
   const a=meadowExhibit(i,0),b=meadowExhibit(i,1);
-  assert.equal(a.x,b.x);assert.equal(a.z,b.z);assert.ok(a.bottom<a.ground&&b.bottom>b.ground);
+  assert.equal(a.x,b.x);assert.equal(a.z,b.z);assert.ok(a.bottom>a.ground&&b.bottom>b.ground);
   const base=meadowCamera(w,h,0,0,1.15,5),next=exhibitCamera(base,i,c.approach);
   assert.ok(next.z>base.z&&next.y<base.y);
   assert.equal(exhibitCamera(base,i,0),base);

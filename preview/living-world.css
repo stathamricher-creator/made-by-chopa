@@ -1,0 +1,29 @@
+/* The first shot keeps a dark optical interval between sky and flowers,
+   so the name can float in negative space without a card or blur backing. */
+#night-sky{
+ background:linear-gradient(180deg,#030511 0%,#070d236c 71%,transparent);
+ height:61vh;height:61svh;
+ -webkit-mask-image:linear-gradient(#000 0 72%,#000b 86%,transparent);
+ mask-image:linear-gradient(#000 0 72%,#000b 86%,transparent)
+}
+html[data-navigation=continuous] #home .hero-content{transform:translateY(-9svh)}
+html[data-navigation=continuous] #home .eyebrow{letter-spacing:.25em;color:#e1e9fa;text-shadow:0 2px 7px #020617}
+html[data-navigation=continuous] #home h1{color:#f4f8ff;text-shadow:0 3px 15px #020410bb;letter-spacing:-.057em}
+html[data-navigation=continuous] #home .hero-content p{color:#e2ebfb;text-shadow:0 2px 7px #020410,0 2px 15px #020410}
+html[data-navigation=continuous] #home .hero-content::before{content:none}
+html[data-exhibit-mode=cinematic][data-scene-exhibit]:not([data-scene-exhibit="-1"]) #meadow-traces{visibility:hidden}
+@media(max-width:700px){
+ #night-sky{height:52vh;height:52svh}
+ html[data-navigation=continuous] #home .hero-content{transform:translateY(-14svh)}
+ html[data-navigation=continuous] #home .hero-content p{font-size:clamp(12px,3.8vw,15px);margin-top:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ html[data-navigation=continuous] #home .hero-content{transform:translateY(-3svh)}
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{bottom:15svh}
+ @media(max-width:700px){
+  html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{bottom:22svh}
+  html[data-navigation=continuous] #home .hero-content{transform:translateY(-13svh)}
+ }
+}

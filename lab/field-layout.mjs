@@ -1,11 +1,11 @@
 // Deterministic field layout and common camera for mesh and sprite comparisons.
-export function createField(seed=2048,amount=1){
+export function createField(seed=2048,amount=1,dense=false){
  if(!Number.isInteger(seed)||!Number.isFinite(amount)||amount<.25||amount>2)throw RangeError('invalid field settings');
  let state=seed>>>0;
  const r=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
  const rows=[];
  for(let zone=0;zone<3;zone++){
-  const n=Math.round([128,440,8400][zone]*amount);
+  const n=Math.round((dense?[168,612,10690]:[128,440,8400])[zone]*amount);
   const a=[3.3,10.5,26][zone],b=[10.5,26,86][zone];
   const cols=Math.ceil(Math.sqrt(n*2)),nr=Math.ceil(n/cols);
   const strata=Array.from({length:n},(_,i)=>i);
@@ -71,28 +71,30 @@ export function directedCamera(width,height,offsetX=0,offsetY=0,progress=0,secon
  * Keep deterministic plant IDs, group structure and conservative depth range.
  */
 export function createCinematicField(seed=2048,amount=1){
- const rows=createField(seed,amount).map(p=>{
+ const rows=createField(seed,amount,true).map(p=>{
   const flank=Math.abs(p.x)/p.z, foreground=1-Math.min(1,Math.max(0,(p.z-3.3)/9));
   const hero=foreground*Math.min(1,Math.max(0,(flank-.22)/.42));
   const variation=.5+.5*Math.sin(p.phase*2.7+p.x*.18);
   const distant=Math.min(1,Math.max(0,(p.z-25)/35));
   const accent=hero>.25&&variation>.48?(p.x<0?(variation>.78?2:1):(variation>.79?3:1)):p.color;
-  return {...p,color:accent,size:p.size*(1+hero*(.22+.42*variation))*(1-.12*distant),
+  const bank=.5+.5*Math.sin(p.x*.62+Math.sin(p.z*.28)*1.8+p.z*.17);
+  const canopy=(p.lod===0?1.18:1.04)+bank*.28;
+  return {...p,color:accent,size:p.size*canopy*(1+hero*(.30+.50*variation))*(1-.13*distant),
    y:cinematicHeight(p.x,p.z)};
  });
  // Reallocate distant impostors into a continuous, irregular foreground carpet.
  // This keeps the total instance budget constant rather than multiplying density.
  let state=(seed^0x73c2a419)>>>0;
  const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
- const n=Math.round(480*amount),eligible=rows.map((p,i)=>p.lod===2&&p.z>35?i:-1).filter(i=>i>=0);
+ const n=Math.round(780*amount),eligible=rows.map((p,i)=>p.lod===2&&p.z>35?i:-1).filter(i=>i>=0);
  const cols=Math.ceil(Math.sqrt(n*1.6)),depthRows=Math.ceil(n/cols);
  for(let i=0;i<Math.min(n,eligible.length);i++){
   const k=eligible[Math.floor(i*eligible.length/n)],p=rows[k];
   const q=(Math.floor(i/cols)+.1+.8*rand())/depthRows;
-  const z=2.45+7.25*Math.pow(q,1.02);
+  const z=2.55+9.30*Math.pow(q,1.10);
   const lane=(i%cols+.07+.86*rand())/cols-.5;
-  const x=(lane+Math.sin(z*.76+lane*7)*.035)*z*2.85;
-  const v=rand(),h=rand(),size=(.19+.26*v)*(1+.20*Math.sin(x*.65+z));
+  const x=(lane+Math.sin(z*.70+lane*8)*.038)*z*2.40;
+  const v=rand(),h=rand(),size=(.25+.30*v)*(1+.23*Math.sin(x*.65+z));
   rows[k]={...p,x,z,y:cinematicHeight(x,z),size,age:.85+.15*rand(),
    color:h<.72?0:h<.86?1:h<.95?2:3,lod:i%7===0?1:2};
  }
@@ -153,6 +155,14 @@ export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  cam.z+=rail.z;
  cam.pitch+=rail.pitch+drift*.008*Math.sin(seconds*.4+n*.3);
  cam.f*=1+rail.f;
+ // Low first shot over the petals, then a soft forward glide. Fade the
+ // opening movement smoothly into the portfolio rail on early scroll.
+ const opening=Math.max(0,Math.min(1,seconds/5.4)),ride=opening*opening*(3-2*opening);
+ const heroWeight=(1-Math.min(1,n))**3;
+ cam.x+=heroWeight*(ride-.3)*.51;
+ cam.y+=heroWeight*(-.22+.17*ride);
+ cam.z+=heroWeight*(-.27+.82*ride);
+ cam.pitch+=heroWeight*(-.01+.023*ride);
  // Retreat, crane and tilt together: the physical field fills the viewport.
  const u=Math.min(1,n),cover=u*u*u*(u*(u*6-15)+10);
  const pitch=-Math.atan(1.13/cam.f),nearZ=2.45;
@@ -231,13 +241,13 @@ export function exhibitStoryboard(position,beats,viewport){
 }
 export function meadowExhibit(index,rise){
  const id=Math.max(0,Math.min(2,index|0)),data=[
-  {x:-.25,z:10.4,width:4.2,height:3.18,yaw:.14,tile:6},
-  {x:.26,z:10.1,width:3.08,height:4.28,yaw:-.17,tile:7},
-  {x:-.08,z:10.6,width:4.62,height:3.11,yaw:.065,tile:0}
+  {x:-.32,z:10.2,width:4.72,height:3.02,yaw:.15,tile:6},
+  {x:.28,z:10.05,width:2.40,height:4.33,yaw:-.19,tile:7},
+  {x:-.04,z:10.5,width:5.03,height:2.32,yaw:.095,tile:0}
  ][id];
  const lift=Math.max(0,Math.min(1,rise)),ground=cinematicHeight(data.x,data.z);
  const unfurl=1-lift,side=id===1?-1:1;
- return {...data,yaw:data.yaw+side*.44*unfurl*unfurl,ground,bottom:ground+.43-unfurl*(data.height+.73),rise:lift};
+ return {...data,yaw:data.yaw+side*.44*unfurl*unfurl,ground,bottom:ground+.82+unfurl*.13,rise:lift};
 }
 export function exhibitCamera(cam,index,approach){
  if(index<0||approach<=0)return cam;

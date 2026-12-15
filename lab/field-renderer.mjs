@@ -30,7 +30,12 @@ void main(){
  float mineral=.5+.5*sin(world.y*19. + world.x*7.9 + sin(world.y*5.2-world.z*4.3)*1.6);
  float glow=.80+.20*sin(clock*1.35+world.x*.64);
  float sweep=exp(-pow((world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57,2.0));
- if(material<.5){col=texture(atlas,tex).rgb;col+=vec3(.038,.085,.15)*(sweep*.43+edge*.45)*glow;}
+ if(material>5.5){
+  if(material<6.5){col=texture(atlas,tex).rgb;col+=vec3(.039,.08,.113)*(sweep*.31+edge*.32);}
+  else if(material<7.5){col=mix(vec3(.085,.20,.27),vec3(.57,.86,.92),.30+.59*edge)*(.82+.18*glow);}
+  else{col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
+ }
+ else if(material<.5){col=texture(atlas,tex).rgb;col+=vec3(.038,.085,.15)*(sweep*.43+edge*.45)*glow;}
  else if(material<1.5){col=mix(vec3(.032,.067,.097),vec3(.067,.20,.27),mineral*.42+edge*.38)+vec3(.12,.29,.45)*edge;}
  else if(material<2.5){col=mix(vec3(.085,.29,.41),vec3(.42,.71,.83),.2+.65*edge)*glow;}
  else if(material<3.5){col=vec3(.016,.039,.065)+vec3(.027,.059,.084)*mineral;}
@@ -44,9 +49,9 @@ function makeBoardAtlas(onChange){
  const g=c.getContext('2d');if(!g)throw Error('board texture unavailable');
  const names=[['01 / CASE 01','БУХ-ИННОВАЦИЯ','КОРПОРАТИВНЫЙ САЙТ'],['01 / CASE 02—03','ATELIER NOIR','MADE BY CHOPA'],['02 / SERVICES','УСЛУГИ','САЙТЫ / СЕРВИСЫ'],['02 / EXPERIENCE','3D И АНИМАЦИЯ','ИНТЕРАКТИВ'],['03 / PROCESS','ОТ ИДЕИ','К ДИЗАЙНУ'],['03 / DELIVERY','К РЕЛИЗУ','РАЗРАБОТКА / QA'],['04 / CONTACT','СВЯЗЬ','MADE BY CHOPA'],['04 / STUDIO','ПРОЕКТ','LET’S CREATE']];
  const previews=[
-  {file:'account-desktop.jpg',x:538,y:635,w:204,h:290,aspectScale:2*4.2/3.18},
-  {file:'nails-mobile.jpg',x:795,y:634,w:201,h:324,aspectScale:2*3.08/4.28},
-  {file:'chopa-cover.jpg',x:25,y:124,w:206,h:263,aspectScale:2*4.62/3.11}
+  {file:'account-desktop.jpg',x:518,y:522,w:244,h:492,aspectScale:2*4.72/3.02},
+  {file:'nails-mobile.jpg',x:774,y:522,w:244,h:492,aspectScale:2*2.40/4.33},
+  {file:'chopa-cover.jpg',x:6,y:10,w:244,h:492,aspectScale:2*5.03/2.32}
  ];
  const exhibitNames={0:'MADE BY CHOPA',6:'БУХ-ИННОВАЦИЯ',7:'ATELIER NOIR'};
  // Real same-origin case captures. A failed image leaves an honest label, never a fabricated chart.
@@ -69,10 +74,9 @@ function makeBoardAtlas(onChange){
   g.fillStyle='#9fc8ff';g.font='600 13px Arial';g.fillText(names[i][2],22,114,212);
   g.strokeStyle='#75adff';g.lineWidth=2;
   if(exhibitNames[i]){
-   g.fillStyle='#071522';g.fillRect(16,25,224,459);
-   g.strokeStyle='#6b9fbb80';g.strokeRect(22,115,212,331);
-   g.fillStyle='#d9f0ff';g.font='bold 24px Arial';g.fillText(exhibitNames[i],26,74,202);
-   g.fillStyle='#90b7ce';g.font='500 12px Arial';g.fillText('АРХИВ ПРОЕКТА',26,103,204);
+   g.fillStyle='#061320';g.fillRect(0,0,256,512);
+   g.strokeStyle='#7faeba73';g.strokeRect(4.5,7.5,247,497);
+   g.restore();continue;
   }else if(i<2){
    g.fillStyle='#071223';g.fillRect(22,145,212,135);
   }else if(i<4){
@@ -120,6 +124,45 @@ function createBoardRenderer(gl,compile){
     quad(a,d,e,f,front?0:kind,front);quad(A,F,E,D,kind);quad(a,f,F,A,kind);quad(d,D,E,e,kind);quad(f,e,E,F,kind);quad(a,A,D,d,kind);
    }
    const w=b.width/2,y=b.bottom,top=y+b.height;
+   if(exhibit>=0){
+    // Floating optical apertures. The project occupies the lens; everything
+    // around it is negative space. No pedestal, face label or opaque backing.
+    const ease=b.rise*b.rise*(3-2*b.rise),scale=.07+.93*ease;
+    const cy=y+b.height*.5,wx=w*scale,hy=b.height*.5*scale;
+    const cut=[.16,.24,.14][exhibit], outline=(inset,z)=>[
+     [-1+cut,-1],[1-cut,-1],[1,-1+cut],[1,1-cut],[1-cut,1],[-1+cut,1],[-1,1-cut],[-1,-1+cut]
+    ].map(([x,h])=>[x*(wx-inset),cy+h*(hy-inset),z]);
+    const front=outline(.008*scale,-.054),lip=outline(0,0),rear=outline(.026*scale,.09);
+    const uvVertex=(v)=>{
+     const x=(v[0]+wx)/Math.max(.01,2*wx),h=(v[1]-cy+hy)/Math.max(.01,2*hy);
+     return [...p(...v),uv0[0]+x*(uv1[0]-uv0[0]),uv0[1]+h*(uv1[1]-uv0[1]),6];
+    };
+    for(let i=0;i<front.length;i++){
+     const j=(i+1)%front.length;vertices.push(...uvVertex([0,cy,-.054]),...uvVertex(front[i]),...uvVertex(front[j]));
+     quad(p(...front[i]),p(...front[j]),p(...lip[j]),p(...lip[i]),7);
+     quad(p(...lip[i]),p(...lip[j]),p(...rear[j]),p(...rear[i]),1);
+    }
+    // A wide optic arc on the horizontal projects and two narrow crescents
+    // on Atelier's portrait. They curve behind rather than masking the work.
+    const orbit=(phase,extent,height,slant)=>{
+     const at=t=>{
+      const a=phase+t*Math.PI*[1.05,.64,1.18][exhibit],x=Math.cos(a)*extent*scale;
+      const yy=cy+Math.sin(a)*height*scale+x*slant,z=.24+Math.sin(a+phase)*.31;
+      const r=(.014+.036*Math.sin(Math.PI*t))*scale;
+      return [p(x,yy-r,z),p(x,yy+r,z+.024)];
+     };
+     for(let i=0;i<20;i++){const a=at(i/20),b=at((i+1)/20);quad(a[0],a[1],b[1],b[0],8);}
+    };
+    orbit(-.69,1.21*w,b.height*.66,-.13);orbit(2.58,1.16*w,b.height*.61,.13);
+    // Faint spill in the grass: a broken ellipse following the actual terrain.
+    // The stems can occlude it; no screen-space drop shadow under the project.
+    const pool=(angle,r)=>{const x=b.x+Math.cos(angle)*wx*1.14*r,z=b.z+Math.sin(angle)*.92*scale*r;return [x,cinematicHeight(x,z)+.023,z];};
+    for(let i=0;i<24;i++)if(i%6<4){
+     const a=i/24*Math.PI*2,n=(i+1)/24*Math.PI*2;
+     quad(pool(a,.95),pool(n,.95),pool(n,1.018),pool(a,1.018),4);
+    }
+    continue;
+   }
    // Beveled mineral faces, cut from long rounded slabs, not screen rectangles.
    function outline(inset,z){
     const l=-w+inset,r=w-inset,lo=y+inset,hi=top-inset,radius=.35-inset*.53,points=[];
@@ -139,17 +182,6 @@ function createBoardRenderer(gl,compile){
     quad(world(skin[i]),world(skin[j]),world(chamfer[j]),world(chamfer[i]),2);
     quad(world(chamfer[i]),world(chamfer[j]),world(back[j]),world(back[i]),1);
     vertices.push(...p(0,y+b.height*.5,.115),0,0,1,...world(back[j]),0,0,1,...world(back[i]),0,0,1);
-   }
-   if(exhibit>=0&&b.rise>.045){
-    // Separate curved optical trusses for the three exhibits. They are placed
-    // around the glass face, never across its image, inside the same depth pass.
-    const wing=(side,radius,height,depth)=>{
-     const foot=b.ground-.09,tip=b.ground+height*b.rise;
-     const at=t=>{const x=side*(w*.64+Math.sin(t*Math.PI*.91)*radius),h=foot+(tip-foot)*t,z=depth+Math.sin(t*Math.PI)*.42,thick=.09+.10*(1-t);return [p(x-thick,h,z),p(x+thick,h,z+.095)];};
-     for(let k=0;k<12;k++){const a=at(k/12),z=at((k+1)/12);quad(a[0],a[1],z[1],z[0],k%5===0?2:5);}
-    };
-    wing(-1,w*(exhibit===0?.73:.51),b.height*(exhibit===1?.83:1.04),-.26);
-    wing(1,w*(exhibit===2?.81:.59),b.height*(exhibit===0?.66:.90),.20);
    }
    if(b.rise>.045){
     const foot=b.ground-.09,stand=Math.max(foot+.08,y+.12);
