@@ -9,3 +9,7 @@ Base: verified 0.81 e40fdc879fbe603aa35e65354e72d85f0cbd1b1e; published main a42
 5. 0.86 Cinematic Finale — exact optimization, GPU/CPU profiling, memory/cache audit, fix defects, preserve all artwork/geometry/resolution. Retain native navigation, reduced-motion and fallback, test all nine installations and all cases, verify Chrome/WebKit/mobile/desktop. Use fixed-frame parity for pure optimization.
 
 Quality gate: numeric tests, Portfolio QA, Retina comparison in both engines, no uncaught errors, inspect actual render captures when accessible; measure real FPS only on real hardware. Use Taste Skill/UI/UX Pro Max/Hallmark only if actual skill instructions are available. Final hourly run verifies/publishes 0.86 if ready; report unfinished stages explicitly. No indefinite schedule.
+
+## Cycle 1 — 0.82 verified / 0.83 candidate
+- 0.82 source 44ab575db6be21a9eaea4c40a5d5c9c4a170e2fa; Portfolio QA 49611348809, Retina Chromium/WebKit 49611348811, Root QA 49611348817 passed. Published main cbcd3b74d2fb744811b7769f1235ee4db2556794 at review/0.82/preview/ (Pages HTTP not independently verified yet).
+- 0.83: nine distinct closed/bevelled geometric sculptures, optical metal shading scoped to studio material IDs, new CTA surface/focus, original hero/case textures and plant renderer untouched. Candidate awaits CI and visual acceptance; no real-iPhone FPS assertion. Named external design skills not found in installed catalog.

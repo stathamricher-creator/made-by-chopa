@@ -31,7 +31,15 @@ void main(){
  float mineral=.5+.5*sin(world.y*19. + world.x*7.9 + sin(world.y*5.2-world.z*4.3)*1.6);
  float glow=.80+.20*sin(clock*1.35+world.x*.64);
  float scan=(world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57;float sweep=exp(-scan*scan);
- if(material>5.5){
+ if(material>=11.5){
+  // Sculptures alone use a studio key, rim and brushed mineral highlights.
+  vec3 N=faceforward(n,-viewDir,n);
+  vec3 keyLight=normalize(vec3(-.5,.85,-.7)),halfDir=normalize(keyLight+viewDir);
+  float diffuse=.20+.80*max(0.,dot(N,keyLight)),spec=pow(max(0.,dot(N,halfDir)),34.);
+  vec3 base=material<12.5?mix(vec3(.045,.075,.13),galleryAccent,.29):material<13.5?mix(vec3(.36,.48,.60),galleryAccent,.43):material<14.5?vec3(.055,.095,.15):mix(galleryAccent,vec3(.94,.99,1.),.66);
+  col=base*(.55+.65*diffuse)+vec3(.64,.81,1.)*spec*.55+galleryAccent*edge*.30;
+  if(material>=14.5)col+=base*.26;
+ } else if(material>5.5){
   if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.019,.04,.056)*(sweep*.18+edge*.18);}
   else if(material<7.5){vec3 tint=mix(vec3(.77,.90,1.),galleryAccent,.46);col=mix(galleryAccent*.15,tint,.20+.57*edge)*(.93+.07*glow);}
   else if(material<8.5){col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
@@ -262,19 +270,63 @@ function createBoardRenderer(gl,compile){
      const id=exhibit-3,e=assembly.edge,unit=Math.min(wx*.34,hy*.56)*e;
      const pivotX=wx*.48,pivotY=cy,angle=(1-e)*.85+(id%2?-.25:.25);
      const model=(a)=>{const [x,y,z]=a;return p(pivotX+unit*(x*Math.cos(angle)+z*Math.sin(angle)),pivotY+unit*y,-.18-unit*.35+unit*(-x*Math.sin(angle)+z*Math.cos(angle)));};
-     const line=(a,d,kind=10)=>{const len=Math.hypot(d[0]-a[0],d[1]-a[1]);const nx=len>0?-(d[1]-a[1])/len*.025:.025,ny=len>0?(d[0]-a[0])/len*.025:0;quad(model([a[0]+nx,a[1]+ny,a[2]]),model([d[0]+nx,d[1]+ny,d[2]]),model([d[0]-nx,d[1]-ny,d[2]]),model([a[0]-nx,a[1]-ny,a[2]]),kind);};
-     const panel=(x,y,w,h,z)=>{const a=[x-w/2,y-h/2,z],d=[x+w/2,y-h/2,z],f=[x-w/2,y+h/2,z],k=[x+w/2,y+h/2,z];quad(model(a),model(d),model(k),model(f),1);for(const [v,t] of [[a,d],[d,k],[k,f],[f,a]])line(v,t);line([x-w*.4,y+h*.24,z-.01],[x+w*.4,y+h*.24,z-.01],7);};
-     const orbit=(rx,ry,z,tilt=0)=>{let prev;for(let i=0;i<=32;i++){const a=i/32*Math.PI*2,q=[rx*Math.cos(a),ry*Math.sin(a)*Math.cos(tilt),z+ry*Math.sin(a)*Math.sin(tilt)];if(prev)line(prev,q);prev=q;}};
-     const diamond=(cx,cy,cz,size)=>{const a=[cx,cy+size,cz],d=[cx+size,cy,cz],f=[cx,cy-size,cz],k=[cx-size,cy,cz],front=[cx,cy,cz-size*.65];for(const [v,t] of [[a,d],[d,f],[f,k],[k,a]]){vertices.push(...model(v),0,0,7,...model(t),0,0,7,...model(front),0,0,7);line(v,t);line(v,front);}};
-     if(id===0){panel(-.15,.12,1.58,1.04,.22);panel(.45,-.08,.48,1.05,-.28);}
-     else if(id===1){panel(0,0,1.48,1.38,.05);for(let i=0;i<3;i++)line([-.52,.18-i*.24,-.02],[.45-i*.13,.18-i*.24,-.02]);}
-     else if(id===2){for(const [x,y] of [[-.62,.45],[.62,.45],[0,-.52]]){panel(x,y,.58,.43,0);line([x,y,.04],[0,0,-.2]);}diamond(0,0,-.23,.27);}
-     else if(id===3){diamond(0,0,-.1,.69);orbit(1,.51,0,.92);orbit(.74,1,0,-.72);}
-     else if(id===4){diamond(0,0,-.1,.73);diamond(-.57,-.39,.18,.23);diamond(.58,.42,.18,.26);}
-     else if(id===5){orbit(.78,.78,.06);orbit(.42,.42,-.08);line([-1,0,-.13],[1,0,-.13]);line([0,-1,-.13],[0,1,-.13]);diamond(0,0,-.27,.13);}
-     else if(id===6){panel(-.18,.13,1.44,.95,.20);panel(.21,-.19,1.20,.84,-.13);line([-.2,.10,-.18],[.65,.10,-.18]);}
-     else if(id===7){for(let j=0;j<3;j++)diamond(0,.47-j*.44,.17-j*.12,.52);line([-.73,.7,0],[-.73,-.7,0]);}
-     else{panel(-.13,0,1.53,1.02,.08);panel(.57,-.18,.38,.80,-.21);line([-.53,-.01,-.19],[-.18,-.34,-.19]);line([-.18,-.34,-.19],[.33,.24,-.19]);}
+     // Bevelled, closed sculptures in the original depth-tested exhibit batch.
+     const face=(a,b,c,k)=>vertices.push(...model(a),0,0,k,...model(b),0,0,k,...model(c),0,0,k);
+     const surface=(a,b,c,d,k)=>quad(model(a),model(b),model(c),model(d),k);
+     const solid=(x,y,w,h,z,depth=.17,mat=12)=>{
+      const r=Math.min(w,h)*.13;
+      const outline=(scale,zz)=>[[ -w/2+r,-h/2],[w/2-r,-h/2],[w/2,-h/2+r],[w/2,h/2-r],[w/2-r,h/2],[-w/2+r,h/2],[-w/2,h/2-r],[-w/2,-h/2+r]].map(([a,b])=>[x+a*scale,y+b*scale,zz]);
+      const f=outline(.88,z-depth/2),l=outline(1,z-depth*.25),b=outline(.96,z+depth/2);
+      for(let j=0;j<8;j++){const k=(j+1)%8;face([x,y,z-depth/2],f[j],f[k],mat);surface(f[j],f[k],l[k],l[j],13);surface(l[j],l[k],b[k],b[j],14);face([x,y,z+depth/2],b[k],b[j],14);}
+     };
+     const bar=(a,b,width=.045,mat=15)=>{
+      const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*width/2,ny=dx/l*width/2;
+      const v=(p,s,z)=>[p[0]+nx*s,p[1]+ny*s,p[2]+z];
+      surface(v(a,1,-width/2),v(b,1,-width/2),v(b,-1,-width/2),v(a,-1,-width/2),mat);
+      surface(v(a,1,-width/2),v(b,1,-width/2),v(b,1,width/2),v(a,1,width/2),13);
+      surface(v(a,-1,-width/2),v(b,-1,-width/2),v(b,-1,width/2),v(a,-1,width/2),14);
+     };
+     const ring=(rx,ry,z,tilt=0,th=.065,mat=13)=>{
+      // Four cross-section vertices give each orbit real depth and polished edges.
+      const pt=(a,s,d)=>{const y=(ry+s*th)*Math.sin(a);return [(rx+s*th)*Math.cos(a),y*Math.cos(tilt)-d*Math.sin(tilt),z+y*Math.sin(tilt)+d*Math.cos(tilt)];};
+      for(let j=0;j<40;j++){const a=j*Math.PI/20,b=(j+1)*Math.PI/20;surface(pt(a,-1,-th),pt(b,-1,-th),pt(b,1,-th),pt(a,1,-th),mat);surface(pt(a,1,-th),pt(b,1,-th),pt(b,1,th),pt(a,1,th),13);surface(pt(a,-1,-th),pt(b,-1,-th),pt(b,-1,th),pt(a,-1,th),14);surface(pt(a,-1,th),pt(b,-1,th),pt(b,1,th),pt(a,1,th),14);}
+     };
+     const crystal=(x,y,z,w,h,d)=>{
+      const a=[x,y+h,z],b=[x,y-h,z],f=[x,y,z-d],rear=[x,y,z+d],left=[x-w,y,z],right=[x+w,y,z];
+      for(const [u,v] of [[a,right],[right,b],[b,left],[left,a]]){face(u,v,f,u===a||u===left?13:12);face(v,u,rear,14);}
+     };
+     const stripe=(x,y,w,z,mat=15)=>solid(x,y,w,.045,z,.035,mat);
+     if(id===0){ // identity: embossed monogram and independent contact plaque
+      solid(-.10,.06,1.58,1.12,.08,.23);crystal(-.48,.20,-.14,.24,.31,.12);
+      stripe(.19,.28,.59,-.085);stripe(.12,.07,.45,-.085,13);stripe(.08,-.13,.37,-.085,13);
+      solid(.48,-.48,.77,.30,-.20,.14,13);stripe(.48,-.48,.43,-.30,15);
+     }else if(id===1){ // landing: stacked hero, offer and conversion tiles
+      solid(-.14,.17,1.48,.82,.16,.22);solid(-.55,.18,.39,.45,-.01,.14,13);
+      stripe(.20,.30,.51,-.015);stripe(.15,.13,.43,-.015,13);
+      solid(-.46,-.46,.63,.40,-.12,.18,12);solid(.37,-.46,.83,.40,-.15,.18,13);stripe(.37,-.46,.45,-.27);
+     }else if(id===2){ // service system: three physical modules and a central hub
+      for(const [x,y,z] of [[-.62,.43,.06],[.62,.43,.12],[0,-.55,.10]]){solid(x,y,.64,.44,z,.18);stripe(x,y+.06,.37,z-.13);bar([x,y,z],[0,0,-.20],.06,13);}
+      crystal(0,0,-.22,.28,.31,.23);
+     }else if(id===3){ // motion: gyroscopic optical engine
+      ring(.91,.55,.09,.78,.073);ring(.72,.86,.06,-.70,.060,12);crystal(0,0,-.08,.46,.64,.40);crystal(.60,.33,-.28,.12,.17,.13);
+     }else if(id===4){ // bespoke: three differently cut mineral volumes
+      crystal(-.12,.08,-.10,.53,.80,.42);crystal(-.67,-.39,.12,.27,.39,.26);crystal(.62,.27,.15,.29,.43,.22);
+      solid(.10,-.72,.88,.15,.14,.26,14);
+     }else if(id===5){ // discovery: optical instrument with sight and cardinal marks
+      ring(.77,.77,.12,0,.09);ring(.39,.39,-.07,0,.052,12);
+      for(let j=0;j<8;j++){const a=j*Math.PI/4;bar([Math.cos(a)*.59,Math.sin(a)*.59,-.11],[Math.cos(a)*.72,Math.sin(a)*.72,-.11],.05);}
+      bar([-.45,0,-.18],[.45,0,-.18],.035);bar([0,-.45,-.18],[0,.45,-.18],.035);crystal(0,0,-.24,.15,.18,.13);
+     }else if(id===6){ // direction: offset material and composition samples
+      solid(-.25,.25,1.24,.91,.23,.18,14);solid(.15,-.08,1.20,.94,-.04,.21,12);
+      solid(-.13,.03,.35,.53,-.19,.10,13);solid(.31,.03,.34,.53,-.22,.12,15);stripe(.10,-.36,.78,-.18,13);
+     }else if(id===7){ // production: exploded component stack with independent layers
+      for(let j=0;j<3;j++){const y=.51-j*.48,z=.20-j*.17;solid(.04*(j-1),y,1.30-j*.10,.33,z,.18,j===1?13:12);stripe(.04*(j-1),y,.62,z-.12,15);}
+      bar([-.79,.66,.05],[-.79,-.67,.05],.065,13);bar([.79,.66,.05],[.79,-.67,.05],.065,13);
+     }else{ // delivery: sealed release plaque and raised approval mark
+      solid(-.10,.04,1.48,1.12,.12,.25);solid(.43,-.22,.65,.62,-.13,.17,13);
+      bar([-.48,.02,-.08],[-.18,-.27,-.08],.085);bar([-.18,-.27,-.08],[.34,.34,-.08],.085);
+      stripe(-.30,.42,.49,-.07,13);crystal(.43,-.22,-.28,.16,.19,.12);
+     }
     }
     // A short optical assembly sequence runs on the rim, never across the image.
     const reveal=assembly.edge,retire=assembly.retire;

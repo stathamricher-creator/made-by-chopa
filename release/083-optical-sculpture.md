@@ -1,0 +1,2 @@
+# 0.83 Optical Sculpture — candidate
+Nine service/process sculptures: identity plaque, conversion layers, module hub, gyroscope, mineral cluster, discovery instrument, material samples, component stack, release seal. Closed bevelled solids, directional metal lighting, enhanced CTA contrast and focus. Same world projection and batch; no change to flower density, mesh, texture resolution or hero. Pending Portfolio QA and Retina; manual visual acceptance and real-device profiling remain outstanding.

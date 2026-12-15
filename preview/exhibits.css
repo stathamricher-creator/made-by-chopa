@@ -91,3 +91,11 @@ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=p
  .studio-slot-action:is(:hover,:focus-visible){background:#173451;transform:translateY(-2px)}
  @media(max-width:700px){.studio-slot{min-height:86svh}.studio-slot-caption{bottom:8%;padding:12px 0;gap:8px}.studio-slot-action{font-size:11px;padding:9px 13px}.studio-slot-caption h3{font-size:clamp(19px,5vw,25px)}}
 }
+
+/* 0.83 — sculptural labels: same semantic links, higher contrast and visible focus. */
+@media(prefers-reduced-motion:no-preference){
+ .studio-slot-caption{padding-inline:clamp(10px,2.4vw,25px);background:linear-gradient(100deg,#081320f5,#0b1728dc 72%,#0b172880);border-bottom:1px solid #97caff28;border-radius:4px 4px 12px 12px;box-shadow:0 12px 32px #02071144}
+ .studio-slot-index{letter-spacing:.16em;color:#c1ddfc}
+ .studio-slot-action{background:linear-gradient(150deg,#1d3c59,#0b1c2f);border-color:#b8dfffaa;box-shadow:inset 0 1px 0 #e1f3ff35,0 5px 16px #02071166}
+ .studio-slot-action:focus-visible{outline:2px solid #f1f8ff;outline-offset:3px}
+}
