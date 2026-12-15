@@ -1,4 +1,4 @@
-name: 0.55 luminous art comparison
+name: Retina visual comparison
 on:
   push:
     branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality']
@@ -8,7 +8,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 24
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +32,7 @@ jobs:
             if [ -f "$f" ] && grep -q 'packages.microsoft.com' "$f"; then sudo mv "$f" "$f.disabled"; fi
           done
           python -m playwright install --with-deps ${{ matrix.browser }}
-      - name: Live hero and three exhibits, same viewport and route
+      - name: Live hero and three exhibits at actual DPR 3 mobile emulation
         run: |
           python -m http.server 8094 >/tmp/art-055.log 2>&1 &
           python candidate/tests/luminous_art.py ${{ matrix.browser }}
