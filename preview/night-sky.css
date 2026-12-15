@@ -1,0 +1,28 @@
+/* A distant, fixed optical layer below the existing transparent meadow canvas. */
+#night-sky{position:fixed;inset:0 0 auto;height:58vh;height:58svh;z-index:0;pointer-events:none;overflow:hidden;
+ background:radial-gradient(ellipse at 63% 28%,#344b8a24,transparent 58%),linear-gradient(180deg,#040614 0%,#080d252e 78%,transparent);
+ -webkit-mask-image:linear-gradient(#000 0 64%,#0009 81%,transparent);
+ mask-image:linear-gradient(#000 0 64%,#0009 81%,transparent)}
+#night-sky svg{display:block;width:100%;height:100%;overflow:hidden}
+html body #garden{background:none}
+#night-sky .sky-star-cluster{animation:sky-breathe 7.8s ease-in-out infinite alternate}
+#night-sky .sky-star-cluster:nth-of-type(2){animation-duration:10.7s;animation-delay:-4s}
+#night-sky .sky-star-cluster:nth-of-type(3){animation-duration:8.6s;animation-delay:-6.6s}
+#night-sky .sky-star-cluster:nth-of-type(4){animation-duration:12.4s;animation-delay:-1.8s}
+@keyframes sky-breathe{0%,12%{opacity:.30}62%{opacity:.67}100%{opacity:.94}}
+#night-sky .sky-comet-flight{opacity:0;animation:sky-comet 52s linear 7s infinite both}
+#night-sky .sky-comet-flight.alt{animation-delay:31s}
+@keyframes sky-comet{
+ 0%{opacity:0;transform:translate(0,0) scale(.79)}
+ .35%{opacity:.86}
+ 1.2%{opacity:1}
+ 2.45%{opacity:.36}
+ 3.2%,100%{opacity:0;transform:translate(-329px,126px) scale(1.13)}
+}
+@media(max-width:700px){#night-sky{height:48vh;height:48svh}}
+html[data-motion=paused] #night-sky .sky-star-cluster{animation:none;opacity:.65}
+html[data-motion=paused] #night-sky .sky-comet-flight{display:none;animation:none;opacity:0}
+@media(prefers-reduced-motion:reduce){
+ #night-sky .sky-star-cluster{animation:none;opacity:.65}
+ #night-sky .sky-comet-flight{display:none;animation:none;opacity:0}
+}

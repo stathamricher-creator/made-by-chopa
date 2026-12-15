@@ -12,6 +12,13 @@ with sync_playwright() as p:
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.goto(URL,wait_until="load")
         page.wait_for_function("document.documentElement.dataset.navigation==='continuous' && document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
+        sky=page.locator("#night-sky")
+        assert sky.get_attribute("aria-hidden")=="true"
+        assert sky.locator("circle").count()>=300
+        assert sky.evaluate("e=>getComputedStyle(e).pointerEvents==='none' && e.nextElementSibling.id==='garden'")
+        assert sky.locator(".sky-comet-flight").count()==2
+        assert sky.locator(".sky-comet-flight").first.evaluate("e=>getComputedStyle(e).animationDelay==='7s'")
+        assert sky.locator(".sky-comet-flight").last.evaluate("e=>getComputedStyle(e).animationDelay==='31s'")
         assert page.locator(".stage-controls").count()==0
         assert not page.locator("#home .round").is_visible()
         assert page.locator("#home .hero-content").evaluate("e=>getComputedStyle(e,'::before').content==='none'")
