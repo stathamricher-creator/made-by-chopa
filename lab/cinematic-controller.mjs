@@ -34,7 +34,7 @@ function mount(){
  const root=document.documentElement,gpuCanvas=document.querySelector('#garden'),poster=document.querySelector('#garden-poster'),hero=document.querySelector('.hero');
  if(!gpuCanvas||!poster||!hero)return;
  const media=matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>media.matches||root.dataset.motion==='paused';
- const rows=createCinematicField(),groups=groupField(rows),botanicalGroups=groupBotanicalField(rows),ordered=[...rows].sort((a,b)=>b.z-a.z);
+ const rows=createCinematicField(),modal=document.querySelector('#modal');let groups,botanicalGroups,ordered,dialogOpen=Boolean(modal?.open);
  const continuous=()=>root.dataset.navigation==='continuous';
  const sections=[...document.querySelectorAll('main>section[id]')];
  const sceneControls=[
@@ -90,18 +90,19 @@ function mount(){
   g.translate(48,31);const glow=g.createRadialGradient(0,0,4,0,0,33);glow.addColorStop(0,color+'55');glow.addColorStop(.52,color+'22');glow.addColorStop(1,color+'00');g.fillStyle=glow;g.fillRect(-34,-31,68,64);const n=[5,6,5,7,6,8][k];for(let j=0;j<n;j++){g.save();g.rotate(j*Math.PI*2/n+k*.13+Math.sin(j*2.7+k)*.08);g.scale([.86,1,.76,.9,1.08,.72][k],1+.09*Math.sin(j+k));const gr=g.createLinearGradient(0,0,0,-29);gr.addColorStop(0,'#123dcc');gr.addColorStop(.38,color);gr.addColorStop(1,color);g.fillStyle=gr;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-7,-8,-11,-25,-2,-29);g.bezierCurveTo(11,-31,10,-10,0,0);g.fill();g.restore()}
   g.fillStyle='#ffffff';g.beginPath();g.arc(0,0,3.8,0,Math.PI*2);g.fill();return a;
  }))}
- function schedule(){if(!raf&&!document.hidden&&!failed)raf=requestAnimationFrame(frame)}
- function resize(){const native=continuous(),profile=mobileRenderProfile(tier),dpr=native?Math.min(devicePixelRatio||1,phone?profile.scale:1.75*quality,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight))):Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)))*quality,w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}schedule()}
+ function schedule(){if(!raf&&!document.hidden&&!dialogOpen&&!failed)raf=requestAnimationFrame(frame)}
+ function resize(){if(dialogOpen)return;const native=continuous(),profile=mobileRenderProfile(tier),dpr=native?Math.min(devicePixelRatio||1,phone?profile.scale:1.75*quality,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight))):Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)))*quality,w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}schedule()}
  function fallback(){
   placeSceneControls(null,boardState,false);
   if(raf)cancelAnimationFrame(raf);raf=0;
   try{renderer?.dispose()}catch{}renderer=null;gpuCanvas.style.visibility='hidden';
+  ordered??=[...rows].sort((a,b)=>b.z-a.z);
   if(!fallbackCanvas){fallbackCanvas=gpuCanvas.cloneNode(false);fallbackCanvas.id='garden-fallback';fallbackCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;visibility:visible';gpuCanvas.after(fallbackCanvas)}
   canvas=fallbackCanvas;poster.classList.remove('live');root.dataset.renderer='boot';
   try{ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');atlas=atlas||makeAtlas();if(!atlas[0][0].getContext('2d'))throw Error('Atlas unavailable')}catch{failed=true;root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   failed=false;canvas.style.visibility='visible';quality=1;frames=[];last=null;resize();schedule()
  }
- function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,continuous()?botanicalGroups:groups,createFlowerMesh);canvas=gpuCanvas;ctx=null;failed=false;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
+ function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,continuous()?(botanicalGroups??=groupBotanicalField(rows)):(groups??=groupField(rows)),createFlowerMesh);canvas=gpuCanvas;ctx=null;failed=false;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
  function paint2D(cam,t,flow,wake=0,direction=0){ctx.clearRect(0,0,canvas.width,canvas.height);const ground=ctx.createLinearGradient(0,cam.height*.46,0,cam.height);ground.addColorStop(0,'#090a1600');ground.addColorStop(.24,'#131522c0');ground.addColorStop(1,'#080e13');ctx.fillStyle=ground;ctx.fillRect(0,cam.height*.46,cam.width,cam.height*.54);let visible=0;
   for(const p of ordered){const d=flow?.energy>0?(p.z+flow.sign*p.x*.16-(3+flow.phase*26))/5.5:0,gust=flow?.energy>0?flow.energy/(1+d*d*2+d*d*d*d):0,wind=Math.sin(t*.78+p.phase+p.x*.16)*.065+Math.sin(t*.37+p.z*.27)*.025 +gust*(flow?.sign||0)*.35,dx=(p.x-cam.x)/3.8,dz=(p.z-cam.z-3.1)/3.2,near=wake>0?wake/(1+2*(dx*dx+dz*dz)):0,q=project(cam,p.x+(wind+near*Math.max(-1,Math.min(1,dx*2))*.4)*p.size,p.y+p.size*(.65+.08*gust),p.z+near*direction*.12);if(!q)continue;
    if(continuous()&&!reduced()&&(weight>.02||ripple[3]>.01||ripple2[3]>.01)){const nx=q[0]/cam.width*2-1,ny=1-q[1]/cam.height*2,dx=nx-ix,dy=ny-iy;let push=Math.exp(-(dx*dx+dy*dy)*9)*weight;for(const w of [ripple,ripple2]){if(w[3]>0){const d=(Math.hypot((nx-w[0])*cam.aspect,ny-w[1])-w[2]*1.10)/.22;push+=Math.exp(-d*d-w[2]*.7)*w[3]}}q[0]+=Math.max(-1,Math.min(1,dx*3))*push*14;q[1]-=Math.min(1,push)*7;}
@@ -110,21 +111,22 @@ function mount(){
    if(z>18){ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(p.tilt*.65+wind);ctx.drawImage(img,-z*.5,-z*.5,z,z*1.35);ctx.restore()}else ctx.drawImage(img,q[0]-z*.5,q[1]-z*.5,z,z*1.35);visible++;
   }ctx.globalAlpha=1;return visible
  }
- function frame(ms){raf=0;if(document.hidden||failed)return;
+ function frame(ms){raf=0;if(document.hidden||dialogOpen||failed)return;
   const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;
   if(!still){for(const wave of [ripple,ripple2]){wave[2]=Math.min(3,wave[2]+Math.min(.1,raw/1000));if(wave[2]>=3)wave[3]=0}time+=dt;shotClock+=Math.min(.25,raw/1000);const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;chapterPosition+=(chapterTarget-chapterPosition)*damp;scrollTravel*=Math.exp(-dt*2.7);windDirection+=(scrollDirection-windDirection)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;chapterPosition=chapterTarget;scrollTravel=0;windDirection=scrollDirection=1;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(Math.abs(chapterTarget-chapterPosition)<.0002)chapterPosition=chapterTarget;
   if(ctx&&!still&&ms-lastPaint<30){schedule();return}lastPaint=ms;
   const stage=root.dataset.navigation==='stage',native=continuous(),live=stage||native,chapter=stage?Math.max(0,Math.min(4,Number(root.dataset.scenePosition)||0)):native?chapterPosition:0;
-  const cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
-  const flow=native?meadowFlow(chapter,scrollTravel,still,windDirection):live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
-  const chapterLight=native?meadowLighting(chapter):chapterIllumination(chapter);const profile=mobileRenderProfile(tier);
   const travel=still?0:native?Math.min(1,scrollTravel):stage?Math.min(1,Number(root.dataset.sceneTravel)||0):0;
   // In settled secondary chapters the background stays alive at a bounded paint cadence.
   const idleStage=live&&chapter>.85&&travel<.025&&Math.abs(chapterTarget-chapterPosition)<.01&&weight<.03&&ripple[3]===0&&ripple2[3]===0;
+  const profile=mobileRenderProfile(tier);
   const interval=native?(phone?Math.max(profile.interval,idleStage?31:0):idleStage?31:0):idleStage?32:0;
   if(renderer&&!still&&ms-lastPaintGPU<interval){schedule();return}lastPaintGPU=ms;
+  const cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
+  const flow=native?meadowFlow(chapter,scrollTravel,still,windDirection):live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
+  const chapterLight=native?meadowLighting(chapter):chapterIllumination(chapter);
   if(stage&&!still&&chapter>.8){cam.x+=sx*.10*weight;cam.y+=sy*.065*weight;}
   const wake=native&&!still?Math.min(1,travel*.78+Math.min(1,Math.abs(chapterTarget-chapterPosition)*2)*.22):0;
   const glowLift=live&&!still?weight*.09+travel*.035+flow.energy*.075:0;
@@ -169,20 +171,25 @@ function mount(){
  window.addEventListener('scene-navigation',onScroll);window.addEventListener('scene-layout-change',invalidateLayout);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{invalidateLayout();resize()},{passive:true});
  function pulse(x,y,energy){ripple2=ripple;ripple=[x,y,0,energy];lastRipple=performance.now();lastWaveX=x;lastWaveY=y;schedule()}
  function point(e,down=false){
-  if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage'&&!continuous())||document.querySelector('dialog[open]'))return;
+  if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage'&&!continuous())||dialogOpen)return;
   tx=e.clientX/Math.max(1,innerWidth)*2-1;ty=1-e.clientY/Math.max(1,innerHeight)*2;
   if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'||continuous()){px=tx;py=-ty;if(down||(performance.now()-lastRipple>250&&Math.hypot(tx-lastWaveX,ty-lastWaveY)>.3))pulse(tx,ty,down?1:.72)}}
   schedule()
  }
  function release(){tw=0;px=py=0;schedule()}
  window.addEventListener('pointermove',e=>point(e),{passive:true});
- window.addEventListener('pointerdown',e=>{point(e,true);if(!reduced()&&(root.dataset.navigation==='stage'||continuous())&&e.pointerType==='mouse'&&!document.querySelector('dialog[open]'))pulse(tx,ty,.75)},{passive:true});
+ window.addEventListener('pointerdown',e=>{point(e,true);if(!reduced()&&(root.dataset.navigation==='stage'||continuous())&&e.pointerType==='mouse'&&!dialogOpen)pulse(tx,ty,.75)},{passive:true});
  window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')release()},{passive:true});
  window.addEventListener('pointercancel',release,{passive:true});
  window.addEventListener('touchstart',e=>{if(continuous()&&e.touches.length===1){const p=e.touches[0];point({clientX:p.clientX,clientY:p.clientY,pointerType:'touch'},performance.now()-lastRipple>90)}},{passive:true});
  window.addEventListener('touchmove',e=>{if((root.dataset.navigation==='stage'||continuous())&&e.touches.length===1){const p=e.touches[0];point({clientX:p.clientX,clientY:p.clientY,pointerType:'touch'})}},{passive:true});
  window.addEventListener('touchend',release,{passive:true});window.addEventListener('touchcancel',release,{passive:true});
  document.addEventListener('pointerleave',release,{passive:true});
+ if(modal)new MutationObserver(()=>{
+  const next=modal.open;if(next===dialogOpen)return;dialogOpen=next;last=null;lastDrawAt=0;drawTimes=[];
+  if(next){if(raf)cancelAnimationFrame(raf);raf=0;tw=0;px=py=0;setData('sceneActive','false');}
+  else {invalidateLayout();resize();}
+ }).observe(modal,{attributes:true,attributeFilter:['open']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null;lastDrawAt=0;drawTimes=[]}else{onScroll();resize()}});
  function motionChange(){last=null;if(reduced()){placeSceneControls(null,boardState,false);tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0];ripple2=[0,0,3,0]}onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);

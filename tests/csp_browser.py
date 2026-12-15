@@ -20,17 +20,19 @@ with sync_playwright() as p:
     assert page.locator('meta[http-equiv="Content-Security-Policy"]').count()==1
     assert page.locator('.chopa-cover').count()==1
     projects={'account':('БУХ-ИННОВАЦИЯ','buh-innovacia','db3ac17f91a7028d2d6d2e296a993584bd930f0a'),'nails':('ATELIER NOIR','krdnails-','12a28032e8e7844293435f3519d02a5e1c613fea'),'chopa':('MADE BY CHOPA','made-by-chopa','c8518818711be083b0ced93b7caeca791b01d4c9')}
+    live={'account':'https://stathamricher-creator.github.io/buh-innovacia/','nails':'https://stathamricher-creator.github.io/krdnails-/#booking','chopa':'https://stathamricher-creator.github.io/made-by-chopa/review/0.47/preview/'}
     for key,(title,repo,sha) in projects.items():
         page.locator(f'[data-project={key}]').click()
         assert page.locator('#modal-title').inner_text()==title
         assert page.locator('dialog .case-story article').count()==2
         assert page.locator('dialog .case-feature-list span').count()==3
         links=page.locator('dialog .case-links a')
-        assert links.count()==2
+        assert links.count()==3
+        assert links.nth(0).get_attribute('href')==live[key]
         base='https://github.com/stathamricher-creator/'+repo
-        assert links.nth(0).get_attribute('href')==base
-        assert links.nth(1).get_attribute('href')==base+'/tree/'+sha
-        assert all({'noopener','noreferrer'}.issubset(set(links.nth(i).get_attribute('rel').split())) for i in [0,1])
+        assert links.nth(1).get_attribute('href')==base
+        assert links.nth(2).get_attribute('href')==base+'/tree/'+sha
+        assert all({'noopener','noreferrer'}.issubset(set(links.nth(i).get_attribute('rel').split())) for i in [0,1,2])
         page.locator('dialog .case-detail img').first.wait_for(state='visible')
         if key=='chopa':page.screenshot(path=str(OUT/'csp-case-chopa.png'))
         page.locator('dialog .close').click()

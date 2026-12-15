@@ -26,3 +26,5 @@ html[data-motion=paused] #night-sky .sky-comet-flight{display:none;animation:non
  #night-sky .sky-star-cluster{animation:none;opacity:.65}
  #night-sky .sky-comet-flight{display:none;animation:none;opacity:0}
 }
+/* Keep the existing frame behind a dialog instead of animating behind it. */
+body:has(#modal[open]) #night-sky :is(.sky-star-cluster,.sky-comet-flight){animation-play-state:paused}

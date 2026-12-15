@@ -296,10 +296,10 @@ with sync_playwright() as p:
         errors=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto(BASE+"/preview/",wait_until="load")
-        page.wait_for_function("document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
+        page.wait_for_function("()=>document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
         page.evaluate("""()=>{const r=document.querySelector('[data-motion-scene=works]').getBoundingClientRect();window.scrollTo({top:scrollY+r.top+(r.height-innerHeight)*.5,behavior:'instant'})}""")
-        page.wait_for_function("Number(document.documentElement.dataset.sceneBoardRise)>.95",timeout=60000)
-        page.wait_for_function("!document.querySelector('[data-meadow-case=account]').hidden",timeout=30000)
+        page.wait_for_function("()=>Number(document.documentElement.dataset.sceneBoardRise)>.95",timeout=60000)
+        page.wait_for_function("()=>!document.querySelector('[data-meadow-case=account]').hidden",timeout=30000)
         action=page.locator("[data-meadow-case=account]")
         page.screenshot(path=str(OUT/f"world-case-{name}.png"))
         # Activation through real focus/keyboard, not a programmatic click on a hidden element.
@@ -310,7 +310,7 @@ with sync_playwright() as p:
         page.keyboard.press("Escape")
         assert not page.locator("dialog").is_visible()
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
-        page.wait_for_function("[...document.querySelectorAll('[data-meadow-case]')].every(e=>e.hidden)",timeout=30000)
+        page.wait_for_function("()=>[...document.querySelectorAll('[data-meadow-case]')].every(e=>e.hidden)",timeout=30000)
         assert not errors,errors
         page.close()
         print("World case controls",name,"passed",flush=True)

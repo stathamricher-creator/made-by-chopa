@@ -93,8 +93,14 @@ with sync_playwright() as p:
                     dialog.wait_for(state='visible')
                     assert dialog.locator('.service-dialog-list article').count()==count
                     assert dialog.locator('#service-discuss').is_visible()
+                    page.wait_for_function("document.documentElement.dataset.sceneActive==='false'")
+                    paused=page.evaluate("document.documentElement.dataset.scenePaints")
+                    page.wait_for_timeout(350)
+                    assert page.evaluate("document.documentElement.dataset.scenePaints")==paused
+
                     page.keyboard.press('Escape')
                     page.wait_for_function("(kind)=>document.activeElement?.dataset.meadowService===kind || document.activeElement?.matches('#services [data-service-group='+kind+'] summary')",arg=kind)
+                    page.wait_for_function("(old)=>Number(document.documentElement.dataset.scenePaints)>Number(old)",arg=paused)
 
                 assert page.locator('.scene-scan path').count()==1
                 row=page.locator('#services details').first
@@ -192,7 +198,7 @@ with sync_playwright() as p:
         page.locator('[data-project=chopa]').click()
         page.wait_for_function("document.querySelector('#modal').open && document.querySelector('#modal-title')?.textContent.trim()==='MADE BY CHOPA'",timeout=30000)
         page.wait_for_function("[...document.querySelectorAll('dialog .case-detail img')].length===2 && [...document.querySelectorAll('dialog .case-detail img')].every(i=>i.complete&&i.naturalWidth>0)")
-        assert page.locator('dialog .case-links a').count()==2
+        assert page.locator('dialog .case-links a').count()==3
         page.wait_for_function("[...document.querySelectorAll('dialog .case-head,dialog .case-detail,dialog .case-story')].every(e=>Number(getComputedStyle(e).opacity)>.98)",timeout=30000)
         page.screenshot(path=str(OUT/f'{label}-chopa-story.png'))
         page.locator('dialog .close').click()
