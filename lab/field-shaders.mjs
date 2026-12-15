@@ -164,6 +164,14 @@ void main(){
     color*=1.-close*(.22*smoothstep(.35,.91,across)+.16*(1.-root));
     color+=close*(vec3(.018,.19,.55)*(midrib*.28+striae*.17)+vec3(.10,.30,.70)*relief*.30);
     color+=vec3(.025,.15,.46)*contour*close*.36;
+    // Layered iridescence on curved petals: bright cool edge, rich cobalt
+    // valleys, fine branch veins. No added texture fetch or geometry.
+    float veinPhase=across*25.+vUV.x*14.+sin(vUV.x*8.+vPhase)*1.6;
+    float branch=pow(.5+.5*cos(veinPhase),16.)*smoothstep(.16,.40,vUV.x)*(1.-smoothstep(.78,.97,vUV.x));
+    float satin=pow(max(0.,dot(n,normalize(light+view))),30.);
+    float blueShift=.5+.5*sin(vPhase+vUV.x*2.7);
+    color+=close*(vec3(.025,.22,.48)*branch*.24+mix(vec3(.09,.24,.63),vec3(.18,.50,.75),blueShift)*satin*.34);
+    color*=1.-close*.11*smoothstep(.25,.89,across)*(1.-contour);
    }
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.012,.035,.105):vec3(.023,.08,.23);
