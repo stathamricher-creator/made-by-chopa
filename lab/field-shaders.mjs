@@ -168,14 +168,14 @@ void main(){
  }else{
   vec3 n=normalize(vNormal),view=normalize(vView);if(dot(n,view)<0.)n=-n;
   vec3 light=normalize(uLight);float nl=dot(n,light),diff=max(nl,0.);
-  float hemi=.5+.5*n.y;float rim=pow(1.-abs(dot(n,view)),2.5);
+  float hemi=.5+.5*n.y;float grazing=1.-abs(dot(n,view));float rim=pow(grazing,2.5);
   if(vType<.5){
    float root=smoothstep(.02,.65,vUV.x);float veins=.96+.04*cos((vUV.y-.5)*24.+vUV.x*5.);
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*.40,color,root);
    float rootAO=1.-uOcclusion*.34*(1.-smoothstep(.06,.68,vUV.x));
    float channels=pow(.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.),8.)*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
-   float edgeLight=pow(1.-abs(dot(n,view)),3.);
+   float edgeLight=grazing*grazing*grazing;
    float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
    float tip=smoothstep(.76,1.,vUV.x);
    if(uBotanical){base*=.78+.22*cos((vUV.y-.5)*3.14159);}
@@ -199,13 +199,14 @@ void main(){
      // and a colder tip. Reuse root, midrib, grain and satin already computed.
      float silk=(1.-fold)*satin*(.65+.35*grain);
      float ice=spec*spec;ice*=ice;ice*=ice;ice*=ice;
+     float facet=midrib*(1.-fold)*(.55+.45*grain);
      float ribLight=midrib*(.32+.68*crest);
      // Cobalt velvet body, ice-blue illuminated lip, and a narrow radial ridge.
      // Use the existing normal, grain and rim; no added texture or geometry cost.
      float lip=contour*(.35+.65*edgeLight);
      float valley=fold*(1.-.55*root);
      color*=1.-close*(.19*valley+.075*(1.-root));
-     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.10,.24,.34)*ice*(.08+.10*root));
+     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.10,.24,.34)*ice*(.08+.10*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest));
     }
    }
   }else if(vType<2.5){

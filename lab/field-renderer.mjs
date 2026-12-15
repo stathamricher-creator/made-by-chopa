@@ -33,7 +33,7 @@ void main(){
  float sweep=exp(-pow((world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57,2.0));
  if(material>5.5){
   if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.019,.04,.056)*(sweep*.18+edge*.18);}
-  else if(material<7.5){col=mix(vec3(.10,.19,.30),vec3(.63,.78,.92),.25+.48*edge)*(.90+.10*glow);}
+  else if(material<7.5){col=mix(vec3(.065,.13,.24),vec3(.77,.90,1.),.20+.57*edge)*(.93+.07*glow);}
   else if(material<8.5){col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
   else{
    // World-space travelling light. No distortion or overlay on the artwork.
@@ -134,15 +134,18 @@ function createBoardRenderer(gl,compile){
   if(caseTextures.has(index))return caseTextures.get(index);
   const item=exhibitSources[index],img=item&&caseImages.get(item.file);
   if(!img)return null;
-  const c=document.createElement('canvas');const density=Math.min(1.5,Math.max(1,Math.min(img.naturalWidth/item.width,img.naturalHeight/item.height)));c.width=Math.round(item.width*density);c.height=Math.round(item.height*density);
+  const c=document.createElement('canvas');const density=Math.min(2,Math.max(1,Math.min(img.naturalWidth/item.width,img.naturalHeight/item.height)));c.width=Math.round(item.width*density);c.height=Math.round(item.height*density);
   const g=c.getContext('2d');if(!g)return null;
   // Same tile coordinate system, border and contain fit as the original atlas.
-  g.scale(c.width/256,c.height/512);g.fillStyle='#061320';g.fillRect(0,0,256,512);
-  g.strokeStyle='#7faeba73';g.strokeRect(4.5,7.5,247,497);
-  const x=6,y=10,w=244,h=492,k=Math.min(w*item.aspectScale/img.naturalWidth,h/img.naturalHeight);
-  const dw=img.naturalWidth*k/item.aspectScale,dh=img.naturalHeight*k;
-  g.fillStyle='#061020';g.fillRect(x,y,w,h);g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
-  g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);
+  g.scale(c.width/256,c.height/512);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  const accents=['#95d4ff','#f2c8bc','#87acff'],accent=accents[index];
+  const plate=g.createLinearGradient(0,0,256,512);plate.addColorStop(0,'#1b2b40');plate.addColorStop(.24,'#0b1425');plate.addColorStop(.82,'#050a14');plate.addColorStop(1,'#203049');g.fillStyle=plate;g.fillRect(0,0,256,512);
+  const x=4,y=8,w=248,h=496,k=Math.min(w*item.aspectScale/img.naturalWidth,h/img.naturalHeight);
+  const dw=img.naturalWidth*k/item.aspectScale,dh=img.naturalHeight*k,dx=x+(w-dw)/2,dy=y+(h-dh)/2;
+  // Render the actual case capture at its native aspect, without painted-over text or fake UI.
+  g.fillStyle='#02060d';g.fillRect(x,y,w,h);g.drawImage(img,dx,dy,dw,dh);
+  const rim=g.createLinearGradient(0,0,256,512);rim.addColorStop(0,'#e1f3ff');rim.addColorStop(.32,accent);rim.addColorStop(.65,'#304963');rim.addColorStop(1,'#c6e4ff');g.strokeStyle=rim;g.lineWidth=.8;g.strokeRect(x-.8,y-1.6,w+1.6,h+3.2);
+  g.strokeStyle=accent+'88';g.lineWidth=.55;g.beginPath();g.moveTo(6,29);g.lineTo(6,13);g.lineTo(20,13);g.moveTo(236,499);g.lineTo(250,499);g.lineTo(250,483);g.stroke();
   const tex=gl.createTexture();if(!tex)return null;
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
   try{
@@ -317,10 +320,11 @@ export function createRenderer(canvas,groups,meshFactory){
    instances[offset++]=p.size;instances[offset++]=p.rotation;instances[offset++]=p.tilt;
    instances[offset++]=p.phase;instances[offset++]=p.age;instances[offset++]=p.color;
   }
+  const localBounds=[0,0,0];for(let j=0;j<instances.length;j+=9){for(let k=0;k<3;k++)localBounds[k]=Math.max(localBounds[k],Math.abs(instances[j+k]));}
   const instanceBuffer=buffer(gl.ARRAY_BUFFER,instances);
   for(const [loc,n,offset] of [[4,4,0],[5,4,16],[6,1,32]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset);gl.vertexAttribDivisor(loc,1)}
   buffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices);gl.bindVertexArray(null);
-  return {vao,count:mesh.indices.length,instances:g.plants.length,sprite,species:g.species,lod:g.lod,instanceBuffer,source:instances,packed:new Float32Array(instances.length),visible:new Uint8Array(g.plants.length),uploadedCount:g.plants.length,compacted:false};
+  return {vao,count:mesh.indices.length,instances:g.plants.length,sprite,species:g.species,lod:g.lod,instanceBuffer,source:instances,packed:new Float32Array(instances.length),visible:new Uint8Array(g.plants.length),uploadedCount:g.plants.length,compacted:false,localBounds,localPlanes:new Float64Array(24),localValid:false};
  }
  const quad={positions:new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),normals:new Float32Array([0,0,-1,0,0,-1,0,0,-1,0,0,-1]),uvs:new Float32Array([0,0,1,0,1,1,0,1]),materials:new Uint8Array(4),indices:new Uint16Array([0,1,2,0,2,3])};
  for(const g of groups){if(!g.plants.length)continue;const detail=g.detail??(g.lod<2?(g.lod===0?2:0):-1);const mesh=detail>=0?build(g,meshFactory(g.species,detail),false):null;const sprite=mesh?null:build(g,quad,true);batch.push({group:g,sprite,mesh})}
@@ -429,9 +433,15 @@ export function createRenderer(canvas,groups,meshFactory){
  function selectInstances(a,enabled,cached){
   if(!enabled){
    if(a.compacted){gl.bindBuffer(gl.ARRAY_BUFFER,a.instanceBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,a.source);a.compacted=false;a.visible.fill(0);a.uploadedCount=a.instances;}
-   a.cacheEpoch=-1;return a.instances;
+   a.cacheEpoch=-1;a.localValid=false;return a.instances;
   }
-  if(cached&&cacheReuse&&a.compacted&&a.cacheEpoch===cacheEpoch)return a.uploadedCount;
+  if(cached&&a.compacted&&a.localValid){
+   // Each batch retains the exact planes used for its last conservative scan.
+   // Nearby meshes do not inherit the distant field's enormous motion bounds.
+   let drift=0;const b=a.localBounds,p=a.localPlanes;
+   for(let i=0;i<24;i+=4){const d=Math.abs(planes[i]-p[i])*b[0]+Math.abs(planes[i+1]-p[i+1])*b[1]+Math.abs(planes[i+2]-p[i+2])*b[2]+Math.abs(planes[i+3]-p[i+3]);drift=Math.max(drift,d);}
+   if(drift<margin*.96)return a.uploadedCount;
+  }
   const [cx,cy,cz,cc,ss,ox,oy,mx,my]=cpuView,src=a.source,mask=a.visible;
   let count=0,changed=!a.compacted;
   for(let i=0,j=0;i<a.instances;i++,j+=9){
@@ -446,7 +456,7 @@ export function createRenderer(canvas,groups,meshFactory){
    if(count){gl.bindBuffer(gl.ARRAY_BUFFER,a.instanceBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,a.packed,0,count*9);}
    a.compacted=true;a.uploadedCount=count;
   }
-  a.cacheEpoch=cached?cacheEpoch:-1;return count;
+  a.cacheEpoch=cached?cacheEpoch:-1;a.localValid=cached;if(cached)a.localPlanes.set(planes);return count;
  }
  function draw(cam,time,mode,optics={}){
   if(gl.isContextLost())throw Error('context lost');
