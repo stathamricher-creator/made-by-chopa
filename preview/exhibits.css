@@ -65,3 +65,13 @@ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=p
 }
 
 }
+
+/* 0.78: editorial lower thirds share each physical exhibit's color identity. */
+#works [data-gallery=account]{--gallery-color:149 212 255}
+#works [data-gallery=nails]{--gallery-color:242 200 188}
+#works [data-gallery=chopa]{--gallery-color:160 185 255}
+@media(prefers-reduced-motion:no-preference){
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .info{border-top-color:rgb(var(--gallery-color)/.44);background:linear-gradient(90deg,#050c18ee,#050c1800)}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .studio-case-no{color:rgb(var(--gallery-color));border-color:rgb(var(--gallery-color)/.5)}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .info .round{color:rgb(var(--gallery-color))}
+}

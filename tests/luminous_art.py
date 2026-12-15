@@ -48,6 +48,8 @@ with sync_playwright() as p:
                 wait(page,"()=>Number(document.documentElement.dataset.sceneRippleStrength)===0")
             for i,key in enumerate(['account','nails','chopa']):
                 action=page.locator('[data-project='+key+']')
+                if version=='candidate':
+                    assert action.evaluate("e=>e.closest('article').dataset.gallery")==key
                 # Capture a genuine mid-unfurl frame in the same scroll route.
                 # At 0.39 viewport before the centre, storyboard lift is ~0.5.
                 if i==0:

@@ -1,0 +1,3 @@
+# 0.78 Spatial Gallery — prepared candidate
+
+Issue #7, based on 0.77 commit 1229ffe1afa3b19fc01a9c3b583697ad4421b5b3. Three distinct reversible aperture sequences, individual camera arcs, frame corner profiles, colored physical rim materials and shaped light trails. Original case captures, texture dimensions, mesh detail, resolution and render pass count are retained. Accessible editorial lower thirds have matching case identity. Numerical tests cover monotone assembly and live browser checks cover case identity. This candidate may be promoted to cinematic/0.78-spatial-gallery only after all 0.77 checks pass; if 0.77 is corrected, rebase or rebuild against the new verified commit. Do not publish separately. No physical FPS claim.

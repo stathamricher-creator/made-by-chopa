@@ -238,3 +238,7 @@ console.log('Landscape staggered service installations');
 // Two-ring interaction envelope: bounded, smooth decay and independent origins.
 {const {natureWave,natureGesture}=await import('./field-layout.mjs');assert.equal(natureWave(0,0,1),1);assert.equal(natureWave(2.76,3,1),0);assert(natureWave(2.75,2.99,1)<.001);for(let age=0;age<3;age+=.025){const centre=age*.92;const peak=natureWave(centre,age,.8);assert(peak>=0&&peak<=.8);assert(peak>=natureWave(centre+.15,age,.8));}assert(natureGesture(.5,300)>natureGesture(.2,600));assert(natureGesture(99,1)<=.86);assert(natureGesture(0,1)>=.44);}
 console.log('Living Nature interaction: bounded travelling crest, smooth expiry and speed-sensitive gesture');
+
+// Each case has an individual art direction, reversible assembly, unchanged endpoint coverage.
+{const {galleryArt,galleryAssembly}=await import('./field-layout.mjs');const profiles=[0,1,2].map(galleryArt);assert.equal(new Set(profiles.map(p=>p.id)).size,3);assert.equal(new Set(profiles.map(p=>p.corner)).size,3);for(let id=0;id<3;id++){const start=galleryAssembly(id,0),end=galleryAssembly(id,1);assert(Math.abs(start.image-.07)<1e-8);assert(Math.abs(end.image-1)<1e-8&&Math.abs(end.aperture-1)<1e-8);let last=start;for(let i=1;i<=200;i++){const a=galleryAssembly(id,i/200);assert(a.image>=last.image&&a.aperture>=last.aperture&&a.retire<=last.retire);last=a;}}}
+console.log('Spatial Gallery: three art directions, bounded and reversible image reveal');

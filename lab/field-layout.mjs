@@ -247,6 +247,17 @@ export function exhibitStoryboard(position,beats,viewport){
  const approach=signed<0?1-ease((k-.20)/.80):1-ease((k-.23)/.56);
  return {index,lift:1-ease((k-.45)/.55),approach,distance:signed};
 }
+// The same physical anchors, but a distinct cinematic identity for each work.
+const GALLERY_ART=Object.freeze([
+ Object.freeze({id:'account',arc:.58,glide:.10,aperture:.80,imageDelay:.13,corner:.10,trail:.17,ring:0,accent:Object.freeze([.36,.71,1.])}),
+ Object.freeze({id:'nails',arc:-.46,glide:.035,aperture:.91,imageDelay:.075,corner:.19,trail:.34,ring:.065,accent:Object.freeze([.88,.63,.74])}),
+ Object.freeze({id:'chopa',arc:.34,glide:.075,aperture:.86,imageDelay:.10,corner:.15,trail:.26,ring:-.045,accent:Object.freeze([.42,.59,1.])})
+]);
+export function galleryArt(index){return GALLERY_ART[Math.max(0,Math.min(2,index|0))]}
+export function galleryAssembly(index,rise){
+ const art=galleryArt(index),q=Math.max(0,Math.min(1,rise)),smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ return {aperture:.09+.91*smooth(q/art.aperture),image:.07+.93*smooth((q-art.imageDelay)/(1-art.imageDelay)),edge:smooth((q-.08)/.60),retire:1-smooth((q-.63)/.37)};
+}
 export function meadowExhibit(index,rise){
  const id=Math.max(0,Math.min(2,index|0)),data=[
   {x:-.32,z:10.2,width:4.72,height:3.02,yaw:.15,tile:6},
@@ -267,12 +278,12 @@ export function exhibitCamera(cam,index,approach){
  if(index<0||approach<=0)return cam;
  const p=exhibitEase(approach),b=meadowExhibit(index,1);
  const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
- const arc=Math.sin(Math.PI*p)**2*[.52,-.43,.30][index]*(1-.32*portrait);
+ const art=galleryArt(index),arc=Math.sin(Math.PI*p)**2*art.arc*(1-.32*portrait);
  // Each artwork has its own restrained approach arc, with the same settled framing.
  // Descend first, then travel forward at petal height, with a physically framed arrival.
  const descent=exhibitEase(Math.min(1,p/.58));
  const targetZ=b.z-[4.85,4.95,5.70][index];
- const glide=p+[.10,.04,.07][index]*Math.sin(Math.PI*p)**2;
+ const glide=p+art.glide*Math.sin(Math.PI*p)**2;
  const x=cam.x+(b.x-cam.x)*p+arc,z=cam.z+(targetZ-cam.z)*glide;
  const lowY=cinematicHeight(x,z)+1.32;
  const y=cam.y+(lowY-cam.y)*descent;

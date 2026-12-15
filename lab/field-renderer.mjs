@@ -2,7 +2,7 @@
 import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs';
 import {createPollen} from './pollen.mjs';
 import {createMeadow} from './meadow.mjs';
-import {cinematicHeight,meadowBoards,meadowExhibit,processStations} from './field-layout.mjs';
+import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,galleryAssembly} from './field-layout.mjs';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */
@@ -22,7 +22,7 @@ const BOARD_FS=`#version 300 es
 precision highp float;
 in vec2 tex;in float material;in vec3 world;in float depth;
 uniform sampler2D atlas,exhibitImage;uniform bool exhibitReady;uniform vec2 exhibitOrigin;
-uniform vec3 camera;uniform float clock,rise;out vec4 outColor;
+uniform vec3 camera,galleryAccent;uniform float clock,rise;out vec4 outColor;
 void main(){
  vec3 col;
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
@@ -33,15 +33,15 @@ void main(){
  float scan=(world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57;float sweep=exp(-scan*scan);
  if(material>5.5){
   if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.019,.04,.056)*(sweep*.18+edge*.18);}
-  else if(material<7.5){col=mix(vec3(.065,.13,.24),vec3(.77,.90,1.),.20+.57*edge)*(.93+.07*glow);}
+  else if(material<7.5){vec3 tint=mix(vec3(.77,.90,1.),galleryAccent,.46);col=mix(galleryAccent*.15,tint,.20+.57*edge)*(.93+.07*glow);}
   else if(material<8.5){col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
   else{
    // World-space travelling light. No distortion or overlay on the artwork.
    float pulse=.5+.5*sin(clock*1.35-world.y*2.7+world.x*1.8);
    float birth=1.-smoothstep(.26,.86,rise);
    float filament=.5+.5*sin(world.x*3.1-world.y*4.4+clock*1.6);
-   vec3 blue=mix(vec3(.12,.29,.88),vec3(.35,.75,1.),pulse*.65+filament*.20);
-   if(material<9.5)col=mix(vec3(.13,.25,.43),vec3(.61,.79,.96),.19+.13*pulse+.28*birth);
+   vec3 blue=mix(galleryAccent*.62,mix(galleryAccent,vec3(1.),.24),pulse*.65+filament*.20);
+   if(material<9.5)col=mix(galleryAccent*.26,mix(galleryAccent,vec3(1.),.33),.19+.13*pulse+.28*birth);
    else if(material<10.5)col=mix(blue,vec3(.92,.98,1.),.48+.38*pulse)*(.72+.28*birth);
    else col=mix(vec3(.25,.39,.86),vec3(.69,.86,1.),pulse)*(.55+.35*birth);
   }
@@ -136,7 +136,7 @@ function createBoardRenderer(gl,compile){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }catch(e){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture);throw e}
  finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f)}
- const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise','exhibitImage','exhibitReady','exhibitOrigin'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise','exhibitImage','exhibitReady','exhibitOrigin','galleryAccent'].map(k=>[k,gl.getUniformLocation(program,k)]));
  // A dedicated texture for each real exhibit uses a physical-aspect raster
  // instead of the 244px atlas tile. Retain the atlas as a graceful fallback.
  // Prepare on idle after the opening shot, with on-demand upload as a fallback.
@@ -160,6 +160,8 @@ function createBoardRenderer(gl,compile){
   // Render the actual case capture at its native aspect, without painted-over text or fake UI.
   g.fillStyle='#02060d';g.fillRect(x,y,w,h);g.drawImage(img,dx,dy,dw,dh);
   if(index===2){g.save();g.scale(1/item.aspectScale,1);const ax=12*item.aspectScale;g.fillStyle='#9fceff';g.font='600 11px system-ui';g.fillText('03 / INTERACTIVE WORLD',ax,25);g.fillStyle='#f0f7ff';g.font='600 34px system-ui';g.fillText('Made by Chopa',ax,66,232*item.aspectScale);g.restore();g.strokeStyle='#7faef16e';g.beginPath();g.moveTo(12,77);g.lineTo(244,77);g.stroke();}
+  // Distinct material bands in unused frame margins; no overpainting the image.
+  g.fillStyle=accent+'50';g.fillRect(0,0,256,2);g.fillRect(0,510,256,2);
   const rim=g.createLinearGradient(0,0,256,512);rim.addColorStop(0,'#e1f3ff');rim.addColorStop(.32,accent);rim.addColorStop(.65,'#304963');rim.addColorStop(1,'#c6e4ff');g.strokeStyle=rim;g.lineWidth=.8;g.strokeRect(x-.8,y-1.6,w+1.6,h+3.2);
   g.strokeStyle=accent+'88';g.lineWidth=.55;g.beginPath();g.moveTo(6,29);g.lineTo(6,13);g.lineTo(20,13);g.moveTo(236,499);g.lineTo(250,499);g.lineTo(250,483);g.stroke();
   // Editorial markings occupy only unused letterbox space. Never cover the real screenshot.
@@ -202,11 +204,11 @@ function createBoardRenderer(gl,compile){
     const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
     // A portal blooms before its image: the aperture expands first, the
     // image follows. Both close along the same reversible scroll timeline.
-    const portalScale=.09+.91*smooth(b.rise/.86);
-    const scale=.07+.93*smooth((b.rise-.10)/.90);
+    const art=galleryArt(exhibit),assembly=galleryAssembly(exhibit,b.rise);
+    const portalScale=assembly.aperture,scale=assembly.image;
     const cy=y+b.height*.5,wx=w*scale,hy=b.height*.5*scale;
     const outline=(inset,z)=>{
-     const x=wx-inset,h=hy-inset,r=Math.min(x,h)*.15,pts=[];
+     const x=wx-inset,h=hy-inset,r=Math.min(x,h)*art.corner,pts=[];
      for(const [cx,yy,start] of [[x-r,-h+r,-90],[x-r,h-r,0],[-x+r,h-r,90],[-x+r,-h+r,180]])
       for(let j=0;j<=5;j++){const a=(start+j*18)*Math.PI/180;pts.push([cx+r*Math.cos(a),cy+yy+r*Math.sin(a),z]);}
      return pts;
@@ -216,13 +218,13 @@ function createBoardRenderer(gl,compile){
      const x=(v[0]+wx)/Math.max(.01,2*wx),h=(v[1]-cy+hy)/Math.max(.01,2*hy);
      return [...p(...v),uv0[0]+x*(uv1[0]-uv0[0]),uv0[1]+h*(uv1[1]-uv0[1]),6];
     };
-    if(b.rise>.10)for(let i=0;i<front.length;i++){
+    if(b.rise>art.imageDelay)for(let i=0;i<front.length;i++){
      const j=(i+1)%front.length;vertices.push(...uvVertex([0,cy,-.054]),...uvVertex(front[i]),...uvVertex(front[j]));
      quad(p(...front[i]),p(...front[j]),p(...lip[j]),p(...lip[i]),7);
      quad(p(...lip[i]),p(...lip[j]),p(...rear[j]),p(...rear[i]),1);
     }
     // A short optical assembly sequence runs on the rim, never across the image.
-    const reveal=smooth((b.rise-.08)/.60),retire=1-smooth((b.rise-.63)/.37);
+    const reveal=assembly.edge,retire=assembly.retire;
     if(reveal>0&&retire>.01){const pad=.10*scale+.12*retire;for(const sign of [-1,1]){const xx=sign*(wx+pad),len=hy*.56*reveal;
      quad(p(xx-.009,cy-len,-.015),p(xx+.009,cy-len,-.015),p(xx+.009,cy+len,-.015),p(xx-.009,cy+len,-.015),10);
      const yy=cy+sign*(hy+pad);quad(p(-wx*.32*reveal,yy-.009,-.015),p(wx*.32*reveal,yy-.009,-.015),p(wx*.32*reveal,yy+.009,-.015),p(-wx*.32*reveal,yy+.009,-.015),11);
@@ -230,7 +232,7 @@ function createBoardRenderer(gl,compile){
     // Single quiet halo, behind the actual artwork. No horns, spikes,
     // faceted seeds or multiple competing rings.
     const rx=w*portalScale*1.12,ry=b.height*.5*portalScale*1.13;
-    const ring=(a,r)=>p(Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r,.26);
+    const ring=(a,r)=>p(Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r,.26+art.ring*Math.sin(2*a));
     for(let i=0;i<48;i++){
      const a=i/48*Math.PI*2,n=(i+1)/48*Math.PI*2;
      quad(ring(a,.993),ring(n,.993),ring(n,1.007),ring(a,1.007),9);
@@ -245,7 +247,7 @@ function createBoardRenderer(gl,compile){
     // Two fine, terrain-anchored light trails unfold outward with the artwork.
     // They never cover the case image and stay in the same existing draw batch.
     const stream=1-smooth((b.rise-.68)/.32);
-    if(b.rise>.06&&stream>.015){for(const sign of [-1,1]){const path=(t,off)=>{const xx=b.x+sign*(w*.58+t*2.7*portalScale)+off,zz=b.z-.38-t*1.65+.24*Math.sin(t*Math.PI);return [xx,cinematicHeight(xx,zz)+.04,zz];};for(let j=0;j<12;j++){const a=j/12*reveal,d=(j+1)/12*reveal,th=.017*stream*(1-.65*a);quad(path(a,-th),path(d,-th),path(d,th),path(a,th),10);}}}
+    if(b.rise>.06&&stream>.015){for(const sign of [-1,1]){const path=(t,off)=>{const xx=b.x+sign*(w*.58+t*2.7*portalScale)+off,zz=b.z-.38-t*1.65 +art.trail*Math.sin(t*Math.PI);return [xx,cinematicHeight(xx,zz)+.04,zz];};for(let j=0;j<12;j++){const a=j/12*reveal,d=(j+1)/12*reveal,th=.017*stream*(1-.65*a);quad(path(a,-th),path(d,-th),path(d,th),path(a,th),10);}}}
     continue;
    }
    // Beveled mineral faces, cut from long rounded slabs, not screen rectangles.
@@ -329,7 +331,7 @@ function createBoardRenderer(gl,compile){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,hi||texture);gl.uniform1i(u.exhibitImage,1);
   gl.uniform1i(u.exhibitReady,hi?1:0);gl.uniform2f(u.exhibitOrigin,(tile%4)*.25,1-(Math.floor(tile/4)+1)*.5);
   gl.activeTexture(gl.TEXTURE0);
-  gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.clock,time);gl.uniform1f(u.rise,q);
+  gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.clock,time);gl.uniform1f(u.rise,q);gl.uniform3fv(u.galleryAccent,exhibit>=0?galleryArt(exhibit).accent:[.42,.72,1.]);
   gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);return count/3;
  },warmOne(){for(let i=0;i<exhibitSources.length;i++){if(!caseTextures.has(i)&&caseImages.has(exhibitSources[i].file)){caseTexture(i);break;}}return caseTextures.size===exhibitSources.length;},get rebuilds(){return boardRebuilds},get exhibitReady(){return activeTexture},dispose(){for(const tex of caseTextures.values())gl.deleteTexture(tex);caseTextures.clear();caseImages.clear();gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture)}};
 }
