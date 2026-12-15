@@ -1,0 +1,5 @@
+# 0.74 Render Foundation
+
+Performance-only foundation on 0.73. Opaque flowers and installations draw before the opaque terrain, allowing the depth test to reject ground shading under flowers. No geometry, LOD, resolution or animation reductions. Skip ground detail noise only when its original blend weight is exactly zero; skip distant flower pool calculations where the existing contribution is zero. Retain fixed-frame pixel parity testing against 0.73; ?terrainLast=0 restores prior draw ordering for diagnostics. Real GPU gain is hardware-dependent, not a confirmed FPS improvement.
+
+0.75 art direction: distinguish foreground sculptural blooms, midground ribbons and distant silhouettes, build a deep celestial panorama, and choreograph exhibit light as a physical interaction with the meadow. Keep the existing render budget and navigation.

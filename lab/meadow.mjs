@@ -21,8 +21,8 @@ void main(){
  vec2 xz=world.xz;float fog=1.-exp(-max(0.,depth-2.)*.042);
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));if(n.y<0.)n=-n;
  float diffuse=.34+.66*max(dot(n,normalize(vec3(-.6,.8,-.25))),0.);
- float broad=noise(xz*.31),detail=noise(xz*4.3);
- float grain=mix(detail,.5,smoothstep(.15,.55,length(fwidth(xz))));
+ float broad=noise(xz*.31),grainFade=smoothstep(.15,.55,length(fwidth(xz)));
+ float grain=.5;if(grainFade<1.)grain=mix(noise(xz*4.3),.5,grainFade);
  vec3 earth=mix(vec3(.013,.019,.032),vec3(.018,.038,.086),broad*.70+grain*.30)*diffuse;
  float bank=smoothstep(.12,.67,abs(world.x)/max(1.,world.z));
  float band=.66+.34*sin(world.z*.24-world.x*.18-time*.72);
@@ -34,7 +34,7 @@ void main(){
  vec3 air=mix(vec3(.010,.019,.048),vec3(.018,.035,.080),smoothstep(-.65,.65,world.x/max(1.,world.z)));
  float basin=.5+.5*sin(world.z*.19+sin(world.x*.21)*1.6);
  vec2 delta=xz-exhibitLight.xz;
- float spill=exhibitLight.w/(1.+dot(delta,delta)*.72);
+ float spill=0.;if(exhibitLight.w>0.)spill=exhibitLight.w/(1.+dot(delta,delta)*.72);
  vec3 col=mix(earth+glow*(.55+.45*basin)+vec3(.015,.065,.15)*spill,air,fog*.88);
  outColor=vec4(col,1.);
 }`;

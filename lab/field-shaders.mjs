@@ -234,12 +234,14 @@ void main(){
  // flower counts nor plant attributes vary with the camera.
  if(uBotanical&&vDepth>5.){
   float middle=smoothstep(5.,12.,vDepth)*(1.-smoothstep(41.,72.,vDepth));
-  float bend=vWorld.x*.47+sin(vWorld.z*.20)*1.20;
-  float pockets=smoothstep(.15,.83,.5+.28*sin(bend+vWorld.z*.095)+.22*cos(vWorld.z*.39-vWorld.x*.24));
+  float pockets=0.;
+  if(middle>0.){
+   float bend=vWorld.x*.47+sin(vWorld.z*.20)*1.20;
+   pockets=smoothstep(.15,.83,.5+.28*sin(bend+vWorld.z*.095)+.22*cos(vWorld.z*.39-vWorld.x*.24));
+   float bodyMask=uSprite?smoothstep(.12,.24,length((vUV-vec2(.5,.67))*vec2(2.,2.7))):(vType<2.5?1.:.28);
+   color*=mix(1.,.44+.56*pockets,middle*bodyMask);
+  }
   float skyward=smoothstep(30.,74.,vDepth);
-  // Preserve illuminated white hearts while separating blue flower banks.
-  float bodyMask=uSprite?smoothstep(.12,.24,length((vUV-vec2(.5,.67))*vec2(2.,2.7))):(vType<2.5?1.:.28);
-  color*=mix(1.,.44+.56*pockets,middle*bodyMask);
   color=mix(color,vec3(color.r*.91,color.g*.94,color.b*.86),skyward*.46);
   color+=middle*pockets*vec3(.008,.045,.080)*(uSprite?.68:(vType<.5?.82:.17));
  }
