@@ -204,8 +204,8 @@ export function meadowBoards(chapter,rise=1){
  const n=Math.max(1,Math.min(4,Math.round(chapter)||1));
  const q=Math.max(0,Math.min(1,Number.isFinite(rise)?rise:0));
  const s=q*q*(3-2*q);
- return [{x:-1.53,z:9.35,width:2.85,height:4.65+(n-1)*.34,yaw:.12,tile:(n-1)*2},
- {x:1.43,z:10.05,width:2.25,height:5.05+(n-1)*.34,yaw:-.15,tile:(n-1)*2+1}].map(b=>{
+ return [{x:-1.32,z:10.7,width:2.75,height:4.65+(n-1)*.34,yaw:.12,tile:(n-1)*2},
+ {x:1.25,z:11.3,width:2.2,height:5.05+(n-1)*.34,yaw:-.15,tile:(n-1)*2+1}].map(b=>{
   const ground=cinematicHeight(b.x,b.z);
   return {...b,ground,bottom:ground+.43-(1-s)*(b.height+.65),rise:s};
  });
