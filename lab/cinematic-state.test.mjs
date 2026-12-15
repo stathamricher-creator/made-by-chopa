@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scrollState,qualityStep,transitionShot,mobileRenderProfile,renderTier,documentChapter} from './cinematic-controller.mjs';
+import {scrollState,qualityStep,transitionShot,mobileRenderProfile,renderTier,documentChapter,boardHandoff} from './cinematic-controller.mjs';
 for(const h of [390,844,1080]){
  assert.deepEqual(scrollState(0,h),{progress:0,opacity:1});
  assert.equal(scrollState(h*.46,h).progress,.5);
@@ -29,3 +29,16 @@ assert.equal(documentChapter(4000,[0,700,4000,7000,9000],800),2);
 assert(documentChapter(3600,[0,700,4000,7000,9000],800)>1);
 for(let y=0,last=0;y<=9000;y++){const p=documentChapter(y,[0,700,4000,7000,9000],800);assert(p>=last&&p-last<.01);last=p;}
 console.log('Chapter approach windows preserve continuous native scroll');
+
+// 0.50: forward, reverse, interrupted and reduced-motion installation handoffs.
+let board={chapter:1,rise:1};
+for(const goal of [2,3,1,0,3]){
+ for(let i=0;i<100;i++){
+  const prev=board;board=boardHandoff(board,goal,goal?1:0,1/60);
+  assert(board.rise>=0&&board.rise<=1);
+  if(prev.chapter!==board.chapter)assert(prev.rise<=.005);
+ }
+ assert.equal(board.chapter,goal);assert.equal(board.rise,goal?1:0);
+}
+assert.deepEqual(boardHandoff(board,1,1,1/60,true),{chapter:0,rise:0});
+console.log('World installations: sequential grounded handoff, reversal and reduced motion passed');
