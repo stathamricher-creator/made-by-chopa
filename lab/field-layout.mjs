@@ -214,15 +214,15 @@ export function meadowTrace(camera,index){const points=[],centerZ=[10,18,29][ind
 export function meadowBoards(chapter,rise=1){
  const n=Math.max(1,Math.min(4,Math.round(chapter)||1));
  const q=Math.max(0,Math.min(1,Number.isFinite(rise)?rise:0));
- return [{x:-1.32,z:10.7,width:2.75,height:4.65+(n-1)*.34,yaw:.12,tile:(n-1)*2},
- {x:1.25,z:11.3,width:2.2,height:5.05+(n-1)*.34,yaw:-.15,tile:(n-1)*2+1}].map(b=>{
+ const layout=n===2?[{x:-.64,z:10.55,width:3.85,height:2.18,yaw:.075,tile:2,elevation:0},{x:.64,z:11.2,width:3.85,height:2.18,yaw:-.08,tile:3,elevation:2.36}]:[{x:-1.32,z:10.7,width:2.75,height:4.65+(n-1)*.34,yaw:.12,tile:(n-1)*2},{x:1.25,z:11.3,width:2.2,height:5.05+(n-1)*.34,yaw:-.15,tile:(n-1)*2+1}];
+ return layout.map(b=>{
   const ground=cinematicHeight(b.x,b.z);
   // One shared physical stage: the left installation leads, the right follows.
   // Both reverse along the identical path and retain their ground coordinates.
   const delay=b.tile%2===0?0:.13;
   const u=Math.max(0,Math.min(1,(q-delay)/(1-delay)));
   const lift=u*u*u*(u*(u*6-15)+10);
-  return {...b,ground,yaw:b.yaw+(n===2?(b.tile%2===0?-.29:.29)*(1-lift):0),bottom:ground+.43-(1-lift)*(b.height+.65),rise:lift};
+  return {...b,ground,yaw:b.yaw+(n===2?(b.tile%2===0?-.29:.29)*(1-lift):0),bottom:ground+.43+(b.elevation||0)*lift-(1-lift)*(b.height+.65),rise:lift};
  });
 }
 
@@ -320,6 +320,6 @@ function meadowActionPoints(camera,chapter,rise,anchors){
  });
 }
 const CASE_ANCHORS=[['account',0,215,265],['nails',1,215,265],['chopa',1,215,426]];
-const SERVICE_ANCHORS=[['sites',0,195,412],['motion',1,195,412]];
+const SERVICE_ANCHORS=[['sites',0,52,425],['motion',1,207,425]];
 export const meadowCasePoints=(camera,rise)=>meadowActionPoints(camera,1,rise,CASE_ANCHORS);
 export const meadowServicePoints=(camera,rise)=>meadowActionPoints(camera,2,rise,SERVICE_ANCHORS);

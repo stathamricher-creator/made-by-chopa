@@ -91,9 +91,18 @@ function makeBoardAtlas(onChange,onExhibit){
   }else if(i<2){
    g.fillStyle='#071223';g.fillRect(22,145,212,135);
   }else if(i<4){
-   const labels=i===2?['Сайт-визитка','Лендинг','Веб-сервис']:['3D и анимация','Интерактив','Своя идея'];
-   for(let j=0;j<labels.length;j++){const y=151+j*70;g.fillStyle='#0c2036';g.fillRect(18,y,220,57);g.strokeStyle='#8cc6ff55';g.strokeRect(18.5,y+.5,219,56);g.fillStyle='#8ac7ff';g.font='600 11px Arial';g.fillText('0'+((i-2)*3+j+1),28,y+17);g.fillStyle='#f1f7ff';g.font='bold 16px Arial';g.fillText(labels[j],28,y+37,154);const cx=211,cy=y+28;g.strokeStyle='#91ceff';g.lineWidth=1.5;g.beginPath();if(i===2){g.rect(cx-12,cy-9,24,18);g.moveTo(cx-12,cy-4);g.lineTo(cx+12,cy-4);g.moveTo(cx-7,cy+1);g.lineTo(cx+5,cy+1);}else{g.moveTo(cx,cy-13);g.lineTo(cx+13,cy-5);g.lineTo(cx+13,cy+7);g.lineTo(cx,cy+14);g.lineTo(cx-13,cy+7);g.lineTo(cx-13,cy-5);g.closePath();g.moveTo(cx,cy-13);g.lineTo(cx,cy+14);g.moveTo(cx-13,cy-5);g.lineTo(cx+13,cy+7);}g.stroke();}
-   g.fillStyle='#173956';g.fillRect(18,385,220,52);g.strokeStyle='#9bd6ff';g.strokeRect(18.5,385.5,219,51);g.fillStyle='#e1f4ff';g.font='600 14px Arial';g.fillText('Подробнее',28,408);g.fillStyle='#92bde4';g.font='11px Arial';g.fillText('Стоимость по запросу',28,425,158);
+   // Native landscape layout, not a stretched portrait image.
+   g.save();g.scale(.5,2);g.fillStyle='#071525';g.fillRect(0,0,512,256);
+   const accent=i===2?'#9ed8ff':'#a7b9ff';const panel=g.createLinearGradient(0,0,512,256);panel.addColorStop(0,'#1c3650');panel.addColorStop(1,'#081424');g.fillStyle=panel;g.fillRect(9,8,494,240);
+   g.strokeStyle='#8cbbec75';g.strokeRect(10,9,492,238);
+   g.fillStyle=accent;g.font='600 11px Arial';g.fillText(i===2?'02 / WEB DESIGN':'02 / MOTION STUDIO',24,29);
+   g.fillStyle='#f2f7ff';g.font='bold 30px Arial';g.fillText(i===2?'Услуги':'3D и анимация',24,63,450);
+   const labels=i===2?['Сайт-визитка','Лендинг','Веб-сервис']:['3D-графика','Интерактив','Своя идея'];
+   for(let j=0;j<3;j++){const x=24+j*156,y=84;g.fillStyle='#0a1a2c';g.fillRect(x,y,145,91);g.strokeStyle='#7faee655';g.strokeRect(x+.5,y+.5,144,90);g.fillStyle=accent;g.font='600 12px Arial';g.fillText('0'+(j+1),x+10,y+20);
+    const cx=x+112,cy=y+27;g.strokeStyle=accent;g.lineWidth=1.5;g.beginPath();if(i===2){g.rect(cx-12,cy-9,24,18);g.moveTo(cx-12,cy-4);g.lineTo(cx+12,cy-4);g.moveTo(cx-7,cy+1);g.lineTo(cx+5,cy+1);}else{g.moveTo(cx,cy-13);g.lineTo(cx+13,cy-5);g.lineTo(cx+13,cy+7);g.lineTo(cx,cy+14);g.lineTo(cx-13,cy+7);g.lineTo(cx-13,cy-5);g.closePath();g.moveTo(cx,cy-13);g.lineTo(cx,cy+14);g.moveTo(cx-13,cy-5);g.lineTo(cx+13,cy+7);}g.stroke();
+    g.fillStyle='#eff6ff';g.font='600 15px Arial';g.fillText(labels[j],x+10,y+67,126);}
+   const buttonX=i===2?24:342;g.fillStyle='#1b3c58';g.fillRect(buttonX,195,146,36);g.strokeStyle=accent;g.strokeRect(buttonX+.5,195.5,145,35);g.fillStyle='#f0f7ff';g.font='600 14px Arial';g.fillText('Подробнее',buttonX+11,217);g.fillStyle='#a4bbd7';g.font='12px Arial';g.fillText('Стоимость по запросу',i===2?190:24,218);
+   g.restore();g.restore();continue;
   }else if(i<6){
    const labels=i===4?['01','Задача и идея','02','Дизайн']:['03','Разработка','04','Готовый проект'];
    for(let j=0;j<2;j++){const y=175+j*139;g.fillStyle='#8cc6ff';g.font='bold 43px Arial';g.fillText(labels[j*2],22,y+24);g.fillStyle='#eff6ff';g.font='bold 20px Arial';g.fillText(labels[j*2+1],22,y+58,212);g.strokeStyle='#82b9ff66';g.beginPath();g.moveTo(22,y+82);g.lineTo(234,y+82);g.stroke();
@@ -256,12 +265,12 @@ function createBoardRenderer(gl,compile){
     vertices.push(...p(0,y+b.height*.5,.115),0,0,1,...world(back[j]),0,0,1,...world(back[i]),0,0,1);
    }
    // Service installations are actual beveled phone bodies, not DOM overlays.
-   if(chapter===2){const mid=w*.33,sz=-.116;
-    box(-mid,mid,top-.24,top-.13,sz,-.108,3);box(-w*.26,w*.26,y+.12,y+.15,sz,-.109,2);
+   if(chapter===2){const mid=w*.16,sz=-.116;
+    box(-mid,mid,top-.095,top-.065,sz,-.108,3);box(-w*.26,w*.26,y+.065,y+.081,sz,-.109,2);
     box(w-.01,w+.048,y+b.height*.53,y+b.height*.67,-.035,.035,7);
     box(-w-.035,-w+.005,y+b.height*.59,y+b.height*.70,-.035,.035,7);
-    const e=b.rise,sign=b.tile%2===0?-1:1,xx=sign*(w+.15+.33*(1-e)),yy=y+b.height*.45;
-    if(e>.18){const span=.62*e;quad(p(xx,yy-.24,.04),p(xx+sign*span,yy-.24,.04),p(xx+sign*span,yy+.24,.04),p(xx,yy+.24,.04),1);quad(p(xx,yy+.20,.032),p(xx+sign*span,yy+.20,.032),p(xx+sign*span,yy+.23,.032),p(xx,yy+.23,.032),10);}
+    const e=b.rise,sign=b.tile%2===0?-1:1,xx=sign*(w+.08+.18*(1-e)),yy=y+b.height*.45;
+    if(e>.18){const span=.27*e;quad(p(xx,yy-.24,.04),p(xx+sign*span,yy-.24,.04),p(xx+sign*span,yy+.24,.04),p(xx,yy+.24,.04),1);quad(p(xx,yy+.20,.032),p(xx+sign*span,yy+.20,.032),p(xx+sign*span,yy+.23,.032),p(xx,yy+.23,.032),10);}
    }
    // Thin luminous assembly schematics rise alongside the process boards.
    // They share world projection, occlusion, the existing vertex batch and bloom.
@@ -408,7 +417,7 @@ export function createRenderer(canvas,groups,meshFactory){
   return smoothstep(.025,.12,gap)*(1.-smoothstep(.20,.64,gap));
  }
  float occlusion(vec2 p){
-  float d=eyeDepth(p);if(d>30.)return 0.;
+  float d=eyeDepth(p);if(d>=30.)return 0.;
   float radius=clamp(.19*focal/d,1.3,9.);
   vec2 q=radius*pixelSize;
   float v=contactTap(p,d,vec2(q.x,0.))+contactTap(p,d,vec2(-q.x,0.))

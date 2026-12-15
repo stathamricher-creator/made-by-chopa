@@ -231,3 +231,6 @@ console.log('Spatial process stations: deterministic reversible rise and four se
 assert(meadowExhibit(1,1).width>meadowExhibit(1,1).height,'nail case is landscape');
 {const a=meadowBoards(2,0),b=meadowBoards(2,1);assert(a.every((p,i)=>p.x===b[i].x&&p.z===b[i].z&&p.yaw!==b[i].yaw));}
 console.log('Landscape nail case and phone reveal at fixed world anchors');
+
+assert(meadowBoards(2,1).every(b=>b.width>b.height));assert(meadowBoards(2,1)[1].bottom>meadowBoards(2,1)[0].bottom+1.5);
+console.log('Landscape staggered service installations');
