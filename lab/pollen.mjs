@@ -10,14 +10,15 @@ void main(){
  // orbit; the far ones remain pinpoints. Still one depth-tested point batch.
  float firefly=smoothstep(.86,.98,seed.w);
  float breeze=sin(time*.31-seed.z*.11);
- vec3 p=seed.xyz+vec3(sin(time*.42+phase)*(.55+.35*firefly)+.24*breeze,sin(time*.68+phase*2.)*(.33+.25*firefly)+.14*breeze,cos(time*.24+phase)*.48);
+ float spiral=phase+time*(.21+.11*seed.w);
+ vec3 p=seed.xyz+vec3(sin(time*.42+phase)*(.55+.35*firefly)+.24*breeze,sin(time*.68+phase*2.)*(.33+.25*firefly)+.14*breeze,cos(time*.24+phase)*.48+.16*firefly*sin(spiral));
  p.y+=firefly*.16*sin(time*.27+phase*3.);
  if(wake.x>0.){float dz=(p.z-camera.z-4.)/5.;float dx=(p.x-camera.x)/5.;float w=wake.x*exp(-dz*dz-dx*dx);p+=vec3(clamp(dx,-1.,1.)*w*.65,w*.25,-wake.y*w*.72);}
  vec3 d=p-camera;float c=cos(pitch),s=sin(pitch),y=d.y*c-d.z*s,z=d.y*s+d.z*c;
  gl_Position=vec4(d.x*optics.x,y*optics.y,((120.2)/(119.8))*z-48./119.8,z);
  gl_PointSize=clamp(height*(.032+.025*seed.w+.012*firefly)/max(z,.2),2.,20.);
  float pulse=.5+.5*sin(time*(.55+.48*seed.w)+phase);
- vSpark=firefly*pow(pulse,3.);
+ vSpark=firefly*pow(pulse,3.)*(.78+.22*breeze*breeze);
  vAlpha=amount*(.18+.48*pulse*pulse+.20*vSpark)*(1.-smoothstep(17.,48.,z))*smoothstep(.35,2.,z);
  vHue=seed.w;
 }`;

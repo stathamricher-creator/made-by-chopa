@@ -260,11 +260,13 @@ export function exhibitCamera(cam,index,approach){
  if(index<0||approach<=0)return cam;
  const p=exhibitEase(approach),b=meadowExhibit(index,1);
  const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
- const arc=Math.sin(Math.PI*p)**2*(index===1?-.46:.42)*(1-.32*portrait);
+ const arc=Math.sin(Math.PI*p)**2*[.52,-.43,.30][index]*(1-.32*portrait);
+ // Each artwork has its own restrained approach arc, with the same settled framing.
  // Descend first, then travel forward at petal height, with a physically framed arrival.
  const descent=exhibitEase(Math.min(1,p/.58));
  const targetZ=b.z-[4.85,5.25,4.90][index];
- const x=cam.x+(b.x-cam.x)*p+arc,z=cam.z+(targetZ-cam.z)*p;
+ const glide=p+[.10,.04,.07][index]*Math.sin(Math.PI*p)**2;
+ const x=cam.x+(b.x-cam.x)*p+arc,z=cam.z+(targetZ-cam.z)*glide;
  const lowY=cinematicHeight(x,z)+1.32;
  const y=cam.y+(lowY-cam.y)*descent;
  const aimY=b.bottom+b.height*.5;

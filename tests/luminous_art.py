@@ -15,10 +15,19 @@ with sync_playwright() as p:
     for width,height in [(390,844),(1440,810)]:
         for version in ['baseline','candidate']:
             ctx=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=3 if width<700 else 1,has_touch=width<700,is_mobile=width<700)
+            if version=='candidate' and width<700:
+                boot=ctx.new_page()
+                boot.route('**/lab/cinematic-controller.mjs',lambda route:route.abort())
+                boot.goto('http://127.0.0.1:8094/candidate/preview/',wait_until='load')
+                startup=boot.evaluate("""()=>({mode:document.documentElement.dataset.renderer,poster:getComputedStyle(document.querySelector('#garden-poster')).backgroundImage,canvas:getComputedStyle(document.querySelector('#garden')).opacity})""")
+                assert startup['mode']=='boot' and 'url(' not in startup['poster'] and startup['canvas']=='0',startup
+                boot.close()
             page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             stem=f'{engine}-{width}-{version}'
             page.goto('http://127.0.0.1:8094/'+version+'/preview/',wait_until='load')
             wait(page,"()=>document.documentElement.dataset.renderer==='webgl2'")
+            if version=='candidate':
+                assert page.evaluate("""()=>!getComputedStyle(document.querySelector('#garden-poster')).backgroundImage.includes('url(')""")
             wait(page,"()=>Number(document.documentElement.dataset.sceneShot)>.95")
             home=snap(page,stem+'-home')
             if version=='candidate' and width<700:
