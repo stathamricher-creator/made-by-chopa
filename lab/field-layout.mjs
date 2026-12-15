@@ -249,11 +249,16 @@ export function meadowExhibit(index,rise){
  const unfurl=1-lift,side=id===1?-1:1;
  return {...data,yaw:data.yaw+side*.44*unfurl*unfurl,ground,bottom:ground+.82+unfurl*.13,rise:lift};
 }
+// Stationary endpoints prevent abrupt lens velocity on entering/leaving a shot.
+export function exhibitEase(approach){
+ const u=Math.max(0,Math.min(1,approach));
+ return u*u*(3-2*u);
+}
 export function exhibitCamera(cam,index,approach){
  if(index<0||approach<=0)return cam;
- const p=Math.max(0,Math.min(1,approach)),b=meadowExhibit(index,1);
+ const p=exhibitEase(approach),b=meadowExhibit(index,1);
  const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
- const arc=Math.sin(Math.PI*p)*(index===1?-.53:.45)*(1-.32*portrait);
+ const arc=Math.sin(Math.PI*p)**2*(index===1?-.53:.45)*(1-.32*portrait);
  const x=cam.x*(1-.64*p)+b.x*.77*p+arc,z=cam.z+[2.63,2.38,2.48][index]*p,y=cam.y-1.42*p;
  const f=cam.f*(1+.045*p),dy=b.bottom+b.height*.53-y,dz=Math.max(.4,b.z-z);
  const framedPitch=Math.atan2(dy,dz)-Math.atan((portrait>.60?.17:.21)/f);

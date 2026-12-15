@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowServicePoints,exhibitStoryboard,meadowExhibit,exhibitCamera,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowServicePoints,exhibitStoryboard,meadowExhibit,exhibitCamera,exhibitEase,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -187,3 +187,19 @@ for(const [w,h] of [[390,844],[1440,810]]){
  assert.deepEqual(meadowFlight(cam,1.2,6,false,0),meadowFlight(cam,1.2,6));
 }
 console.log('Exhibit-focused flight remains reversible and reduces settled lateral drift.');
+
+// Verify the same reverse route and stationary approach endpoints.
+assert.equal(exhibitEase(0),0);assert.equal(exhibitEase(1),1);
+assert.equal(exhibitEase(.5),.5);
+assert(exhibitEase(.001)<.000004&&1-exhibitEase(.999)<.000004);
+for(const [w,h] of [[320,568],[390,844],[1440,810],[844,390]])for(let id=0;id<3;id++){
+ const cam=meadowFlight(meadowCamera(w,h,0,0,1.15,5),1.15,4);
+ const at=x=>exhibitCamera(cam,id,x);
+ const delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z,a.pitch-b.pitch);
+ assert.deepEqual(at(0),cam);
+ assert(delta(at(0),at(.001))<.0001);
+ assert(delta(at(.999),at(1))<.0001);
+ const samples=Array.from({length:101},(_,i)=>i/100);
+ assert.deepEqual(samples.map(at),samples.slice().reverse().map(at).reverse());
+}
+console.log('Exhibit camera ease: stationary endpoints, deterministic reverse and four viewport compositions');
