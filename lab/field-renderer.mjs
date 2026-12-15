@@ -31,6 +31,22 @@ void main(){
  col=mix(col,vec3(.018,.035,.085),1.-exp(-max(0.,depth-8.)*.018));
  outColor=vec4(col,1.);
 }`;
+// Cache decoded case sources across the first reveal and context restoration.
+// Start only when approaching portfolio, not during the initial hero paint.
+const caseSources=new Map();
+const caseFiles=['account-desktop.jpg','account-mobile.jpg','nails-desktop.jpg','chopa-cover.jpg'];
+function boardImage(file){
+ if(!caseSources.has(file)){
+  const img=new Image();img.decoding='async';
+  const ready=new Promise(resolve=>{
+   img.onload=()=>resolve(img);
+   img.onerror=()=>{caseSources.delete(file);resolve(null)};
+  });
+  caseSources.set(file,ready);img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;
+ }
+ return caseSources.get(file);
+}
+export function warmBoardImages(){return Promise.all(caseFiles.map(boardImage))}
 function makeBoardAtlas(onChange){
  const c=document.createElement('canvas');c.width=c.height=1024;
  const g=c.getContext('2d');if(!g)throw Error('board texture unavailable');
@@ -43,10 +59,7 @@ function makeBoardAtlas(onChange){
  ];
  // Real same-origin case captures. A failed image leaves an honest label, never a fabricated chart.
  function loadCase({file,x,y,w,h}){
-  const img=new Image();
-  img.onload=()=>{g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();onChange();};
-  img.onerror=()=>{onChange();};
-  img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;
+  return boardImage(file).then(img=>{if(!img)return;g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();});
  }
  for(let i=0;i<8;i++){
   const ox=(i%4)*256,oy=Math.floor(i/4)*512;
@@ -76,7 +89,7 @@ function makeBoardAtlas(onChange){
   for(let k=0;k<6;k++){let a=k*Math.PI/3;g.beginPath();g.ellipse(211+Math.sin(a)*11,460+Math.cos(a)*11,5.5,10,-a,0,Math.PI*2);g.fillStyle='#347bff';g.fill();g.stroke();}
   g.fillStyle='#fff';g.beginPath();g.arc(211,460,3.8,0,Math.PI*2);g.fill();g.restore();
  }
- for(const item of previews)loadCase(item);
+ Promise.all(previews.map(loadCase)).then(onChange);
  return c;
 }
 function createBoardRenderer(gl,compile){
