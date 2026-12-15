@@ -242,6 +242,10 @@ function createBoardRenderer(gl,compile){
      const a=i/24*Math.PI*2,n=(i+1)/24*Math.PI*2;
      quad(pool(a,.95),pool(n,.95),pool(n,1.018),pool(a,1.018),4);
     }
+    // Two fine, terrain-anchored light trails unfold outward with the artwork.
+    // They never cover the case image and stay in the same existing draw batch.
+    const stream=1-smooth((b.rise-.68)/.32);
+    if(b.rise>.06&&stream>.015){for(const sign of [-1,1]){const path=(t,off)=>{const xx=b.x+sign*(w*.58+t*2.7*portalScale)+off,zz=b.z-.38-t*1.65+.24*Math.sin(t*Math.PI);return [xx,cinematicHeight(xx,zz)+.04,zz];};for(let j=0;j<12;j++){const a=j/12*reveal,d=(j+1)/12*reveal,th=.017*stream*(1-.65*a);quad(path(a,-th),path(d,-th),path(d,th),path(a,th),10);}}}
     continue;
    }
    // Beveled mineral faces, cut from long rounded slabs, not screen rectangles.
@@ -533,7 +537,8 @@ export function createRenderer(canvas,groups,meshFactory){
   gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const exhibit=optics.boards?.exhibit??-1,rise=optics.boards?.rise??0;
   const b=exhibit>=0&&rise>.003?meadowExhibit(exhibit,rise):null;
-  const exhibitLight=b?[b.x,b.bottom+b.height*.48,b.z-.15,rise*.88]:[0,0,0,0];
+  const station=optics.boards?.chapter??0,installation=station>=2&&rise>.003&&exhibit<0;
+  const exhibitLight=b?[b.x,b.bottom+b.height*.48,b.z-.15,rise*.88]:installation?[0,cinematicHeight(0,10.8)+1.2,10.8,rise*(.42+.18*Math.sin(Math.PI*rise))]:[0,0,0,0];
   let groundTriangles=0;
   // Draw opaque terrain after opaque flowers; their existing depth rejects hidden ground fragments.
   // Diagnostic legacy ordering is retained for fixed-frame A/B testing.

@@ -77,3 +77,10 @@ html[data-motion=paused] #night-sky .studio-dust{animation:none}
  html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row[open] .service-visual{animation:starlight-service-enter .48s cubic-bezier(.16,.76,.25,1) both}
  @keyframes starlight-service-enter{from{opacity:.45;transform:translate3d(0,15px,0) scale(.98)}to{opacity:1;transform:none}}
 }
+
+/* 0.75 Celestial Odyssey — stationary, high-resolution vector celestial panorama. */
+#night-sky{height:64svh;background:radial-gradient(ellipse at 68% 89%,#426dc64b 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 20% 28%,#6255a02c,transparent 56%),radial-gradient(ellipse at 92% 10%,#35588a25,transparent 44%),linear-gradient(180deg,#01030c 0%,#060b1d85 70%,transparent)}
+#night-sky .odyssey-nebula{opacity:.94}
+@media(max-width:700px){#night-sky{height:54svh}}
+.odyssey-signal{display:inline-block;width:6px;height:6px;border-radius:50%;background:#c9eaff;box-shadow:0 0 8px #80b7ff;margin-right:5px;vertical-align:1px}
+html[data-navigation=continuous] #home .hero-content h1{text-shadow:0 2px 10px #020613,0 0 22px #518bff30}

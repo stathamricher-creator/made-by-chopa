@@ -307,7 +307,7 @@ export function meadowFlight(cam,chapter,time,still=false,focus=0){
  return {...cam,x:cam.x*(1-.82*portrait*k)-.06*portrait*k+a*Math.sin(p)+side*approach*(.30-.12*portrait),
   z:cam.z+b*(Math.cos(p)-1)-.37*approach,
   // A low, forward-facing interchapter glide; preserve every settled station.
-  y:cam.y+(.12+.08*k)*Math.sin(p*2)*orbit-(.22+.16*portrait)*approach-.09*(1-k)*orbit*(1-Math.cos(p)),pitch:cam.pitch-.012*Math.sin(p)*orbit+.024*approach+.008*(1-k)*orbit*(1-Math.cos(p))};
+  y:cam.y+(.12+.08*k)*Math.sin(p*2)*orbit-(.22+.16*portrait)*approach-.09*(1-k)*orbit*(1-Math.cos(p))+.065*(1-k)*Math.sin(p)*orbit+.07*approach*side,pitch:cam.pitch-.012*Math.sin(p)*orbit+.024*approach+.008*(1-k)*orbit*(1-Math.cos(p))-.009*(1-k)*Math.sin(p*2)*orbit+.006*side*approach};
 }
 
 // Project actionable points from the same world faces and UV positions as the
