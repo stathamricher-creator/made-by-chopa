@@ -1,6 +1,6 @@
 import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,meadowCasePoints,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
-import {createRenderer} from './field-renderer.mjs';
+import {createRenderer,warmBoardImages} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
  const h=Math.max(1,heroHeight||1),p=Math.max(0,Math.min(1,scroll/(h*.92))),smooth=p*p*(3-2*p);
  return {progress:reduced?0:p,opacity:1-.83*smooth};
@@ -38,6 +38,16 @@ function mount(){
  const continuous=()=>root.dataset.navigation==='continuous';
  const sections=[...document.querySelectorAll('main>section[id]')];
  const caseScene=document.querySelector('[data-motion-scene="works"]');
+ // Load the genuine case textures shortly before their first reveal, while
+ // keeping network/decode work out of the first hero frame.
+ let caseWarm=false;
+ function warmCases(){if(caseWarm)return;caseWarm=true;void warmBoardImages();}
+ if(caseScene&&typeof IntersectionObserver==='function'){
+  const warmObserver=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)&&continuous()&&!reduced()){warmCases();warmObserver.disconnect();}
+  },{rootMargin:'35% 0px'});
+  warmObserver.observe(caseScene);
+ }
  const caseControls=document.createElement('div');caseControls.id='meadow-case-controls';caseControls.setAttribute('role','group');caseControls.setAttribute('aria-label','Открыть проекты в цветочном поле');
  const caseButtons=new Map();
  for(const [id,title] of [['account','БУХ-ИННОВАЦИЯ'],['nails','ATELIER NOIR'],['chopa','MADE BY CHOPA']]){
