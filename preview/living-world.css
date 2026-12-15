@@ -90,3 +90,6 @@ html[data-navigation=continuous] #home .hero-content h1{text-shadow:0 2px 10px #
 #night-sky .astral-depth{opacity:.94}
 @media(max-width:700px){#night-sky{height:56svh}}
 html[data-navigation=continuous] #home .hero-content h1{text-shadow:0 2px 10px #020613,0 0 17px #518bff30}
+
+/* Living Studio: existing illustrations assemble with each disclosure; no extra animation loop. */
+@media(prefers-reduced-motion:no-preference){html[data-navigation=continuous]:not([data-motion=paused]) #services [data-studio-service][open] .service-visual .service-geometry{animation:studio-detail-assemble .65s cubic-bezier(.16,.76,.25,1) both;transform-box:fill-box;transform-origin:center}html[data-navigation=continuous]:not([data-motion=paused]) #services [data-studio-service][open] .service-detail-copy{animation:studio-copy-arrival .42s ease-out both}@keyframes studio-detail-assemble{from{opacity:.15;transform:translateY(9px) scale(.93)}to{opacity:1;transform:none}}@keyframes studio-copy-arrival{from{opacity:.45;transform:translateY(6px)}to{opacity:1;transform:none}}}

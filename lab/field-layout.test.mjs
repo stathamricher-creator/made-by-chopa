@@ -242,3 +242,6 @@ console.log('Living Nature interaction: bounded travelling crest, smooth expiry 
 // Each case has an individual art direction, reversible assembly, unchanged endpoint coverage.
 {const {galleryArt,galleryAssembly}=await import('./field-layout.mjs');const profiles=[0,1,2].map(galleryArt);assert.equal(new Set(profiles.map(p=>p.id)).size,3);assert.equal(new Set(profiles.map(p=>p.corner)).size,3);for(let id=0;id<3;id++){const start=galleryAssembly(id,0),end=galleryAssembly(id,1);assert(Math.abs(start.image-.07)<1e-8);assert(Math.abs(end.image-1)<1e-8&&Math.abs(end.aperture-1)<1e-8);let last=start;for(let i=1;i<=200;i++){const a=galleryAssembly(id,i/200);assert(a.image>=last.image&&a.aperture>=last.aperture&&a.retire<=last.retire);last=a;}}}
 console.log('Spatial Gallery: three art directions, bounded and reversible image reveal');
+
+{const {studioAssembly}=await import('./field-layout.mjs');for(let id=0;id<2;id++){const start=studioAssembly(0,id),end=studioAssembly(1,id);assert.deepEqual(start,{entry:0,signal:0,trail:0});assert.deepEqual(end,{entry:1,signal:1,trail:0});let last=start;for(let i=1;i<=200;i++){const a=studioAssembly(i/200,id);assert(a.entry>=last.entry&&a.signal>=last.signal);assert(a.trail>=0&&a.trail<=1);last=a;}}}
+console.log('Living Studio: reversible staged service signal and light rail');

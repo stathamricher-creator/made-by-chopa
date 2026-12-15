@@ -2,7 +2,7 @@
 import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs';
 import {createPollen} from './pollen.mjs';
 import {createMeadow} from './meadow.mjs';
-import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,galleryAssembly} from './field-layout.mjs';
+import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,galleryAssembly,studioAssembly} from './field-layout.mjs';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */
@@ -275,8 +275,10 @@ function createBoardRenderer(gl,compile){
     box(-mid,mid,top-.095,top-.065,sz,-.108,3);box(-w*.26,w*.26,y+.065,y+.081,sz,-.109,2);
     box(w-.01,w+.048,y+b.height*.53,y+b.height*.67,-.035,.035,7);
     box(-w-.035,-w+.005,y+b.height*.59,y+b.height*.70,-.035,.035,7);
-    const e=b.rise,sign=b.tile%2===0?-1:1,xx=sign*(w+.08+.18*(1-e)),yy=y+b.height*.45;
-    if(e>.18){const span=.27*e;quad(p(xx,yy-.24,.04),p(xx+sign*span,yy-.24,.04),p(xx+sign*span,yy+.24,.04),p(xx,yy+.24,.04),1);quad(p(xx,yy+.20,.032),p(xx+sign*span,yy+.20,.032),p(xx+sign*span,yy+.23,.032),p(xx,yy+.23,.032),10);}
+    const stage=studioAssembly(b.rise,b.tile%2),e=stage.entry,sign=b.tile%2===0?-1:1,xx=sign*(w+.08+.18*(1-e)),yy=y+b.height*.45;
+    if(e>.01){const span=.27*e;quad(p(xx,yy-.24,.04),p(xx+sign*span,yy-.24,.04),p(xx+sign*span,yy+.24,.04),p(xx,yy+.24,.04),1);quad(p(xx,yy+.20,.032),p(xx+sign*span*stage.signal,yy+.20,.032),p(xx+sign*span*stage.signal,yy+.23,.032),p(xx,yy+.23,.032),10);}
+    // Light assembles around the landscape frame, never over the artwork or controls.
+    if(stage.trail>.005){for(const sy of [-1,1]){const cy=y+b.height*.5+sy*(b.height*.5+.07),len=w*stage.trail;quad(p(-len,cy-.012,-.06),p(len,cy-.012,-.06),p(len,cy+.012,-.06),p(-len,cy+.012,-.06),10);}}
    }
    // Thin luminous assembly schematics rise alongside the process boards.
    // They share world projection, occlusion, the existing vertex batch and bloom.
@@ -287,7 +289,7 @@ function createBoardRenderer(gl,compile){
      const segment=(ax,ay,bx,by,f=1)=>{const ex=ax+(bx-ax)*f,ey=ay+(by-ay)*f,len=Math.hypot(ex-ax,ey-ay);if(len<.002)return;const nx=-(ey-ay)/len*.009,ny=(ex-ax)/len*.009;quad(p(ax+nx,ay+ny,zz),p(ex+nx,ey+ny,zz),p(ex-nx,ey-ny,zz),p(ax-nx,ay-ny,zz),10);};
      segment(sign*w,yy,xx,yy,st.entry);const a=xx,bx=xx+sign*span*st.entry;
      segment(a,yy-.20,bx,yy-.20,st.build);segment(bx,yy-.20,bx,yy+.20,st.build);segment(bx,yy+.20,a,yy+.20,st.build);segment(a,yy+.20,a,yy-.20,st.build);
-     if(st.build>.03){const m=(a+bx)*.5;segment(a,yy,m,yy+.12,st.build);segment(m,yy+.12,bx,yy,st.build);}
+     if(st.build>.03){const m=(a+bx)*.5;const symbol=pair+j;if(symbol===0){segment(a,yy,m,yy+.12,st.build);segment(m,yy+.12,bx,yy,st.build);}else if(symbol===1){segment(a,yy-.10,bx,yy+.10,st.build);segment(a,yy+.10,bx,yy-.10,st.build);}else if(symbol===2){segment(a,yy,m,yy-.12,st.build);segment(m,yy-.12,m,yy+.12,st.build);segment(m,yy+.12,bx,yy,st.build);}else{segment(a,yy,m,yy-.10,st.build);segment(m,yy-.10,bx,yy+.12,st.build);}}
     }
    }
    if(b.rise>.045){
