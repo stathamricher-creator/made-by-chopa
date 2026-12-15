@@ -289,4 +289,29 @@ with sync_playwright() as p:
     assert page.locator("#garden-poster").is_visible()
     page.screenshot(path=str(OUT/"poster.png"))
     page.close()
+    # Default continuous mode: test the actual in-world case action, not the
+    # separate document gallery. Keep the existing gallery regression above.
+    for name,w,h in [("desktop",1440,810),("mobile",390,844)]:
+        page=browser.new_page(viewport={"width":w,"height":h},device_scale_factor=1,has_touch=(name=="mobile"),is_mobile=(name=="mobile"))
+        errors=[]
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        page.goto(BASE+"/preview/",wait_until="load")
+        page.wait_for_function("document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
+        page.evaluate("""()=>{const r=document.querySelector('[data-motion-scene=works]').getBoundingClientRect();window.scrollTo({top:scrollY+r.top+(r.height-innerHeight)*.5,behavior:'instant'})}""")
+        page.wait_for_function("Number(document.documentElement.dataset.sceneBoardRise)>.95",timeout=60000)
+        page.wait_for_function("!document.querySelector('[data-meadow-case=account]').hidden",timeout=30000)
+        action=page.locator("[data-meadow-case=account]")
+        page.screenshot(path=str(OUT/f"world-case-{name}.png"))
+        # Activation through real focus/keyboard, not a programmatic click on a hidden element.
+        action.focus()
+        page.keyboard.press("Enter")
+        assert page.locator("dialog").is_visible()
+        assert "БУХ-ИННОВАЦИЯ" in page.locator("#modal-title").inner_text()
+        page.keyboard.press("Escape")
+        assert not page.locator("dialog").is_visible()
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        page.wait_for_function("[...document.querySelectorAll('[data-meadow-case]')].every(e=>e.hidden)",timeout=30000)
+        assert not errors,errors
+        page.close()
+        print("World case controls",name,"passed",flush=True)
     browser.close()
