@@ -160,7 +160,7 @@ function mount(){
   const flow=native?meadowFlow(chapter,scrollTravel,still,windDirection):live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
   const chapterLight=native?meadowLighting(chapter):chapterIllumination(chapter);
   if(stage&&!still&&chapter>.8){cam.x+=sx*.10*weight;cam.y+=sy*.065*weight;}
-  const wake=native&&!still?Math.min(1,travel*.78+Math.min(1,Math.abs(chapterTarget-chapterPosition)*2)*.22):0;
+  const wake=native&&!still?Math.min(1,travel*.72+Math.min(1,Math.abs(chapterTarget-chapterPosition)*2)*.22+Math.sin(Math.PI*exhibitApproach)*.24):0;
   const glowLift=live&&!still?weight*.09+travel*.035+flow.energy*.075:0;
   // Turn the existing key light subtly with the lens; artwork exposure stays fixed.
   const keyTurn=native&&!still&&framedExhibit>=0?exhibitApproach*exhibitApproach*(3-2*exhibitApproach):0;

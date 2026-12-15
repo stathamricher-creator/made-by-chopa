@@ -46,17 +46,18 @@ export function createFlowerMesh(species=0,detail=2){
       const hand=Math.sin(k*2.7+species*1.6),foldLine=Math.exp(-Math.pow((q-hand*.12)*3.9,2));
       const split=notch*Math.pow(u,7)*(1-.70*Math.abs(q));
       const r=.037+u*l-split+macro*.011*Math.sin(q*7+k*1.7)*Math.pow(u,5);
-      const side=q*span*(1+.07*Math.sin(u*6+k)+macro*.065*edge*Math.sin(u*17+k*2.1))+.023*hand*fold;
+      const side=q*span*(1+.07*Math.sin(u*6+k)+macro*.085*edge*Math.sin(u*17+k*2.1))+.029*hand*fold;
       const y=center[1]+cup*u*u+curl*(.26*fold+.42*Math.pow(u,4))+lip*Math.pow(u,3)
         +q*q*fold*(.051+.048*Math.cos(k*1.7+species))+.023*q*Math.sin(k+u*5)
         +macro*fold*(.064*foldLine+.020*edge*Math.sin(u*19+k)+.020*q*Math.sin(u*7+k))
-        +macro*.038*edge*fold*Math.sin(k*1.9+species*.7+q*.5);
+        +macro*.052*edge*fold*Math.sin(k*1.9+species*.7+q*.5)
+        +.023*fold*q*Math.sin(k*2.1+species+u*3.);
       return[center[0]+r*Math.cos(a)-side*Math.sin(a),y,center[2]+r*Math.sin(a)+side*Math.cos(a)];
     },true);
   }
   surface(detail===0?2:5*detail,detail===0?6:8*detail,3,(u,v)=>{
     const a=v*tau,t=.035+(Math.PI/2-.055)*u,r=(.042+.0028*species)*Math.sin(t);
-    return[center[0]+r*Math.cos(a),center[1]+.043*Math.cos(t)+.008,center[2]+r*Math.sin(a)];
+    const facets=1.+.035*Math.cos(a*petals);return[center[0]+r*facets*Math.cos(a),center[1]+.051*Math.cos(t)+.008,center[2]+r*facets*Math.sin(a)];
   },true);
   const norm=new Float64Array(pos.length);
   for(let i=0;i<ind.length;i+=3){

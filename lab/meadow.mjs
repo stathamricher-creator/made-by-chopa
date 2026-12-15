@@ -25,15 +25,15 @@ void main(){
  float grain=mix(detail,.5,smoothstep(.15,.55,length(fwidth(xz))));
  vec3 earth=mix(vec3(.013,.019,.032),vec3(.018,.038,.086),broad*.70+grain*.30)*diffuse;
  float bank=smoothstep(.12,.67,abs(world.x)/max(1.,world.z));
- float band=.62+.38*sin(world.z*.31+world.x*.13-time*.46);
+ float band=.66+.34*sin(world.z*.24-world.x*.18-time*.72);
  vec3 tint=mix(vec3(.025,.13,.43),vec3(.035,.22,.52),smoothstep(-2.,3.,world.x));
  float foreground=1.-smoothstep(3.,16.,depth);
- vec3 glow=tint*(bank*.72+.28*foreground)*band*(.13+.13*broad)*amount*exp(-max(0.,depth-6.)*.04);
+ vec3 glow=tint*(bank*.65+.35*foreground)*band*(.13+.15*broad)*amount*exp(-max(0.,depth-6.)*.04);
  // Diffuse blue reflection under the luminous plants, graduating into
  // the same cool aerial perspective as the flower shader.
  vec3 air=mix(vec3(.010,.019,.048),vec3(.018,.035,.080),smoothstep(-.65,.65,world.x/max(1.,world.z)));
  float basin=.5+.5*sin(world.z*.19+sin(world.x*.21)*1.6);
- vec3 col=mix(earth+glow*(.65+.35*basin),air,fog*.88);
+ vec3 col=mix(earth+glow*(.55+.45*basin),air,fog*.88);
  outColor=vec4(col,1.);
 }`;
 export function createMeadow(gl,compile){

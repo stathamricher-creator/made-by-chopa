@@ -78,7 +78,14 @@ void main(){
   if(aMaterial<.5||aMaterial>2.5){
    vec3 crown=vec3(.09*sin(uSpecies*1.3+.5),.96+.035*sin(uSpecies*2.7),0.);
    vec3 q=p-crown;q.xz=rot(twist)*q.xz;n.xz=rot(twist)*n.xz;
-   if(aMaterial<.5){q.xz*=1.+.23*response;q.y+=aUV.x*aUV.x*(.10*sin(uTime*1.6+aPose.z)+.22*response+ .11*flow*local);}
+   if(aMaterial<.5){
+    // Radial petal flex, with its normal following the animated surface.
+    float breath=.10*sin(uTime*1.6+aPose.z)+.22*response+.11*flow*local;
+    float u=aUV.x,flare=1.+.23*response+.024*wave;
+    vec2 radial=q.xz/max(length(q.xz),.04);
+    q.xz*=flare;q.y+=u*u*breath;
+    n.xz=n.xz/flare-radial*(2.*u*breath/.42)*n.y;
+   }
    p=crown+q;
   }
   p.y*=aPose.w;n.y/=aPose.w;
@@ -190,12 +197,14 @@ void main(){
      // A broad silk reflection follows the petal curvature, with deeper folds
      // and a colder tip. Reuse root, midrib, grain and satin already computed.
      float silk=(1.-fold)*satin*(.65+.35*grain);
+     float ice=spec*spec;ice*=ice;ice*=ice;ice*=ice;
+     float ribLight=midrib*(.32+.68*crest);
      // Cobalt velvet body, ice-blue illuminated lip, and a narrow radial ridge.
      // Use the existing normal, grain and rim; no added texture or geometry cost.
      float lip=contour*(.35+.65*edgeLight);
      float valley=fold*(1.-.55*root);
      color*=1.-close*(.19*valley+.075*(1.-root));
-     color+=close*(vec3(.036,.16,.34)*(silk*.42+midrib*.23)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16);
+     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.10,.24,.34)*ice*(.08+.10*root));
     }
    }
   }else if(vType<2.5){
@@ -203,7 +212,7 @@ void main(){
    float vein=vType>1.5?exp(-abs(vUV.y-.5)*28.)*.09:0.;
    color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52)+bankTint*uNeon*zone*foreground*(.035+.045*rim);
   }else{
-   float granule=.84+.16*cos(vUV.x*55.)*cos(vUV.y*76.);
+   float grid=cos(vUV.x*55.)*cos(vUV.y*76.);float granule=.94+.06*grid*(1.-smoothstep(.10,.36,length(fwidth(vUV))*12.));
    color=vec3(.98,.99,1.)*(.92+.08*granule);if(uBotanical)color*=.90+.10*max(0.,dot(n,light));
   }
  }
