@@ -28,7 +28,8 @@ void main(){
  float band=.62+.38*sin(world.z*.31+world.x*.13-time*.46);
  vec3 tint=mix(vec3(.025,.13,.43),vec3(.035,.22,.52),smoothstep(-2.,3.,world.x));
  vec3 glow=tint*bank*band*(.12+.10*broad)*amount*exp(-max(0.,depth-6.)*.04);
- vec3 col=mix(earth+glow,vec3(.009,.015,.045),fog*.88);
+ float basin=.5+.5*sin(world.z*.19+sin(world.x*.21)*1.6);
+ vec3 col=mix(earth+glow*(.65+.35*basin),vec3(.009,.015,.045),fog*.88);
  outColor=vec4(col,1.);
 }`;
 export function createMeadow(gl,compile){
