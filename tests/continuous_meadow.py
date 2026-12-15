@@ -105,8 +105,9 @@ with sync_playwright() as p:
                 assert page.locator('.scene-scan path').count()==1
                 row=page.locator('#services details').first
                 summary=row.locator('summary')
-                summary.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+                row.evaluate("e=>{const r=e.getBoundingClientRect();scrollBy({top:r.top-innerHeight*.40,behavior:'instant'})}")
                 page.wait_for_function("document.querySelector('#services>.reveal:last-child').dataset.layerOpen && Number(document.querySelector('#services>.reveal:last-child').dataset.layerOpen)>.75")
+                page.wait_for_function("()=>Number(document.querySelector('#services details').dataset.rowPhase)>.7",timeout=30000)
                 assert row.evaluate("e=>{const s=getComputedStyle(e.parentElement);return s.translate==='none'&&s.scale==='none'}")
                 assert row.evaluate("e=>Number(e.dataset.rowPhase)>.7")
                 summary.click()

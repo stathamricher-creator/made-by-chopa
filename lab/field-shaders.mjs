@@ -35,12 +35,12 @@ void main(){
   }
  }
  // Two travelling gust fronts, slow coherent wind and independent local flutter.
- float gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
- float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25);
- float local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
+ float gust=.5+.5*sin(uTime*.38-aOrigin.z*.17+aOrigin.x*.12);
+ float wave=sin(uTime*.74-aOrigin.z*.38+aOrigin.x*.21);
+ float local=sin(uTime*(1.12+.32*aPose.w)+aPose.z+aOrigin.x*.16);
  float proximity=1.-smoothstep(8.,24.,aOrigin.z);
- float wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
- float side=(.022+.026*proximity)*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
+ float wind=(.038+.070*gust*gust+.066*proximity*gust)*wave+(.016+.018*proximity)*local;
+ float side=(.024+.022*proximity)*sin(uTime*.52-aOrigin.z*.28+aPose.z*.30);
  float cp=cos(uPitch),sp=sin(uPitch);
  vec3 origin=aOrigin.xyz+vec3(0.,aOrigin.w*.85,0.)-uCamera;
  float depth=origin.y*sp+origin.z*cp;
@@ -65,7 +65,7 @@ void main(){
  }
  float response=clamp(nearInfluence*.95+ripple*.80+flow*.52+wake*.40,0.,1.);
  vFlow=clamp(flow+wake*.23,0.,1.);
- float twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
+ float twist=sin(uTime*.62+aPose.z)*.075 + response*.88*sin(uTime*2.+aPose.z*.65);
  vResponse=response;vTwist=twist;
  wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
  // Keep a coherent travelling crest with independent flower phases.
@@ -78,7 +78,7 @@ void main(){
   if(aMaterial<.5||aMaterial>2.5){
    vec3 crown=vec3(.09*sin(uSpecies*1.3+.5),.96+.035*sin(uSpecies*2.7),0.);
    vec3 q=p-crown;q.xz=rot(twist)*q.xz;n.xz=rot(twist)*n.xz;
-   if(aMaterial<.5){q.xz*=1.+.23*response;q.y+=aUV.x*aUV.x*(.10*sin(uTime*1.6+aPose.z)+.22*response+ .11*flow*local);}
+   if(aMaterial<.5){q.xz*=1.+.23*response;q.y+=aUV.x*aUV.x*(.065*local+.22*response+ .11*flow*local);}
    p=crown+q;
   }
   p.y*=aPose.w;n.y/=aPose.w;
