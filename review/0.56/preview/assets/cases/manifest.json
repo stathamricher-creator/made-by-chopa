@@ -1,0 +1,44 @@
+[
+  {
+    "id": "account",
+    "repository": "stathamricher-creator/buh-innovacia",
+    "commit": "db3ac17f91a7028d2d6d2e296a993584bd930f0a",
+    "images": {
+      "desktop": "account-desktop.jpg",
+      "mobile": "account-mobile.jpg"
+    },
+    "network": "local assets only",
+    "title": "БУХ-ИННОВАЦИЯ — бухгалтерия для бизнеса"
+  },
+  {
+    "id": "nails",
+    "repository": "stathamricher-creator/krdnails-",
+    "commit": "12a28032e8e7844293435f3519d02a5e1c613fea",
+    "images": {
+      "desktop": "nails-desktop.jpg",
+      "mobile": "nails-mobile.jpg"
+    },
+    "network": "local assets only",
+    "title": "ATELIER NOIR — студия маникюра · демо-проект"
+  },
+  {
+    "id": "chopa",
+    "repository": "stathamricher-creator/made-by-chopa",
+    "commit": "c8518818711be083b0ced93b7caeca791b01d4c9",
+    "run": 49319461819,
+    "artifact": 16768704704,
+    "images": {
+      "desktop": "chopa-desktop.jpg",
+      "mobile": "chopa-mobile.jpg",
+      "cover": "chopa-cover.jpg"
+    },
+    "cover_crop": [
+      520,
+      452,
+      1440,
+      806
+    ],
+    "title": "MADE BY CHOPA — Continuous Meadow",
+    "network": "recorded Chromium WebGL frames"
+  }
+]
