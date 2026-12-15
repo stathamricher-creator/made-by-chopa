@@ -42,7 +42,7 @@ def diff(page,old):
     def delta(k):return {n:round(v-old[k].get(n,0),3) for n,v in new[k].items() if v!=old[k].get(n,0)}
     return {'ms':round(new['time']-old['time'],2),'raf_count':len(samples),'raf_p50_ms':round(statistics.median(samples),2) if samples else None,'raf_p95_ms':round(sorted(samples)[int((len(samples)-1)*.95)],2) if samples else None,'paints':new['paint']-old['paint'],'renderer':new['renderer'],'tier':new['tier'],'submitted_triangles':new['triangles'],'api_calls':delta('calls'),'api_cpu_wall_ms':delta('ms'),'api_upload_bytes':delta('bytes')}
 def scroll_to(page,selector):
-    page.evaluate("""selector=>new Promise(resolve=>{const el=document.querySelector(selector);const r=el.getBoundingClientRect(),start=scrollY,end=Math.max(0,scrollY+r.top+(r.height-innerHeight)*.5),t=performance.now();function step(now){const p=Math.min(1,(now-t)/1800);window.scrollTo({top:start+(end-start)*p,behavior:'instant'});if(p<1)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)})""",selector)
+    page.evaluate("""selector=>new Promise(resolve=>{const el=document.querySelector(selector);const r=el.getBoundingClientRect(),start=scrollY,end=selector==='#home'?0:Math.max(0,scrollY+r.top+(r.height-innerHeight)*.5),t=performance.now();function step(now){const p=Math.min(1,(now-t)/1800);window.scrollTo({top:start+(end-start)*p,behavior:'instant'});if(p<1)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)})""",selector)
 def test(browser,version,trial):
     ctx=browser.new_context(viewport={'width':390,'height':844},device_scale_factor=3,is_mobile=True,has_touch=True,reduced_motion='no-preference')
     page=ctx.new_page();page.add_init_script(INIT);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -82,7 +82,7 @@ def test(browser,version,trial):
         else:result['phases']['services_rise']=diff(page,start)
         start=snap(page);scroll_to(page,'#home');page.wait_for_timeout(1200)
         result['phases']['return_home']=diff(page,start);assert page.evaluate('scrollY<2')
-        result['route']='passed';assert not errors,errors
+        assert not errors,errors;result['route']='passed'
     except Exception as exc:
         result['route']='failed';result['failure']=str(exc)
         try:page.screenshot(path=str(OUT/f'{version}-{trial}-failure.png'),timeout=10000)
