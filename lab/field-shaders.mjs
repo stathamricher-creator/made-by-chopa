@@ -158,7 +158,7 @@ void main(){
    float root=smoothstep(.02,.65,vUV.x);float veins=.96+.04*cos((vUV.y-.5)*24.+vUV.x*5.);
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*.40,color,root);
-   float rootAO=1.-uOcclusion*.23*(1.-smoothstep(.06,.68,vUV.x));
+   float rootAO=1.-uOcclusion*.34*(1.-smoothstep(.06,.68,vUV.x));
    float channels=pow(.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.),8.)*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
    float edgeLight=pow(1.-abs(dot(n,view)),3.);
    float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
@@ -178,7 +178,7 @@ void main(){
     // valleys, fine branch veins. No added texture fetch or geometry.
     float veinPhase=across*25.+vUV.x*14.+sin(vUV.x*8.+vPhase)*1.6;
     float branch=pow(.5+.5*cos(veinPhase),16.)*smoothstep(.16,.40,vUV.x)*(1.-smoothstep(.78,.97,vUV.x));
-    float satin=pow(max(0.,dot(n,normalize(light+view))),30.);
+    float satin=pow(max(0.,dot(n,normalize(light+view))),38.);
     float blueShift=.5+.5*sin(vPhase+vUV.x*2.7);
     color+=close*(vec3(.025,.22,.48)*branch*.24+mix(vec3(.09,.24,.63),vec3(.18,.50,.75),blueShift)*satin*.34);
     color*=1.-close*.11*smoothstep(.25,.89,across)*(1.-contour);
@@ -196,7 +196,7 @@ void main(){
     color+=close*vec3(.17,.18,.38)*cohort*contour*(.11+.18*tip)*(.74+.26*pulse);
     color+=close*vec3(.024,.18,.32)*midrib*innerLight*(.18+.34*cohort);
     // Coherent silver-blue edge on the sculpted petal, not a flat cyan fill.
-    color+=close*vec3(.14,.28,.48)*contour*edgeLight*(.22+.22*satin);
+    color+=close*vec3(.10,.32,.56)*contour*(.15+.16*tip+.15*edgeLight*satin);
     color*=1.-close*.12*(1.-root)*(1.-satin);
 
    }

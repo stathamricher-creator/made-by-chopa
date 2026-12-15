@@ -303,6 +303,9 @@ with sync_playwright() as p:
             action.evaluate("e=>{const r=e.closest('article').getBoundingClientRect();scrollBy({top:r.top+r.height*.46-innerHeight*.47,behavior:'instant'})}")
             page.wait_for_function("(i)=>{const d=document.documentElement.dataset;return d.sceneExhibit===String(i)&&Number(d.sceneExhibitRise)>.95&&Number(d.sceneExhibitApproach)>.85&&Number(d.sceneBoardTriangles)>0&&d.sceneExhibitTexture==='true'}",arg=i,timeout=90000)
             assert action.is_visible()
+            # The caption deliberately follows the portal arrival; wait for its
+            # original opacity requirement rather than assuming it at approach .85.
+            page.wait_for_function("(key)=>Number(getComputedStyle(document.querySelector('[data-project='+key+']').closest('.info')).opacity)>.85",arg=key,timeout=30000)
             assert action.evaluate("e=>Number(getComputedStyle(e.closest('.info')).opacity)>.85")
             page.screenshot(path=str(OUT/f"world-case-{name}-{key}.png"))
             if name=="mobile":action.tap()

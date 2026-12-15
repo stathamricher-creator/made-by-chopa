@@ -32,7 +32,8 @@ void main(){
  // Diffuse blue reflection under the luminous plants, graduating into
  // the same cool aerial perspective as the flower shader.
  vec3 air=mix(vec3(.010,.019,.048),vec3(.018,.035,.080),smoothstep(-.65,.65,world.x/max(1.,world.z)));
- vec3 col=mix(earth+glow,air,fog*.88);
+ float basin=.5+.5*sin(world.z*.19+sin(world.x*.21)*1.6);
+ vec3 col=mix(earth+glow*(.65+.35*basin),air,fog*.88);
  outColor=vec4(col,1.);
 }`;
 export function createMeadow(gl,compile){
