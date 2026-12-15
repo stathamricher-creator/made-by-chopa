@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -99,3 +99,12 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]])for(const chapter of [0,1,2,
  assert(min>.09&&max<.4);
 }
 console.log('Seamless continuous flight: 24s loop, bounded speed, motion-off preserves camera');
+
+for(const [w,h] of [[1440,810],[390,844],[844,390]]){
+ const cam=meadowCamera(w,h,0,0,1,5),first=meadowCasePoints(meadowFlight(cam,1,0),1),second=meadowCasePoints(meadowFlight(cam,1,6),1);
+ assert.deepEqual(first.map(p=>p.id),['account','nails','chopa']);
+ for(const a of [first,second])for(const p of a){assert.equal(p.rise,1);assert(p.point?.every(Number.isFinite));assert(p.point[0]>=0&&p.point[0]<=w);}
+ assert(first.some((p,i)=>Math.abs(p.point[0]-second[i].point[0])>1));
+ assert(meadowCasePoints(cam,0).every(p=>p.rise===0));
+}
+console.log('Case controls: genuine board face projection, moving camera and hidden lowered state');
