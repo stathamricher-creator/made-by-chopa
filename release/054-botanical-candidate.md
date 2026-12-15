@@ -1,0 +1,3 @@
+# 0.54 · Botanical look development
+- Forked from the released 0.53. The close flowers now have six different silhouettes, irregular petal folds and curled tips, with sparse pearlescent and iris accents. Existing camera, exhibit sequence, interaction code, renderer allocations, plant population and mesh tessellation stay unchanged. Optimization work is isolated in the other branch.
+- Compared identical seeded frames with the 0.53 camera in Chromium/WebGL2 at 390×844 and 960×540. All 8,968 plants and 348,756 potential triangles were retained; visible triangle and draw-call counts matched at each sampled camera. Verified opening the Atelier Noir exhibit in 390px mobile emulation. No physical iPhone or Safari speed claim. Candidate only, not a published release.

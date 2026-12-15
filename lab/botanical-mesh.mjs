@@ -35,15 +35,21 @@ export function createFlowerMesh(species=0,detail=2){
   for(let k=0;k<petals;k++){
     const a=k*tau/petals+.16*species+.085*Math.sin(k*2.37+species),l=length*(1+.11*Math.sin(k*4.3+species)),w=width*(1+.13*Math.cos(k*2.1+species));
     surface(detail===0?4:7*detail,detail===0?2:4*detail,0,(u,v)=>{
-      const q=2*v-1,span=w*(.045+.955*Math.pow(Math.sin(Math.PI*(.025+.94*u)),.72));
-      const macro=detail>=2?1:0;
-      // Irregular scalloped rims and a sculpted central keel. Existing vertex
-      // counts and silhouette bounds stay within the established mesh budget.
-      const edge=Math.pow(Math.abs(q),3),fold=Math.sin(Math.PI*u);
-      const r=.037+u*l+macro*.006*Math.sin(q*7+k*1.7)*Math.pow(u,5),
-      side=q*span*(1+.09*Math.sin(u*6+k)+macro*.065*edge*Math.sin(u*17+k*2.1));
-      const y=center[1]+cup*u*u+curl*(.40*fold+.55*Math.pow(u,4))+.082*q*q*fold+.018*q*Math.sin(k+u*5)+.026*fold*(1-q*q)+.009*Math.sin(u*11+k)*q*q
-        +macro*fold*(.022*Math.exp(-q*q*18)+.012*edge*Math.sin(u*22+k)+.012*q*Math.sin(u*7+k));
+      const q=2*v-1,macro=detail>=2?1:0,edge=Math.pow(Math.abs(q),3),fold=Math.sin(Math.PI*u);
+      // Six distinct silhouettes: paddle, heart, blade, cup, fan and star.
+      // Same tessellation and mesh instance budget; differences are in shape.
+      const blade=[.77,.57,1.08,.71,.52,.94][species];
+      const taper=[0,.12,-.10,.055,.14,-.07][species];
+      const notch=[.020,.046,.006,.014,.028,.007][species];
+      const lip=[.054,.031,-.018,.066,.035,-.024][species];
+      const span=w*(.045+.955*Math.pow(Math.sin(Math.PI*(.025+.94*u)),blade))*(1+taper*(u-.5)*2);
+      const hand=Math.sin(k*2.7+species*1.6),foldLine=Math.exp(-Math.pow((q-hand*.12)*3.9,2));
+      const split=notch*Math.pow(u,7)*(1-.70*Math.abs(q));
+      const r=.037+u*l-split+macro*.008*Math.sin(q*7+k*1.7)*Math.pow(u,5);
+      const side=q*span*(1+.07*Math.sin(u*6+k)+macro*.065*edge*Math.sin(u*17+k*2.1))+.023*hand*fold;
+      const y=center[1]+cup*u*u+curl*(.26*fold+.42*Math.pow(u,4))+lip*Math.pow(u,3)
+        +q*q*fold*(.051+.048*Math.cos(k*1.7+species))+.023*q*Math.sin(k+u*5)
+        +macro*fold*(.041*foldLine+.014*edge*Math.sin(u*22+k)+.014*q*Math.sin(u*7+k));
       return[center[0]+r*Math.cos(a)-side*Math.sin(a),y,center[2]+r*Math.sin(a)+side*Math.cos(a)];
     },true);
   }

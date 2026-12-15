@@ -109,6 +109,16 @@ vec3 emissionTint(float c,float phase){return mix(vec3(.035,.25,1.),vec3(.08,.67
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
  vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);
+ if(uBotanical&&!uSprite&&vType<.5){
+  float distanceFade=1.-smoothstep(8.,18.,vDepth);
+  float seed=.5+.5*sin(vPhase*2.17+uSpecies*2.41);
+  float frost=distanceFade*smoothstep(.86,.99,seed);
+  float iris=distanceFade*(1.-smoothstep(.018,.15,seed));
+  color=mix(color,vec3(.055,.48,.86),frost*.60);
+  color=mix(color,vec3(.24,.09,.67),iris*.52);
+  neon=mix(neon,vec3(.15,.64,.97),frost*.55);
+  neon=mix(neon,vec3(.38,.16,.83),iris*.45);
+ }
  float zone=smoothstep(.15,.55,abs(vWorld.x)/max(1.,vWorld.z));
  float foreground=1.-smoothstep(8.,30.,vDepth);
  vec3 bankTint=mix(vec3(.015,.28,1.),vec3(.04,.55,1.),smoothstep(-2.,2.,vWorld.x));float crest=.5+.5*sin(uTime*.72-vDepth*.24+vPhase*.22);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
@@ -179,7 +189,12 @@ void main(){
     float innerLight=smoothstep(.16,.33,vUV.x)*(1.-smoothstep(.41,.69,vUV.x));
     color*=1.-close*.15*velvet*(1.-satin);
     vec3 pearl=mix(vec3(.045,.27,.54),vec3(.18,.13,.43),opal*.72);
+    float cohort=smoothstep(.57,.99,.5+.5*sin(vPhase*1.7+uSpecies*.93));
+    float innerShade=1.-.125*close*velvet*(.3+.7*cohort);
+    color*=innerShade;
     color+=close*pearl*(.34*transmitted+.13*innerLight*(.65+.35*pulse)+.22*satin);
+    color+=close*vec3(.17,.18,.38)*cohort*contour*(.11+.18*tip)*(.74+.26*pulse);
+    color+=close*vec3(.024,.18,.32)*midrib*innerLight*(.18+.34*cohort);
 
    }
   }else if(vType<2.5){
