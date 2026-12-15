@@ -147,7 +147,7 @@ void main(){
  }
  float zone=smoothstep(.15,.55,abs(vWorld.x)/max(1.,vWorld.z));
  float foreground=1.-smoothstep(8.,30.,vDepth);
- vec3 bankTint=mix(vec3(.035,.21,.97),vec3(.055,.54,1.),smoothstep(-2.,2.,vWorld.x));float crest=.5+.5*sin(uTime*.72-vWorld.z*.24+vWorld.x*.18+vPhase*.10);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
+ float bankSide=smoothstep(-2.,2.,vWorld.x);vec3 bankTint=mix(vec3(.075,.23,.95),vec3(.035,.52,1.),bankSide);float crest=.5+.5*sin(uTime*.72-vWorld.z*.24+vWorld.x*.18+vPhase*.10);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
  if(uSprite){
   vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase+vTwist,r=length(p)/(1.+.18*vResponse);
   float count=petals(uSpecies);float radialCos=cos(a*count*.5);float petal=.33+.47*pow(abs(radialCos),1.6+.7*sin(vPhase));
@@ -184,7 +184,7 @@ void main(){
    float root=smoothstep(.02,.65,vUV.x);float veins=.94+.06*cos((vUV.y-.5)*24.+vUV.x*5.);
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*.40,color,root);
-   float rootAO=1.-uOcclusion*.34*(1.-smoothstep(.06,.68,vUV.x));
+   float rootAO=1.-uOcclusion*.43*(1.-smoothstep(.06,.68,vUV.x));
    float channel=.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.);float channel2=channel*channel;float channel4=channel2*channel2;float channels=channel4*channel4*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
    float edgeLight=grazing*grazing*grazing;
    float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
@@ -214,10 +214,10 @@ void main(){
      float ribLight=midrib*(.32+.68*crest);
      // Cobalt velvet body, ice-blue illuminated lip, and a narrow radial ridge.
      // Use the existing normal, grain and rim; no added texture or geometry cost.
-     float lip=contour*(.35+.65*edgeLight);
+     float lip=contour*(.35+.65*edgeLight);vec3 spectralLip=mix(vec3(.14,.28,.56),vec3(.055,.35,.55),bankSide);
      float valley=fold*(1.-.55*root);
      color*=1.-close*(.25*valley+.10*(1.-root));
-     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+vec3(.075,.29,.49)*lip*(.48+.18*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.15,.31,.43)*ice*(.12+.14*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest)+vec3(.028,.105,.20)*contour*silk*(.20+.12*crest)+vec3(.035,.095,.17)*grain*midrib*root*.24);
+     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+spectralLip*lip*(.50+.18*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.19,.36,.48)*ice*(.15+.15*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest)+vec3(.028,.105,.20)*contour*silk*(.20+.12*crest)+vec3(.035,.095,.17)*grain*midrib*root*.24);
     }
    }
   }else if(vType<2.5){
@@ -239,7 +239,7 @@ void main(){
    float bend=vWorld.x*.47+sin(vWorld.z*.20)*1.20;
    pockets=smoothstep(.15,.83,.5+.28*sin(bend+vWorld.z*.095)+.22*cos(vWorld.z*.39-vWorld.x*.24));
    float bodyMask=uSprite?smoothstep(.12,.24,length((vUV-vec2(.5,.67))*vec2(2.,2.7))):(vType<2.5?1.:.28);
-   color*=mix(1.,.30+.70*pockets,middle*bodyMask);
+   color*=mix(1.,.24+.76*pockets,middle*bodyMask);
   }
   float skyward=smoothstep(30.,74.,vDepth);
   color=mix(color,vec3(color.r*.91,color.g*.94,color.b*.86),skyward*.46);

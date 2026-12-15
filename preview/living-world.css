@@ -84,3 +84,9 @@ html[data-motion=paused] #night-sky .studio-dust{animation:none}
 @media(max-width:700px){#night-sky{height:54svh}}
 .odyssey-signal{display:inline-block;width:6px;height:6px;border-radius:50%;background:#c9eaff;box-shadow:0 0 8px #80b7ff;margin-right:5px;vertical-align:1px}
 html[data-navigation=continuous] #home .hero-content h1{text-shadow:0 2px 10px #020613,0 0 22px #518bff30}
+
+/* Astral World: restrained split lighting and vector sky with no animated filters. */
+#night-sky{height:66svh;background:radial-gradient(ellipse at 68% 89%,#426dc64b 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 18% 24%,#6255a031,transparent 56%),radial-gradient(ellipse at 89% 19%,#365f9a2c,transparent 44%),linear-gradient(180deg,#01030b 0%,#060b1d85 70%,transparent)}
+#night-sky .astral-depth{opacity:.94}
+@media(max-width:700px){#night-sky{height:56svh}}
+html[data-navigation=continuous] #home .hero-content h1{text-shadow:0 2px 10px #020613,0 0 17px #518bff30}

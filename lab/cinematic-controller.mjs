@@ -173,7 +173,8 @@ function mount(){
   const keyTurn=native&&!still&&framedExhibit>=0?exhibitApproach*exhibitApproach*(3-2*exhibitApproach):0;
   const keySide=framedExhibit===1?-1:1;
   const lightArc=native&&!still?Math.sin(time*Math.PI/12)*(.10+.07*flow.energy)*(1-.70*keyTurn):0;
-  const sceneLight=[-.55+.55*progress+(live?ix*weight*.25:0)+keySide*.12*keyTurn+lightArc,.79+.025*keyTurn,-.44-.035*keyTurn];
+  const astralWeight=native&&!still?1-Math.min(1,chapter):0;
+  const sceneLight=[-.55+.55*progress+(live?ix*weight*.25:0)+keySide*.12*keyTurn+lightArc+.09*astralWeight,.79+.025*keyTurn-.07*astralWeight,-.44-.035*keyTurn-.12*astralWeight];
   const shot=transitionShot(progress,still),opacity=live?Math.min(1.12,chapterLight+glowLift):shot.opacity;
   let gpuExposure=false;
   boardState=boardHandoff(boardState,Number(root.dataset.worldBoardChapter)||0,Number(root.dataset.worldBoardRise)||0,paintDt,still||!native);

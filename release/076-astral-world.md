@@ -1,0 +1,3 @@
+# 0.76 Astral World
+
+Milestone #5. Split violet/cobalt and cyan lighting across petals and ground, pronounced root shadow and rim highlights, separated midground light pools, two static atmospheric sky cores and three consolidated stellar paths. No extra GPU draw pass, mesh, plant count or render scale changes. Retina comparison against 0.75; hardware FPS unverified. Keep in private development branch (not published) pending validation; #6 follows only after QA.
