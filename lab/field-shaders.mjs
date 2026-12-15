@@ -190,8 +190,12 @@ void main(){
      // A broad silk reflection follows the petal curvature, with deeper folds
      // and a colder tip. Reuse root, midrib, grain and satin already computed.
      float silk=(1.-fold)*satin*(.65+.35*grain);
-     color+=close*vec3(.045,.15,.29)*(silk*.24+midrib*.11+tip*contour*.08);
-     color*=1.-close*fold*(1.-root)*.065;
+     // Cobalt velvet body, ice-blue illuminated lip, and a narrow radial ridge.
+     // Use the existing normal, grain and rim; no added texture or geometry cost.
+     float lip=contour*(.35+.65*edgeLight);
+     float valley=fold*(1.-.55*root);
+     color*=1.-close*(.19*valley+.075*(1.-root));
+     color+=close*(vec3(.036,.16,.34)*(silk*.42+midrib*.23)+vec3(.065,.24,.39)*lip*.36+vec3(.035,.12,.19)*tip*contour*.16);
     }
    }
   }else if(vType<2.5){
@@ -211,7 +215,9 @@ void main(){
   float bend=vWorld.x*.47+sin(vWorld.z*.20)*1.20;
   float pockets=smoothstep(.15,.83,.5+.28*sin(bend+vWorld.z*.095)+.22*cos(vWorld.z*.39-vWorld.x*.24));
   float skyward=smoothstep(30.,74.,vDepth);
-  color*=mix(1.,.51+.51*pockets,middle);
+  // Preserve illuminated white hearts while separating blue flower banks.
+  float bodyMask=uSprite?smoothstep(.12,.24,length((vUV-vec2(.5,.67))*vec2(2.,2.7))):(vType<2.5?1.:.28);
+  color*=mix(1.,.44+.56*pockets,middle*bodyMask);
   color=mix(color,vec3(color.r*.91,color.g*.94,color.b*.86),skyward*.46);
   color+=middle*pockets*vec3(.008,.045,.080)*(uSprite?.68:(vType<.5?.82:.17));
  }
