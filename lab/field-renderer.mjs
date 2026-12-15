@@ -335,7 +335,7 @@ export function createRenderer(canvas,groups,meshFactory){
  const blur=`#version 300 es
  precision highp float;in vec2 uv;out vec4 outColor;
  uniform sampler2D source;uniform vec2 stepUV;uniform bool extract;
- vec3 sampleLight(vec2 p){vec4 c=texture(source,p);float m=max(c.r,max(c.g,c.b));return extract?c.rgb*smoothstep(.46,.84,m):c.rgb;}
+ vec3 sampleLight(vec2 p){vec4 c=texture(source,p);if(!extract)return c.rgb;float peak=max(c.r,max(c.g,c.b));float white=min(c.r,min(c.g,c.b));float luminous=mix(peak,white,.28);return c.rgb*smoothstep(.48,.84,luminous);}
  void main(){vec3 b=sampleLight(uv)*.227027;
  b+=(sampleLight(uv+stepUV*1.384615)+sampleLight(uv-stepUV*1.384615))*.316216;
  b+=(sampleLight(uv+stepUV*3.230769)+sampleLight(uv-stepUV*3.230769))*.070270;
