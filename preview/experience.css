@@ -701,3 +701,12 @@ html[data-navigation=continuous][data-renderer=webgl2][data-motion=auto] .motion
 
 /* Service controls must stay fully legible and stationary even as their scene arrives. */
 html[data-navigation=continuous] #services>.reveal:last-child[data-layer]{opacity:1;translate:none;scale:none}
+
+/* 0.50: native actions projected onto real world case faces. No scroll trap,
+   no duplicate dialog implementation; ordinary case controls stay available. */
+#meadow-case-controls{position:fixed;inset:0;pointer-events:none;z-index:4}
+#meadow-case-controls button{position:absolute;top:0;left:0;width:44px;height:44px;border-radius:50%;border:1px solid #d5ecffb8;color:#f5fbff;background:#071a32e8;box-shadow:0 3px 14px #0009,inset 0 1px 0 #b5dfff55;display:grid;place-items:center;pointer-events:auto;font:600 19px/1 system-ui;touch-action:pan-y;padding:0;transition:background .16s,color .16s}
+#meadow-case-controls button[hidden]{display:none!important}
+#meadow-case-controls button:is(:hover,:focus-visible){background:#e5f4ff;color:#061326;outline-offset:3px}
+html:not([data-renderer=webgl2]) #meadow-case-controls,html[data-motion=paused] #meadow-case-controls{display:none}
+@media(prefers-reduced-motion:reduce){#meadow-case-controls{display:none}}
