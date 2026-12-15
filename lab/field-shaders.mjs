@@ -149,7 +149,7 @@ void main(){
    color+=flower*vec3(.025,.16,.38)*smoothstep(.42,.79,r)*nearDetail;
    heart=(1.-smoothstep(.050,.116,r))*flower;
   }
-  color=mix(color,vec3(.94,.97,1.),heart);
+  color=mix(color,vec3(1.),heart);
  }else{
   vec3 n=normalize(vNormal),view=normalize(vView);if(dot(n,view)<0.)n=-n;
   vec3 light=normalize(uLight);float nl=dot(n,light),diff=max(nl,0.);
@@ -186,7 +186,7 @@ void main(){
    color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52)+bankTint*uNeon*zone*foreground*(.035+.045*rim);
   }else{
    float granule=.84+.16*cos(vUV.x*55.)*cos(vUV.y*76.);
-   color=vec3(.91,.95,1.)*(.86+.12*granule);if(uBotanical)color*=.80+.20*max(0.,dot(n,light));
+   color=vec3(.98,.99,1.)*(.92+.08*granule);if(uBotanical)color*=.90+.10*max(0.,dot(n,light));
   }
  }
  // Compose the middle distance as overlapping pools of light, not a fully
