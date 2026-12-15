@@ -8,6 +8,10 @@ layout(location=3) in float aMaterial;
 layout(location=4) in vec4 aOrigin;
 layout(location=5) in vec4 aPose;
 layout(location=6) in float aColor;
+layout(location=7) in vec4 aMotion0;
+layout(location=8) in vec4 aMotion1;
+layout(location=9) in vec4 aMotion2;
+uniform bool uCachedMotion;
 uniform vec3 uCamera;
 uniform vec2 uOptics;
 uniform float uTime;
@@ -35,14 +39,16 @@ void main(){
    gl_Position=vec4(2.,2.,2.,1.);return;
   }
  }
- // Two travelling gust fronts, slow coherent wind and independent local flutter.
- float gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
- float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25+(gust-.5)*.64);
- float local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
- float proximity=1.-smoothstep(8.,24.,aOrigin.z);
- float wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
- float side=(.022+.026*proximity)*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
  float cp=uCameraTrig.x,sp=uCameraTrig.y;
+ float gust,wave,local,proximity,wind,side,response,twist,cachedBreath;
+ if(uCachedMotion){wind=aMotion0.x;side=aMotion0.y;response=aMotion0.z;twist=aMotion0.w;gust=aMotion1.x;local=aMotion1.y;proximity=aMotion1.z;wave=aMotion1.w;cachedBreath=aMotion2.x;vFlow=aMotion2.y;vRipple=aMotion2.z;vResponse=response;vTwist=twist;}else{
+ // Two travelling gust fronts, slow coherent wind and independent local flutter.
+ gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
+ wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25+(gust-.5)*.64);
+ local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
+ proximity=1.-smoothstep(8.,24.,aOrigin.z);
+ wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
+ side=(.022+.026*proximity)*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
  vec3 origin=aOrigin.xyz+vec3(0.,aOrigin.w*.85,0.)-uCamera;
  float depth=origin.y*sp+origin.z*cp;
  vec2 screen=vec2(origin.x*uOptics.x,(origin.y*cp-origin.z*sp)*uOptics.y)/max(depth,.2);
@@ -64,9 +70,9 @@ void main(){
   float dx=(aOrigin.x-uCamera.x)/3.8;
   wake=uMeadowWake.x*exp(-dz*dz-dx*dx);
  }
- float response=clamp(nearInfluence*.95+ripple*.80+flow*.52+wake*.40,0.,1.);
+ response=clamp(nearInfluence*.95+ripple*.80+flow*.52+wake*.40,0.,1.);
  vFlow=clamp(flow+wake*.23,0.,1.);
- float twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
+ twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
  vResponse=response;vTwist=twist;
  wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
  // Keep a coherent travelling crest with independent flower phases.
@@ -74,6 +80,8 @@ void main(){
  wind+=flow*uSceneFlow.z*(.46+.19*proximity*gust)+wake*clamp((aOrigin.x-uCamera.x)*.5,-1.,1.)*(.44+.10*local);
  vRipple=ripple;
  side+=nearInfluence*.09;
+ cachedBreath=.10*sin(uTime*1.6+aPose.z)+.22*response+.11*flow*local;
+ }
  if(uSprite){p.xy*=vec2(1.,1.35);p.y+=.60;p.y*=aPose.w;p.z=0.;}
  else {
   if(aMaterial<.5||aMaterial>2.5){
@@ -81,7 +89,7 @@ void main(){
    vec3 q=p-crown;mat2 spin=rot(twist);q.xz=spin*q.xz;n.xz=spin*n.xz;
    if(aMaterial<.5){
     // Radial petal flex, with its normal following the animated surface.
-    float breath=.10*sin(uTime*1.6+aPose.z)+.22*response+.11*flow*local;
+    float breath=cachedBreath;
     float u=aUV.x,flare=1.+.23*response+.024*wave;
     vec2 radial=q.xz/max(length(q.xz),.04);
     q.xz*=flare;q.y+=u*u*breath;
@@ -253,4 +261,71 @@ void main(){
  color=mix(color,vec3(.006,.018,.065),fog*.31);
  color=color/(1.+.65*max(color-vec3(.78),vec3(0.)));
  outColor=vec4(clamp(color,0.,1.),1.);
+}`;
+
+// One invocation per plant; the same deformation terms feed every original mesh vertex.
+export const MOTION_VERTEX = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPosition;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec2 aUV;
+layout(location=3) in float aMaterial;
+layout(location=4) in vec4 aOrigin;
+layout(location=5) in vec4 aPose;
+layout(location=6) in float aColor;
+uniform vec3 uCamera;
+uniform vec2 uOptics;
+uniform float uTime;
+uniform vec2 uCameraTrig,uCullNorm;
+uniform vec2 uMeadowWake; // travel intensity, signed direction
+uniform vec3 uSceneFlow; // spatial handoff: phase, energy, bank direction
+uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
+uniform float uSpecies;
+uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
+uniform bool uSprite,uCull,uArtFinish;
+out vec4 tfMotion0,tfMotion1,tfMotion2;
+float vRipple,vResponse,vTwist,vFlow;
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+void main(){
+ // Two travelling gust fronts, slow coherent wind and independent local flutter.
+ float gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
+ float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25+(gust-.5)*.64);
+ float local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
+ float proximity=1.-smoothstep(8.,24.,aOrigin.z);
+ float wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
+ float side=(.022+.026*proximity)*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
+ float cp=uCameraTrig.x,sp=uCameraTrig.y;
+ vec3 origin=aOrigin.xyz+vec3(0.,aOrigin.w*.85,0.)-uCamera;
+ float depth=origin.y*sp+origin.z*cp;
+ vec2 screen=vec2(origin.x*uOptics.x,(origin.y*cp-origin.z*sp)*uOptics.y)/max(depth,.2);
+ vec2 delta=screen-uInteraction.xy;
+ float nearInfluence=0.;if(uInteraction.z>0.)nearInfluence=exp(-dot(delta,delta)*9.)*uInteraction.z*(1.-smoothstep(8.,23.,depth));
+ vec2 ratio=vec2(uOptics.y/uOptics.x,1.);
+ float wavefront=0.,previous=0.;
+ if(uRipple.w>0.){float d1=(length((screen-uRipple.xy)*ratio)-uRipple.z*1.10)/.22;wavefront=exp(-d1*d1)*exp(-uRipple.z*.70)*uRipple.w;}
+ if(uRipple2.w>0.){float d2=(length((screen-uRipple2.xy)*ratio)-uRipple2.z*1.10)/.22;previous=exp(-d2*d2)*exp(-uRipple2.z*.70)*uRipple2.w;}
+ float ripple=min(1.,wavefront+previous)*(1.-smoothstep(20.,58.,depth));
+ // A broad crest passes through the valley in world coordinates, not through UI pixels.
+ float crest=3.+uSceneFlow.x*26.;
+ float dFlow=(aOrigin.z+uSceneFlow.z*aOrigin.x*.16-crest)/5.5;
+ float flow=0.;if(uSceneFlow.y>0.)flow=exp(-dFlow*dFlow)*uSceneFlow.y;
+ // A bounded near-camera wake bends anchored plants as the viewer passes.
+ float wake=0.;
+ if(uMeadowWake.x>0.){
+  float dz=(aOrigin.z-uCamera.z-3.1)/3.2;
+  float dx=(aOrigin.x-uCamera.x)/3.8;
+  wake=uMeadowWake.x*exp(-dz*dz-dx*dx);
+ }
+ float response=clamp(nearInfluence*.95+ripple*.80+flow*.52+wake*.40,0.,1.);
+ vFlow=clamp(flow+wake*.23,0.,1.);
+ float twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
+ vResponse=response;vTwist=twist;
+ wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
+ // Keep a coherent travelling crest with independent flower phases.
+ side+=ripple*.24+flow*(.48+.13*proximity*local)+wake*.34*uMeadowWake.y;
+ wind+=flow*uSceneFlow.z*(.46+.19*proximity*gust)+wake*clamp((aOrigin.x-uCamera.x)*.5,-1.,1.)*(.44+.10*local);
+ vRipple=ripple;
+ side+=nearInfluence*.09;
+ float breath=.10*sin(uTime*1.6+aPose.z)+.22*response+.11*flow*local;
+ tfMotion0=vec4(wind,side,response,twist);tfMotion1=vec4(gust,local,proximity,wave);tfMotion2=vec4(breath,vFlow,ripple,flow);gl_Position=vec4(0.,0.,0.,1.);
 }`;

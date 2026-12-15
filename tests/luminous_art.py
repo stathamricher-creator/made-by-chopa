@@ -8,7 +8,7 @@ def wait(page,expression,arg=None):
     page.wait_for_function(expression,arg=arg,timeout=90000)
 def snap(page,stem):
     page.screenshot(path=str(OUT/(stem+'.png')),timeout=60000)
-    return page.evaluate("""()=>{const d=document.documentElement.dataset;const c=document.querySelector('#garden');return {dpr:devicePixelRatio,canvas:[c.width,c.height],viewport:[innerWidth,innerHeight],scale:c.width/innerWidth,renderer:d.renderer,instances:d.sceneInstances,triangles:d.sceneTriangles,submittedTriangles:d.sceneSubmittedTriangles,quality:d.sceneQuality,frameP95:d.sceneFrameP95,cpuSubmitMs:d.sceneCpuSubmitMs,gpuMs:d.sceneGpuMs,cullScans:d.sceneCullScans,instanceUploads:d.sceneInstanceUploads,exhibit:d.sceneExhibit,texture:d.sceneExhibitTexture,camera:d.sceneCamera}}""")
+    return page.evaluate("""()=>{const d=document.documentElement.dataset;const c=document.querySelector('#garden');return {dpr:devicePixelRatio,canvas:[c.width,c.height],viewport:[innerWidth,innerHeight],scale:c.width/innerWidth,renderer:d.renderer,instances:d.sceneInstances,triangles:d.sceneTriangles,submittedTriangles:d.sceneSubmittedTriangles,quality:d.sceneQuality,frameP95:d.sceneFrameP95,cpuSubmitMs:d.sceneCpuSubmitMs,gpuMs:d.sceneGpuMs,cullScans:d.sceneCullScans,instanceUploads:d.sceneInstanceUploads,motionEngine:d.sceneMotionEngine,motionInstances:d.sceneMotionInstances,exhibit:d.sceneExhibit,texture:d.sceneExhibitTexture,camera:d.sceneCamera}}""")
 with sync_playwright() as p:
     browser=getattr(p,engine).launch(headless=True,**({'args':['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']} if engine=='chromium' else {}))
     report=[]
