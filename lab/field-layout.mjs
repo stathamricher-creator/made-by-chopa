@@ -203,11 +203,15 @@ export function meadowTrace(camera,index){const points=[],centerZ=[10,18,29][ind
 export function meadowBoards(chapter,rise=1){
  const n=Math.max(1,Math.min(4,Math.round(chapter)||1));
  const q=Math.max(0,Math.min(1,Number.isFinite(rise)?rise:0));
- const s=q*q*(3-2*q);
  return [{x:-1.32,z:10.7,width:2.75,height:4.65+(n-1)*.34,yaw:.12,tile:(n-1)*2},
  {x:1.25,z:11.3,width:2.2,height:5.05+(n-1)*.34,yaw:-.15,tile:(n-1)*2+1}].map(b=>{
   const ground=cinematicHeight(b.x,b.z);
-  return {...b,ground,bottom:ground+.43-(1-s)*(b.height+.65),rise:s};
+  // One shared physical stage: the left installation leads, the right follows.
+  // Both reverse along the identical path and retain their ground coordinates.
+  const delay=b.tile%2===0?0:.13;
+  const u=Math.max(0,Math.min(1,(q-delay)/(1-delay)));
+  const lift=u*u*u*(u*(u*6-15)+10);
+  return {...b,ground,bottom:ground+.43-(1-lift)*(b.height+.65),rise:lift};
  });
 }
 
