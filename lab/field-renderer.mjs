@@ -30,7 +30,7 @@ void main(){
  float edge=pow(1.-abs(dot(n,viewDir)),2.4);
  float mineral=.5+.5*sin(world.y*19. + world.x*7.9 + sin(world.y*5.2-world.z*4.3)*1.6);
  float glow=.80+.20*sin(clock*1.35+world.x*.64);
- float sweep=exp(-pow((world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57,2.0));
+ float scan=(world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57;float sweep=exp(-scan*scan);
  if(material>5.5){
   if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.019,.04,.056)*(sweep*.18+edge*.18);}
   else if(material<7.5){col=mix(vec3(.065,.13,.24),vec3(.77,.90,1.),.20+.57*edge)*(.93+.07*glow);}
@@ -146,6 +146,11 @@ function createBoardRenderer(gl,compile){
   g.fillStyle='#02060d';g.fillRect(x,y,w,h);g.drawImage(img,dx,dy,dw,dh);
   const rim=g.createLinearGradient(0,0,256,512);rim.addColorStop(0,'#e1f3ff');rim.addColorStop(.32,accent);rim.addColorStop(.65,'#304963');rim.addColorStop(1,'#c6e4ff');g.strokeStyle=rim;g.lineWidth=.8;g.strokeRect(x-.8,y-1.6,w+1.6,h+3.2);
   g.strokeStyle=accent+'88';g.lineWidth=.55;g.beginPath();g.moveTo(6,29);g.lineTo(6,13);g.lineTo(20,13);g.moveTo(236,499);g.lineTo(250,499);g.lineTo(250,483);g.stroke();
+  // Editorial markings occupy only unused letterbox space. Never cover the real screenshot.
+  const topGap=dy-y,bottomGap=y+h-dy-dh;g.textAlign='left';
+  if(topGap>19){g.fillStyle=accent;g.font='600 7px system-ui';g.fillText('0'+(index+1)+' / SELECTED WORK',12,y+11);g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['CORPORATE WEB','BOOKING EXPERIENCE','INTERACTIVE WORLD'][index],12,y+19);}
+  if(bottomGap>15){const yy=y+h-7;g.strokeStyle=accent+'70';g.beginPath();g.moveTo(12,yy-5);g.lineTo(244,yy-5);g.stroke();g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['IDENTITY / INTERFACE','SERVICES / BOOKING','3D / MOTION'][index],12,yy+3);}
+  g.textAlign='start';
   const tex=gl.createTexture();if(!tex)return null;
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
   try{
@@ -200,6 +205,12 @@ function createBoardRenderer(gl,compile){
      quad(p(...front[i]),p(...front[j]),p(...lip[j]),p(...lip[i]),7);
      quad(p(...lip[i]),p(...lip[j]),p(...rear[j]),p(...rear[i]),1);
     }
+    // A short optical assembly sequence runs on the rim, never across the image.
+    const reveal=smooth((b.rise-.08)/.60),retire=1-smooth((b.rise-.63)/.37);
+    if(reveal>0&&retire>.01){const pad=.10*scale+.12*retire;for(const sign of [-1,1]){const xx=sign*(wx+pad),len=hy*.56*reveal;
+     quad(p(xx-.009,cy-len,-.015),p(xx+.009,cy-len,-.015),p(xx+.009,cy+len,-.015),p(xx-.009,cy+len,-.015),10);
+     const yy=cy+sign*(hy+pad);quad(p(-wx*.32*reveal,yy-.009,-.015),p(wx*.32*reveal,yy-.009,-.015),p(wx*.32*reveal,yy+.009,-.015),p(-wx*.32*reveal,yy+.009,-.015),11);
+    }}
     // Single quiet halo, behind the actual artwork. No horns, spikes,
     // faceted seeds or multiple competing rings.
     const rx=w*portalScale*1.12,ry=b.height*.5*portalScale*1.13;

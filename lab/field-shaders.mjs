@@ -165,7 +165,7 @@ void main(){
    float sector=cos(a*count);
    float valley=clamp(.5+.5*sector,0.,1.);
    float shape=clamp((petal-r)/max(.08,petal),0.,1.);
-   float fold=pow(max(0.,radialCos*radialCos),5.);
+   float radial2=radialCos*radialCos,radial4=radial2*radial2;float fold=radial4*radial4*radial2;
    float vein=fold*smoothstep(.15,.42,r)*(1.-smoothstep(.65,.82,r));
    float nearDetail=1.-smoothstep(10.,32.,vDepth);
    color*=mix(1.,.72+.35*shape+.13*valley,flower*nearDetail);
@@ -183,7 +183,7 @@ void main(){
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*.40,color,root);
    float rootAO=1.-uOcclusion*.34*(1.-smoothstep(.06,.68,vUV.x));
-   float channels=pow(.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.),8.)*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
+   float channel=.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.);float channel2=channel*channel;float channel4=channel2*channel2;float channels=channel4*channel4*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
    float edgeLight=grazing*grazing*grazing;
    float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
    float tip=smoothstep(.76,1.,vUV.x);
@@ -196,7 +196,7 @@ void main(){
     float across=abs(vUV.y*2.-1.);
     float midrib=exp(-across*22.)*smoothstep(.10,.30,vUV.x)*(1.-smoothstep(.80,1.,vUV.x));
     float spec=max(0.,dot(n,normalize(light+view)));
-    float satin=pow(spec,14.);
+    float spec2=spec*spec,spec4=spec2*spec2,spec8=spec4*spec4;float satin=spec8*spec4*spec2;
     float grain=.5+.5*cos(across*19.+vUV.x*8.);
     float fold=smoothstep(.22,.96,across);
     color*=1.-close*(.25*fold+.12*(1.-root));
@@ -207,7 +207,7 @@ void main(){
      // A broad silk reflection follows the petal curvature, with deeper folds
      // and a colder tip. Reuse root, midrib, grain and satin already computed.
      float silk=(1.-fold)*satin*(.65+.35*grain);
-     float ice=spec*spec;ice*=ice;ice*=ice;ice*=ice;
+     float ice=spec8*spec8;
      float facet=midrib*(1.-fold)*(.55+.45*grain);
      float ribLight=midrib*(.32+.68*crest);
      // Cobalt velvet body, ice-blue illuminated lip, and a narrow radial ridge.
@@ -215,7 +215,7 @@ void main(){
      float lip=contour*(.35+.65*edgeLight);
      float valley=fold*(1.-.55*root);
      color*=1.-close*(.19*valley+.075*(1.-root));
-     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.10,.24,.34)*ice*(.08+.10*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest));
+     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.10,.24,.34)*ice*(.08+.10*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest)+vec3(.028,.105,.20)*contour*silk*(.20+.12*crest));
     }
    }
   }else if(vType<2.5){

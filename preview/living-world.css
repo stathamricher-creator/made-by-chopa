@@ -33,3 +33,25 @@ html[data-exhibit-mode=cinematic][data-scene-exhibit]:not([data-scene-exhibit="-
 
 /* Static atmospheric halo: no filter, no extra animated DOM or GPU pass. */
 #night-sky svg{opacity:.94}
+
+/* 0.69 Celestial Studio: layered sky, editorial assembly, no blur filters or additional render pass. */
+#night-sky{background:radial-gradient(ellipse at 68% 89%,#426dc63d 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 18% 66%,#564c9920 0%,transparent 48%),linear-gradient(180deg,#030511 0%,#070d236c 71%,transparent)}
+#night-sky .studio-dust{transform-origin:50% 50%;animation:studio-dust-drift 32s ease-in-out infinite alternate;opacity:.7}
+@keyframes studio-dust-drift{from{transform:translate(-5px,0);opacity:.48}to{transform:translate(5px,-3px);opacity:.82}}
+#night-sky .sky-star-cluster{transform-origin:50% 50%;animation-name:studio-stars}
+@keyframes studio-stars{0%,12%{opacity:.42;transform:translate(-1px,0)}62%{opacity:.76}100%{opacity:.98;transform:translate(2px,-1px)}}
+.studio-case-no{display:inline-block;font-variant-numeric:tabular-nums;font-weight:650;color:#9fd7ff;border-right:1px solid #93caff77;padding-right:7px;margin-right:5px}
+.process-scene .studio-process-orbit{opacity:var(--assembly,1)}
+.process-scene .studio-process-orbit path{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--assembly,1))}
+.process-scene .studio-process-labels{opacity:var(--assembly,1);transform:translateY(calc((1 - var(--assembly,1))*12px))}
+@media(prefers-reduced-motion:no-preference){
+ .process-scene .build-layer{opacity:calc(.12 + .88*var(--studio-stage,var(--scene-phase,1)))}
+ .process-scene .layer-one{transform:translate3d(calc((1 - var(--studio-stage,1))*-22px),calc((1 - var(--studio-stage,1))*34px),0)}
+ .process-scene .layer-two{transform:translate3d(calc((1 - var(--studio-stage,1))*34px),calc((1 - var(--studio-stage,1))*44px),0)}
+ .process-scene .layer-three{transform:translate3d(calc((1 - var(--studio-stage,1))*-34px),calc((1 - var(--studio-stage,1))*60px),0)}
+ .process-scene .layer-four{transform:translate3d(0,calc((1 - var(--studio-stage,1))*-35px),0)}
+ html[data-navigation=continuous] #process .step .process-diagram{translate:calc(var(--studio-direction,1)*(1 - var(--step-draw,1))*22px) 0;scale:calc(.96 + .04*var(--step-draw,1))}
+}
+html[data-motion=paused] #night-sky .studio-dust{animation:none}
+body:has(#modal[open]) #night-sky .studio-dust{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#night-sky .studio-dust{animation:none}.process-scene .studio-process-labels{transform:none;opacity:1}}

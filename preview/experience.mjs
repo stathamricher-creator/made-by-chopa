@@ -31,6 +31,7 @@ const choreograph=()=>{
  if(finaleObserver)finaleObserver.observe(finaleArt);
 
  const scenes=[...document.querySelectorAll('[data-motion-scene]')];
+ const studioStages=[...document.querySelectorAll('.process-scene .build-layer')];
  const cardObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries)entry.target.dataset.cardVisible=String(entry.isIntersecting)},{threshold:.01}):null;
  if(cardObserver)for(const card of cards)cardObserver.observe(card);
  // Avoid repeating identical writes and calculating immutable sibling positions each scroll frame.
@@ -65,7 +66,7 @@ const choreograph=()=>{
 
    for(const item of layers){const y=documentTop(item)-yScroll;const stagger=layerOffsets.get(item)||0,servicePanel=item.matches('#services>.reveal:last-child'),open=still?1:servicePanel?ease((h*1.07-y)/(h*.23)):ease((h*(1.03-stagger)-y)/(h*.48));write(item,'--layer-open',open.toFixed(4));state(item,'layerOpen',open.toFixed(4));const shimmer=still?0:Math.sin(Math.PI*open)**2;write(item,'--arrival-light',shimmer.toFixed(4));}
   }
-  if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));write(scene,'--assembly',ease((phase-.12)/.77).toFixed(4));}
+  if(isNative())for(const scene of scenes){const top=documentTop(scene)-window.scrollY,sceneHeight=scene.offsetHeight,phase=still?1:ease((h*.94-top)/Math.max(h*.58,sceneHeight*.92));write(scene,'--scene-phase',phase.toFixed(4));state(scene,'motionPhase',phase.toFixed(4));write(scene,'--assembly',ease((phase-.12)/.77).toFixed(4));if(scene.dataset.motionScene==='process'){for(let i=0;i<studioStages.length;i++){write(studioStages[i],'--studio-stage',(still?1:ease((phase-i*.13)/.57)).toFixed(4));}}}
   // The editorial slot drives a physical installation in the existing scene.
   // Choose only one installation; preserve native document and keyboard navigation.
   if(isNative()){
@@ -83,7 +84,7 @@ const choreograph=()=>{
    const sectionTop=documentTop(process)-y,sectionHeight=process.offsetHeight;
    const overall=still||stage?1:ease((h*.90-sectionTop)/Math.max(h*.55,sectionHeight*.78));
    write(process,'--process-progress',overall.toFixed(4));state(process,'processProgress',overall.toFixed(4));
-   for(let i=0;i<steps.length;i++){const step=steps[i],top=documentTop(step)-y,entry=ease((h*.94-top)/(h*.42)),draw=still||stage?1:Math.max(.06,ease((entry-i*.10)/.70));write(step,'--step-draw',draw.toFixed(4));state(step,'stepDraw',draw.toFixed(4));write(step,'--step-energy',(still?0:Math.sin(Math.PI*draw)**2).toFixed(4));}
+   for(let i=0;i<steps.length;i++){const step=steps[i],top=documentTop(step)-y,entry=ease((h*.94-top)/(h*.42)),draw=still||stage?1:Math.max(.06,ease((entry-i*.10)/.70));write(step,'--step-draw',draw.toFixed(4));state(step,'stepDraw',draw.toFixed(4));write(step,'--step-energy',(still?0:Math.sin(Math.PI*draw)**2).toFixed(4));write(step,'--studio-direction',String(i%2?-1:1));}
   }
   for(const card of cards){
    const top=isNative()?documentTop(card)-window.scrollY:card.getBoundingClientRect().top,stage=document.documentElement.dataset.navigation==='stage',chapter=Number(document.documentElement.dataset.scenePosition)||0,shot=still?1:stage?ease(1-Math.abs(1-chapter)*1.22):ease((h*.94-top)/(h*.49));
