@@ -111,8 +111,9 @@ def fixed_frames(browser,version):
         const stats=renderer.draw(view,4.2,'hybrid',{...opts,boards:{chapter:index<0?2:1,rise,exhibit:index}});
         if(rise>0&&(!stats.boardsReady||stats.boardsFailed||!stats.boardTriangles))throw Error('missing board');
         const pixels=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        const png=c.toDataURL('image/png').split(',')[1];
         const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',pixels)),b=>b.toString(16).padStart(2,'0')).join('');
-        out.push({index,rise,sha,triangles:stats.triangles,boards:stats.boardTriangles,png:c.toDataURL('image/png').split(',')[1]});
+        out.push({index,rise,sha,triangles:stats.triangles,boards:stats.boardTriangles,png});
       }
       renderer.dispose();return out;
     }""",version)
