@@ -1,0 +1,47 @@
+name: 0.53 first screen cold/warm diagnostic
+on:
+  push:
+    branches: ['diagnostics/0.53-startup']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: startup-053-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+        mode: [clean, trace]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8e876f4696f9d5618f83670797f0b445538c9f85
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.57.0
+          for f in /etc/apt/sources.list.d/*; do
+            if [ -f "$f" ] && grep -q 'packages.microsoft.com' "$f"; then sudo mv "$f" "$f.disabled"; fi
+          done
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: First scene paint and 2.5s frame window, 4 cold/warm pairs each
+        run: |
+          python -m http.server 8093 > /tmp/startup-053-http.log 2>&1 &
+          python candidate/diagnostics/startup_053.py ${{ matrix.browser }} ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: startup-053-${{ matrix.browser }}-${{ matrix.mode }}
+          path: startup-results/
