@@ -1,7 +1,7 @@
 name: Retina visual comparison
 on:
   push:
-    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world']
+    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: acc68e674fdf1e0266824f952197c598bb44ce8f
+          ref: 99af35b30afde1c43a0a2ef4569cb84d6db425a8
           path: baseline
           persist-credentials: false
       - uses: actions/setup-python@v5
