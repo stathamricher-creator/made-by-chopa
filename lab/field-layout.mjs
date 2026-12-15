@@ -227,10 +227,14 @@ export function meadowFlight(cam,chapter,time,still=false){
 
 // Project actionable points from the same world faces and UV positions as the
 // case texture atlas; CSS conversion happens only at the UI boundary.
-export function meadowCasePoints(camera,rise){
- const boards=meadowBoards(1,rise);
- return [['account',0,215,265],['nails',1,215,265],['chopa',1,215,426]].map(([id,index,u,v])=>{
+function meadowActionPoints(camera,chapter,rise,anchors){
+ const boards=meadowBoards(chapter,rise);
+ return anchors.map(([id,index,u,v])=>{
   const b=boards[index],x=(u/256-.5)*b.width,z=-.10,c=Math.cos(b.yaw),s=Math.sin(b.yaw);
   return {id,rise:b.rise,point:project(camera,b.x+x*c+z*s,b.bottom+(1-v/512)*b.height,b.z-x*s+z*c)};
  });
 }
+const CASE_ANCHORS=[['account',0,215,265],['nails',1,215,265],['chopa',1,215,426]];
+const SERVICE_ANCHORS=[['sites',0,195,412],['motion',1,195,412]];
+export const meadowCasePoints=(camera,rise)=>meadowActionPoints(camera,1,rise,CASE_ANCHORS);
+export const meadowServicePoints=(camera,rise)=>meadowActionPoints(camera,2,rise,SERVICE_ANCHORS);

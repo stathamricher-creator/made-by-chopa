@@ -74,6 +74,21 @@ with sync_playwright() as p:
                 page.wait_for_function("Number(document.querySelector('[data-motion-scene=services]').dataset.motionPhase)>.25")
                 page.wait_for_function("Number(document.documentElement.dataset.sceneBoardTriangles)>0 && document.documentElement.dataset.worldBoardChapter==='2'",timeout=30000)
                 shot('service-cinematic')
+                for kind,count in [('sites',3),('motion',2)]:
+                    action=page.locator('[data-meadow-service="'+kind+'"]:not([hidden])')
+                    action.wait_for(state='visible',timeout=30000)
+                    if mobile:
+                        action.tap()
+                    else:
+                        action.focus()
+                        page.keyboard.press('Enter')
+                    dialog=page.locator('#modal[data-kind=service][open]')
+                    dialog.wait_for(state='visible')
+                    assert dialog.locator('.service-dialog-list article').count()==count
+                    assert dialog.locator('#service-discuss').is_visible()
+                    page.keyboard.press('Escape')
+                    page.wait_for_function("(kind)=>document.activeElement?.dataset.meadowService===kind || document.activeElement?.matches('#services [data-service-group='+kind+'] summary')",arg=kind)
+
                 assert page.locator('.scene-scan path').count()==1
                 row=page.locator('#services details').first
                 summary=row.locator('summary')

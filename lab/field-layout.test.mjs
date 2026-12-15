@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowServicePoints,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -108,3 +108,15 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
  assert(meadowCasePoints(cam,0).every(p=>p.rise===0));
 }
 console.log('Case controls: genuine board face projection, moving camera and hidden lowered state');
+
+for(const [w,h] of [[1440,810],[390,844],[844,390]]){
+ const cam=meadowCamera(w,h,0,0,2,5);
+ for(let t=0;t<24;t+=.25){
+  const points=meadowServicePoints(meadowFlight(cam,2,t),1);
+  assert.deepEqual(points.map(p=>p.id),['sites','motion']);
+  for(const p of points){assert.equal(p.rise,1);assert(p.point?.every(Number.isFinite));assert(p.point[0]>=24&&p.point[0]<=w-24);assert(p.point[1]>=0&&p.point[1]<=h);}
+  assert(Math.abs(points[0].point[0]-points[1].point[0])>=44);
+ }
+ assert(meadowServicePoints(cam,0).every(p=>p.rise===0));
+}
+console.log('Service actions: non-overlapping projected anchors throughout the flight');
