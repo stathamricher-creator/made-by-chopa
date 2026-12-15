@@ -1,4 +1,4 @@
-import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture,studioChapter} from './field-layout.mjs';
+import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture,studioChapter,studioLensWeight} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
@@ -170,7 +170,8 @@ function mount(){
   const studioTarget=studio>=0&&studio===framedStudio&&studio===studioIntent.index?studioIntent.approach:0;
   studioApproach+=(studioTarget-studioApproach)*(1-Math.exp(-paintDt*(studioTarget>studioApproach?4.8:6.4)));
   if(studio<0&&studioApproach<.001){studioApproach=0;framedStudio=-1;}
-  if(!still&&native&&framedStudio>=0&&exhibitApproach<.035)cam=exhibitCamera(cam,framedStudio+3,studioApproach);
+  const studioLens=studioLensWeight(studioApproach,exhibitApproach);
+  if(!still&&native&&framedStudio>=0&&studioLens>0)cam=exhibitCamera(cam,framedStudio+3,studioLens);
   const studioVisible=studioState.rise>.003&&studio>=0;
   setData('sceneStudio',studioVisible?String(studio):'-1');
   setData('sceneStudioApproach',studioApproach.toFixed(3));
@@ -181,11 +182,12 @@ function mount(){
   const flow=native?meadowFlow(chapter,scrollTravel,still,windDirection):live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
   const chapterLight=native?meadowLighting(chapter):chapterIllumination(chapter);
   if(stage&&!still&&chapter>.8){cam.x+=sx*.10*weight;cam.y+=sy*.065*weight;}
-  const wake=native&&!still?Math.min(1,travel*.72+Math.min(1,Math.abs(chapterTarget-chapterPosition)*2)*.22+Math.sin(Math.PI*exhibitApproach)*.24):0;
+  const wake=native&&!still?Math.min(1,travel*.72+Math.min(1,Math.abs(chapterTarget-chapterPosition)*2)*.22+Math.sin(Math.PI*Math.max(exhibitApproach,studioLens))*.24):0;
   const glowLift=live&&!still?weight*.09+travel*.035+flow.energy*.075:0;
   // Turn the existing key light subtly with the lens; artwork exposure stays fixed.
-  const keyTurn=native&&!still&&framedExhibit>=0?exhibitApproach*exhibitApproach*(3-2*exhibitApproach):0;
-  const keySide=framedExhibit===1?-1:1;
+  const lensTurn=Math.max(framedExhibit>=0?exhibitApproach:0,framedStudio>=0?studioLens:0);
+  const keyTurn=native&&!still?lensTurn*lensTurn*(3-2*lensTurn):0;
+  const keySide=exhibitApproach>=studioLens?(framedExhibit===1?-1:1):(framedStudio%2===1?-1:1);
   const lightArc=native&&!still?Math.sin(time*Math.PI/12)*(.10+.07*flow.energy)*(1-.70*keyTurn):0;
   const astralWeight=native&&!still?1-Math.min(1,chapter):0;
   const sceneLight=[-.55+.55*progress+(live?ix*weight*.25:0)+keySide*.12*keyTurn+lightArc+.09*astralWeight,.79+.025*keyTurn-.07*astralWeight,-.44-.035*keyTurn-.12*astralWeight];
@@ -218,7 +220,7 @@ function mount(){
     const sorted=drawTimes.slice().sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],median=sorted[Math.floor(sorted.length/2)];
     setData('sceneFrameP95',p95.toFixed(1));setData('sceneRenderedFPS',(1000/median).toFixed(1));
     goodWindows=p95<(tier===0?36:19)?goodWindows+1:0;drawTimes=[];
-    if(phone&&shotClock>5.4&&now-lastTierAt>9000){const next=Math.max(tier,renderTier(tier,p95,goodWindows));if(next!==tier&&travel<.08&&Math.abs(exhibitApproach-targetApproach)<.035){tier=next;lastTierAt=now;lastDrawAt=0;goodWindows=0;resize()}}
+    if(phone&&shotClock>5.4&&now-lastTierAt>9000){const next=Math.max(tier,renderTier(tier,p95,goodWindows));if(next!==tier&&travel<.08&&Math.abs(exhibitApproach-targetApproach)<.035&&Math.abs(studioApproach-studioTarget)<.035){tier=next;lastTierAt=now;lastDrawAt=0;goodWindows=0;resize()}}
    }}
    setData('sceneTier',String(tier));
   }

@@ -290,6 +290,12 @@ export function meadowExhibit(index,rise){
  return {...data,z,yaw:data.yaw+side*.44*unfurl*unfurl,ground,bottom:ground+.82-(data.height*.5+.32)*unfurl,rise:lift};
 }
 // Stationary endpoints prevent abrupt lens velocity on entering/leaving a shot.
+// Complementary lens weights prevent a discontinuous cut when the outgoing
+// case and incoming studio installation briefly overlap in scroll time.
+export function studioLensWeight(studio,portfolio){
+ const p=Math.max(0,Math.min(1,Number.isFinite(portfolio)?portfolio:0)),s=Math.max(0,Math.min(1,Number.isFinite(studio)?studio:0));
+ return s*(1-p*p*(3-2*p));
+}
 export function exhibitEase(approach){
  const u=Math.max(0,Math.min(1,approach));
  return u*u*(3-2*u);

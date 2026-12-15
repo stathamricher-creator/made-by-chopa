@@ -248,3 +248,6 @@ console.log('Living Studio: reversible staged service signal and light rail');
 
 {const {studioExhibit,studioChapter,STUDIO_ART}=await import('./field-layout.mjs');assert.equal(STUDIO_ART.length,9);assert.equal(new Set(STUDIO_ART.map(a=>a.title)).size,9);for(let i=0;i<9;i++){assert.equal(studioChapter(i),i<5?2:3);const b=studioExhibit(i,1);assert(b.width>b.height);for(const [w,h] of [[320,568],[390,844],[1440,810],[844,390]]){const base=meadowCamera(w,h,0,0,i<5?2:3,5);const c=exhibitCamera(base,i+3,1);const pts=[];for(const side of [-1,1])for(const yy of [b.bottom,b.bottom+b.height]){const x=side*b.width*.5;pts.push(project(c,b.x+x*Math.cos(b.yaw)-.054*Math.sin(b.yaw),yy,b.z-x*Math.sin(b.yaw)-.054*Math.cos(b.yaw)));}assert(pts.every(q=>q&&q[0]>w*.025&&q[0]<w*.975&&q[1]>h*.05&&q[1]<h*.83));}}}
 console.log('Nine landscape studio exhibits use the gallery camera and retain safe portrait framing');
+
+{const {studioLensWeight}=await import('./field-layout.mjs');for(let s=0;s<=1;s+=.05){assert(Math.abs(studioLensWeight(s,0)-s)<1e-10);assert.equal(studioLensWeight(s,1),0);let last=s;for(let i=0;i<=1000;i++){const w=studioLensWeight(s,i/1000);assert(w<=last+1e-10&&w>=0&&last-w<.002);last=w;}}assert.equal(studioLensWeight(NaN,0),0);}
+console.log('Continuous Cinema: complementary lens weights, continuous and bounded handoff');
