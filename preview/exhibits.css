@@ -75,3 +75,19 @@ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=p
 html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .studio-case-no{color:rgb(var(--gallery-color));border-color:rgb(var(--gallery-color)/.5)}
 html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .info .round{color:rgb(var(--gallery-color))}
 }
+
+/* 0.81 — one world-space installation per cinematic beat. Preserve the SVG and
+   native service/step content as the reduced-motion and non-WebGL fallback. */
+.studio-slots{display:none}
+@media(prefers-reduced-motion:no-preference){
+ html[data-navigation=continuous][data-renderer=webgl2][data-exhibit-mode=cinematic]:not([data-motion=paused]) :is(.service-scene,.process-scene){height:auto;max-height:none;min-height:0;width:100%;margin:12px auto 28px;opacity:1;translate:none;scale:none}
+ html[data-navigation=continuous][data-renderer=webgl2][data-exhibit-mode=cinematic]:not([data-motion=paused]) :is(.service-scene,.process-scene)>:is(svg,.scene-caption){display:none}
+ html[data-navigation=continuous][data-renderer=webgl2][data-exhibit-mode=cinematic]:not([data-motion=paused]) .studio-slots{display:block}
+ .studio-slot{position:relative;min-height:88svh;isolation:isolate}
+ .studio-slot-caption{position:absolute;bottom:5%;left:0;right:0;display:flex;align-items:end;justify-content:space-between;gap:14px;max-width:760px;margin:auto;padding:14px 0;border-top:1px solid #a4d5ff66;background:linear-gradient(90deg,#050c18de,#050c1850,transparent);color:#eaf4ff;text-shadow:0 2px 6px #020613}
+ .studio-slot-caption h3{margin:4px 0 0;font-size:clamp(20px,3vw,34px);line-height:1.04;letter-spacing:-.03em}
+ .studio-slot-index{font:650 10px/1 system-ui;letter-spacing:.13em;color:#a8cdf6}
+ .studio-slot-action{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:10px 19px;border:1px solid #9ed5ff87;border-radius:100px;background:#0a1a2eeb;color:#eff8ff;font-size:12px;font-weight:650;white-space:nowrap;transition:background .25s,transform .25s}
+ .studio-slot-action:is(:hover,:focus-visible){background:#173451;transform:translateY(-2px)}
+ @media(max-width:700px){.studio-slot{min-height:86svh}.studio-slot-caption{bottom:8%;padding:12px 0;gap:8px}.studio-slot-action{font-size:11px;padding:9px 13px}.studio-slot-caption h3{font-size:clamp(19px,5vw,25px)}}
+}

@@ -2,7 +2,7 @@
 import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs';
 import {createPollen} from './pollen.mjs';
 import {createMeadow} from './meadow.mjs';
-import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,galleryAssembly,studioAssembly} from './field-layout.mjs';
+import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,galleryAssembly,studioAssembly,STUDIO_ART} from './field-layout.mjs';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */
@@ -119,6 +119,7 @@ function makeBoardAtlas(onChange,onExhibit){
   g.fillStyle='#fff';g.beginPath();g.arc(211,460,3.8,0,Math.PI*2);g.fill();g.restore();
  }
  for(const item of previews)loadCase(item);
+ for(const file of ['chopa-desktop.jpg','chopa-mobile.jpg']){const img=new Image();img.onload=()=>onExhibit?.(file,img);img.onerror=()=>onExhibit?.(file,null);img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;}
  return c;
 }
 function createBoardRenderer(gl,compile){
@@ -145,8 +146,38 @@ function createBoardRenderer(gl,compile){
   {file:'nails-desktop.jpg',tile:7,width:1280,height:793,aspectScale:2*4.65/2.88},
   {file:'chopa-cover.jpg',tile:0,width:1152,height:646,aspectScale:2*5.03/2.82}
  ];
+ function studioPlate(index){
+  const art=STUDIO_ART[index],c=document.createElement('canvas');c.width=1280;c.height=720;
+  const g=c.getContext('2d');if(!g)return null;
+  const bg=g.createLinearGradient(0,0,1280,720);bg.addColorStop(0,'#111f37');bg.addColorStop(.55,'#07101f');bg.addColorStop(1,'#101d35');g.fillStyle=bg;g.fillRect(0,0,1280,720);
+  const glow=g.createRadialGradient(960,345,20,960,345,400);glow.addColorStop(0,'#2854a46b');glow.addColorStop(1,'#08101d00');g.fillStyle=glow;g.fillRect(560,0,720,720);
+  g.strokeStyle='#7fa9dc24';g.lineWidth=1;for(let x=650;x<1260;x+=48){g.beginPath();g.moveTo(x,110);g.lineTo(x,605);g.stroke();}for(let y=110;y<650;y+=48){g.beginPath();g.moveTo(650,y);g.lineTo(1240,y);g.stroke();}
+  g.strokeStyle='#9dcaff88';g.lineWidth=2;g.strokeRect(26,26,1228,668);g.beginPath();g.moveTo(72,134);g.lineTo(1208,134);g.moveTo(72,596);g.lineTo(1208,596);g.stroke();
+  g.fillStyle='#9ec7f7';g.font='600 25px system-ui';g.fillText(art.eyebrow,72,90);g.textAlign='right';g.fillText(String(index<5?index+1:index-4).padStart(2,'0')+' / '+(index<5?'05':'04'),1208,90);g.textAlign='left';
+  g.fillStyle='#eff6ff';g.font='700 76px system-ui';if(art.title==='Дизайн и разработка'){g.font='700 64px system-ui';g.fillText('Дизайн и',72,288);g.fillText('разработка',72,365);}else{g.fillText(art.title,72,325,570);}
+  g.fillStyle='#b5cbe4';g.font='500 29px system-ui';art.detail.split(' / ').forEach((line,i)=>g.fillText(line,75,435+i*45,510));
+  g.fillStyle='#7eaff1';g.font='600 22px system-ui';g.fillText(index<5?'СТОИМОСТЬ ПО ЗАПРОСУ':'ПРОЦЕСС РАЗРАБОТКИ',72,651);
+  g.textAlign='right';g.fillText('MADE BY CHOPA',1208,651);g.textAlign='left';return c;
+ }
+ function chopaPlate(img,desktop,mobile){
+  const c=document.createElement('canvas');c.width=1600;c.height=900;const g=c.getContext('2d');if(!g)return null;
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  const bg=g.createLinearGradient(0,0,1600,900);bg.addColorStop(0,'#1d2b4a');bg.addColorStop(.50,'#070d20');bg.addColorStop(1,'#101934');g.fillStyle=bg;g.fillRect(0,0,1600,900);
+  const halo=g.createRadialGradient(1140,430,10,1140,430,630);halo.addColorStop(0,'#4475e05c');halo.addColorStop(1,'#07102000');g.fillStyle=halo;g.fillRect(0,0,1600,900);
+  g.strokeStyle='#b2cfff55';g.lineWidth=2;g.strokeRect(26,26,1548,848);g.beginPath();g.moveTo(68,196);g.lineTo(1532,196);g.moveTo(68,814);g.lineTo(1532,814);g.stroke();
+  g.fillStyle='#a7c7ff';g.font='600 26px system-ui';g.fillText('03 / INTERACTIVE WORLD',68,75);g.textAlign='right';g.fillText('WEBGL  /  MOTION  /  DESIGN',1532,75);g.textAlign='left';
+  g.fillStyle='#f0f6ff';g.font='750 90px system-ui';g.fillText('MADE BY CHOPA',68,165,1464);
+  function screen(image,x,y,w,h,radius){
+   g.save();g.beginPath();g.roundRect(x,y,w,h,radius);g.fillStyle='#040914';g.fill();g.strokeStyle='#b8d7ff';g.lineWidth=3;g.stroke();g.clip();if(image){const k=Math.min((w-16)/image.naturalWidth,(h-16)/image.naturalHeight),dw=image.naturalWidth*k,dh=image.naturalHeight*k;g.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh);}g.restore();
+  }
+  screen(desktop||img,68,227,1110,555,22);screen(mobile,1212,238,254,542,32);
+  if(!mobile){g.fillStyle='#a7c7ff';g.font='500 24px system-ui';g.fillText('MOBILE',1270,510);}
+  g.fillStyle='#a7c7ff';g.font='600 22px system-ui';g.fillText('ЖИВОЕ ЦИФРОВОЕ ПРОСТРАНСТВО',68,855);g.textAlign='right';g.fillText('DESKTOP + MOBILE',1532,855);g.textAlign='left';return c;
+ }
  function caseTexture(index){
   if(caseTextures.has(index))return caseTextures.get(index);
+  if(index>=3){const plate=studioPlate(index-3);return plate?uploadCase(index,plate):null;}
+  if(index===2){const img=caseImages.get('chopa-cover.jpg');if(!img||!caseImages.has('chopa-desktop.jpg')||!caseImages.has('chopa-mobile.jpg'))return null;const plate=chopaPlate(img,caseImages.get('chopa-desktop.jpg'),caseImages.get('chopa-mobile.jpg'));return plate?uploadCase(index,plate):null;}
   const item=exhibitSources[index],img=item&&caseImages.get(item.file);
   if(!img)return null;
   const c=document.createElement('canvas');const density=Math.min(2,Math.max(1,Math.min(img.naturalWidth/item.width,img.naturalHeight/item.height)));c.width=Math.round(item.width*density);c.height=Math.round(item.height*density);
@@ -169,6 +200,9 @@ function createBoardRenderer(gl,compile){
   if(index!==2&&topGap>19){g.fillStyle=accent;g.font='600 7px system-ui';g.fillText('0'+(index+1)+' / SELECTED WORK',12,y+11);g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['CORPORATE WEB','BOOKING EXPERIENCE','INTERACTIVE WORLD'][index],12,y+19);}
   if(index!==2&&bottomGap>15){const yy=y+h-7;g.strokeStyle=accent+'70';g.beginPath();g.moveTo(12,yy-5);g.lineTo(244,yy-5);g.stroke();g.fillStyle='#e7f2ff';g.font='500 6px system-ui';g.fillText(['IDENTITY / INTERFACE','SERVICES / BOOKING','3D / MOTION'][index],12,yy+3);}
   g.textAlign='start';
+  return uploadCase(index,c);
+ }
+ function uploadCase(index,c){
   const tex=gl.createTexture();if(!tex)return null;
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
   try{
@@ -181,7 +215,7 @@ function createBoardRenderer(gl,compile){
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-   caseTextures.set(index,tex);return tex;
+   caseTextures.set(index,tex);if(index>=3){const old=[...caseTextures.keys()].filter(k=>k>=3&&k!==index);while(old.length>1){const k=old.shift();gl.deleteTexture(caseTextures.get(k));caseTextures.delete(k);}}return tex;
   }catch{gl.deleteTexture(tex);return null}
   finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.activeTexture(gl.TEXTURE0);}
  }
@@ -222,6 +256,25 @@ function createBoardRenderer(gl,compile){
      const j=(i+1)%front.length;vertices.push(...uvVertex([0,cy,-.054]),...uvVertex(front[i]),...uvVertex(front[j]));
      quad(p(...front[i]),p(...front[j]),p(...lip[j]),p(...lip[i]),7);
      quad(p(...lip[i]),p(...lip[j]),p(...rear[j]),p(...rear[i]),1);
+    }
+    // Each studio work has a sculptural model in the right half of the same world object.
+    if(exhibit>=3&&b.rise>art.imageDelay){
+     const id=exhibit-3,e=assembly.edge,unit=Math.min(wx*.34,hy*.56)*e;
+     const pivotX=wx*.48,pivotY=cy,angle=(1-e)*.85+(id%2?-.25:.25);
+     const model=(a)=>{const [x,y,z]=a;return p(pivotX+unit*(x*Math.cos(angle)+z*Math.sin(angle)),pivotY+unit*y,-.18-unit*.35+unit*(-x*Math.sin(angle)+z*Math.cos(angle)));};
+     const line=(a,d,kind=10)=>{const len=Math.hypot(d[0]-a[0],d[1]-a[1]);const nx=len>0?-(d[1]-a[1])/len*.025:.025,ny=len>0?(d[0]-a[0])/len*.025:0;quad(model([a[0]+nx,a[1]+ny,a[2]]),model([d[0]+nx,d[1]+ny,d[2]]),model([d[0]-nx,d[1]-ny,d[2]]),model([a[0]-nx,a[1]-ny,a[2]]),kind);};
+     const panel=(x,y,w,h,z)=>{const a=[x-w/2,y-h/2,z],d=[x+w/2,y-h/2,z],f=[x-w/2,y+h/2,z],k=[x+w/2,y+h/2,z];quad(model(a),model(d),model(k),model(f),1);for(const [v,t] of [[a,d],[d,k],[k,f],[f,a]])line(v,t);line([x-w*.4,y+h*.24,z-.01],[x+w*.4,y+h*.24,z-.01],7);};
+     const orbit=(rx,ry,z,tilt=0)=>{let prev;for(let i=0;i<=32;i++){const a=i/32*Math.PI*2,q=[rx*Math.cos(a),ry*Math.sin(a)*Math.cos(tilt),z+ry*Math.sin(a)*Math.sin(tilt)];if(prev)line(prev,q);prev=q;}};
+     const diamond=(cx,cy,cz,size)=>{const a=[cx,cy+size,cz],d=[cx+size,cy,cz],f=[cx,cy-size,cz],k=[cx-size,cy,cz],front=[cx,cy,cz-size*.65];for(const [v,t] of [[a,d],[d,f],[f,k],[k,a]]){vertices.push(...model(v),0,0,7,...model(t),0,0,7,...model(front),0,0,7);line(v,t);line(v,front);}};
+     if(id===0){panel(-.15,.12,1.58,1.04,.22);panel(.45,-.08,.48,1.05,-.28);}
+     else if(id===1){panel(0,0,1.48,1.38,.05);for(let i=0;i<3;i++)line([-.52,.18-i*.24,-.02],[.45-i*.13,.18-i*.24,-.02]);}
+     else if(id===2){for(const [x,y] of [[-.62,.45],[.62,.45],[0,-.52]]){panel(x,y,.58,.43,0);line([x,y,.04],[0,0,-.2]);}diamond(0,0,-.23,.27);}
+     else if(id===3){diamond(0,0,-.1,.69);orbit(1,.51,0,.92);orbit(.74,1,0,-.72);}
+     else if(id===4){diamond(0,0,-.1,.73);diamond(-.57,-.39,.18,.23);diamond(.58,.42,.18,.26);}
+     else if(id===5){orbit(.78,.78,.06);orbit(.42,.42,-.08);line([-1,0,-.13],[1,0,-.13]);line([0,-1,-.13],[0,1,-.13]);diamond(0,0,-.27,.13);}
+     else if(id===6){panel(-.18,.13,1.44,.95,.20);panel(.21,-.19,1.20,.84,-.13);line([-.2,.10,-.18],[.65,.10,-.18]);}
+     else if(id===7){for(let j=0;j<3;j++)diamond(0,.47-j*.44,.17-j*.12,.52);line([-.73,.7,0],[-.73,-.7,0]);}
+     else{panel(-.13,0,1.53,1.02,.08);panel(.57,-.18,.38,.80,-.21);line([-.53,-.01,-.19],[-.18,-.34,-.19]);line([-.18,-.34,-.19],[.33,.24,-.19]);}
     }
     // A short optical assembly sequence runs on the rim, never across the image.
     const reveal=assembly.edge,retire=assembly.retire;
@@ -322,7 +375,8 @@ function createBoardRenderer(gl,compile){
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,vb);if(cursor*4>boardCapacity){gl.bufferData(gl.ARRAY_BUFFER,boardScratch.byteLength,gl.DYNAMIC_DRAW);boardCapacity=boardScratch.byteLength;}if(cursor)gl.bufferSubData(gl.ARRAY_BUFFER,0,boardScratch,0,cursor);count=cursor/6;boardRebuilds++;
  }
- return {draw(cam,chapter,rise,time,exhibit=-1,processProgress=0){
+ return {draw(cam,chapter,rise,time,exhibit=-1,processProgress=0,studio=-1){
+  if(studio>=0&&exhibit<0)exhibit=studio+3;
   if(!(rise>.003&&chapter>=1&&chapter<=4))return 0;
   const n=Math.round(chapter),q=Math.round(rise*1000)/1000,phase=n===3&&exhibit<0?Math.round(processProgress*120)/120:0,next=n+':'+q+':'+exhibit+':'+phase;
   if(next!==key){build(n,q,exhibit,phase);key=next;}
@@ -542,7 +596,8 @@ export function createRenderer(canvas,groups,meshFactory){
   gl.bindFramebuffer(gl.FRAMEBUFFER,optical?post.scene.fbo:null);
   gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const exhibit=optics.boards?.exhibit??-1,rise=optics.boards?.rise??0;
-  const b=exhibit>=0&&rise>.003?meadowExhibit(exhibit,rise):null;
+  const gallery=exhibit>=0?exhibit:(optics.boards?.studio??-1)>=0?optics.boards.studio+3:-1;
+  const b=gallery>=0&&rise>.003?meadowExhibit(gallery,rise):null;
   const station=optics.boards?.chapter??0,installation=station>=2&&rise>.003&&exhibit<0;
   const exhibitLight=b?[b.x,b.bottom+b.height*.48,b.z-.15,rise*.88]:installation?[0,cinematicHeight(0,10.8)+1.2,10.8,rise*(.42+.18*Math.sin(Math.PI*rise))]:[0,0,0,0];
   let groundTriangles=0;
@@ -550,7 +605,7 @@ export function createRenderer(canvas,groups,meshFactory){
   // Diagnostic legacy ordering is retained for fixed-frame A/B testing.
   if(!terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
   let boardTriangles=0;
-  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time,optics.boards.exhibit,optics.boards.processProgress??0)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
+  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time,optics.boards.exhibit,optics.boards.processProgress??0,optics.boards.studio??-1)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
   const cpuCull=optics.cpuCull===true&&optics.cull===true;
   const ox=cam.f/cam.aspect,oy=cam.f,cc=Math.cos(cam.pitch),ss=Math.sin(cam.pitch),mx=Math.sqrt(1+ox*ox),my=Math.sqrt(1+oy*oy);
   if(cpuCull){cpuView[0]=cam.x;cpuView[1]=cam.y;cpuView[2]=cam.z;cpuView[3]=cc;cpuView[4]=ss;cpuView[5]=ox;cpuView[6]=oy;cpuView[7]=mx;cpuView[8]=my;}

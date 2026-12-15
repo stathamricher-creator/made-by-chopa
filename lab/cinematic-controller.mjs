@@ -1,4 +1,4 @@
-import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture} from './field-layout.mjs';
+import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture,studioChapter} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
@@ -22,9 +22,9 @@ export function accumulatePaintTime(pending,dt){return Math.min(.10,Math.max(0,p
 export function qualityStep(current,p95){return p95>32?Math.max(.7,current-.15):p95<18?Math.min(1,current+.1):current}
 // A chapter change first lowers the outgoing installation into the shared
 // terrain. Only then can the incoming installation rise at the same anchors.
-export function boardHandoff(current,requested,amount,dt,still=false){
+export function boardHandoff(current,requested,amount,dt,still=false,maxChapter=4){
  if(still)return {chapter:0,rise:0};
- const goal=Math.max(0,Math.min(1,amount)),n=Math.max(0,Math.min(4,Math.round(requested)||0));
+ const goal=Math.max(0,Math.min(1,amount)),n=Math.max(0,Math.min(maxChapter,Math.round(requested)||0));
  let {chapter,rise}=current;
  if(chapter!==n&&rise<=.005){chapter=n;rise=0;}
  const target=chapter===n?goal:0,step=Math.max(0,Math.min(.1,dt))* (target>rise?3.2:5.0);
@@ -41,6 +41,8 @@ function mount(){
  const exhibitCards=[...document.querySelectorAll('#works .cards .project')];
  let exhibitAnchors=null,exhibitIntent={index:-1,lift:0,approach:0},exhibitState={chapter:0,rise:0},exhibitApproach=0;
  let framedExhibit=-1,captionIndex=-1,captionAmount=-1;
+ const studioSlots=[...document.querySelectorAll('[data-studio-slot]')];let studioAnchors=null,studioIntent={index:-1,lift:0,approach:0},studioState={chapter:0,rise:0},studioApproach=0,framedStudio=-1;
+ function sampleStudio(){if(!continuous()||reduced()||!renderer||root.dataset.exhibitBroken==='true'||!studioSlots.length||!studioSlots[0].offsetHeight){studioIntent={index:-1,lift:0,approach:0};return;}const y=window.scrollY;studioAnchors??=studioSlots.map(el=>{const b=el.getBoundingClientRect();return b.top+y+b.height*.50;});studioIntent=exhibitStoryboard(y+innerHeight*.47,studioAnchors,innerHeight);}
  function syncExhibitCaption(index,amount){
   if(index!==captionIndex&&captionIndex>=0)exhibitCards[captionIndex]?.style.removeProperty('--exhibit-caption');
   const q=Math.round(amount*120)/120;
@@ -97,7 +99,7 @@ function mount(){
  function show(mode){if(shownMode===mode&&root.dataset.renderer===mode)return;shownMode=mode;root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value)}
  function setData(key,value){if(root.dataset[key]!==value)root.dataset[key]=value}
- function invalidateLayout(){anchorCache=null;exhibitAnchors=null;for(const group of sceneControls)group.bounds=null;onScroll()}
+ function invalidateLayout(){anchorCache=null;exhibitAnchors=null;studioAnchors=null;for(const group of sceneControls)group.bounds=null;onScroll()}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(invalidateLayout);for(const section of sections)observer.observe(section)}
  function makeAtlas(){return ['#175bff','#237bff','#189dff','#3eb7ff'].map(color=>Array.from({length:6},(_,k)=>{
   const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d');if(!g)return a;
@@ -150,7 +152,7 @@ function mount(){
   // Changing a canvas dimension clears its pixels; only do it inside the same paint.
   if(pendingSize){const [w,h]=pendingSize;pendingSize=null;canvas.width=w;canvas.height=h;}
   const paintDt=pendingPaintTime;pendingPaintTime=0;
-  let cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still,exhibitApproach):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
+  let cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still,Math.max(exhibitApproach,studioApproach)):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
   // The outgoing exhibit descends before the next world object is drawn.
   exhibitState=boardHandoff(exhibitState,exhibitIntent.index+1,exhibitIntent.lift,paintDt,still||!native);
   const exhibit=exhibitState.chapter-1;
@@ -160,6 +162,18 @@ function mount(){
   exhibitApproach+=(targetApproach-exhibitApproach)*(1-Math.exp(-paintDt*(targetApproach>exhibitApproach?4.8:6.4)));
   if(exhibit<0&&exhibitApproach<.001){exhibitApproach=0;framedExhibit=-1;}
   if(!still&&native&&framedExhibit>=0)cam=exhibitCamera(cam,framedExhibit,exhibitApproach);
+  // A separate handoff for nine studio objects, one visible at a time.
+  studioState=boardHandoff(studioState,studioIntent.index+1,studioIntent.lift,paintDt,still||!native||exhibitState.rise>.003,9);
+  const studio=studioState.chapter-1;
+  if(still){studioApproach=0;framedStudio=-1;}
+  if(studio>=0&&(framedStudio<0||studioApproach<.035))framedStudio=studio;
+  const studioTarget=studio>=0&&studio===framedStudio&&studio===studioIntent.index?studioIntent.approach:0;
+  studioApproach+=(studioTarget-studioApproach)*(1-Math.exp(-paintDt*(studioTarget>studioApproach?4.8:6.4)));
+  if(studio<0&&studioApproach<.001){studioApproach=0;framedStudio=-1;}
+  if(!still&&native&&framedStudio>=0&&exhibitApproach<.035)cam=exhibitCamera(cam,framedStudio+3,studioApproach);
+  const studioVisible=studioState.rise>.003&&studio>=0;
+  setData('sceneStudio',studioVisible?String(studio):'-1');
+  setData('sceneStudioApproach',studioApproach.toFixed(3));
   const caption=Math.max(0,Math.min(1,(Math.min(exhibitState.rise,exhibitApproach)-.60)/.38));
   syncExhibitCaption(!still&&native?exhibit:-1,caption*caption*(3-2*caption));
   setData('sceneExhibit',exhibitState.rise>.003?String(exhibit):'-1');
@@ -178,7 +192,8 @@ function mount(){
   const shot=transitionShot(progress,still),opacity=live?Math.min(1.12,chapterLight+glowLift):shot.opacity;
   let gpuExposure=false;
   boardState=boardHandoff(boardState,Number(root.dataset.worldBoardChapter)||0,Number(root.dataset.worldBoardRise)||0,paintDt,still||!native);
-  const boardChapter=exhibitState.rise>.003?1:boardState.chapter,boardRise=exhibitState.rise>.003?exhibitState.rise:boardState.rise;
+  const useStudio=native&&studioSlots.length>0&&root.dataset.exhibitMode==='cinematic';
+  const boardChapter=exhibitState.rise>.003?1:studioVisible?studioChapter(studio):useStudio?0:boardState.chapter,boardRise=exhibitState.rise>.003?exhibitState.rise:studioVisible?studioState.rise:useStudio?0:boardState.rise;
   const processTarget=boardChapter===3?Math.max(0,Math.min(1,Number(root.dataset.worldProcessPhase)||0)):0;
   processProgress=still?0:processProgress+(processTarget-processProgress)*(1-Math.exp(-paintDt*7));
   if(Math.abs(processTarget-processProgress)<.001)processProgress=processTarget;
@@ -187,7 +202,7 @@ function mount(){
   // Works in the existing wake uniforms; no extra flower draw or animation loop.
   const emergence=native&&!still&&boardChapter>0?Math.sin(Math.PI*boardRise)*.46:0;
   setData('sceneBoardChapter',String(boardChapter));setData('sceneBoardRise',boardRise.toFixed(3));
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,cacheCull:native,artFinish:native,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[Math.min(1,wake+emergence),windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise,exhibit:exhibitState.rise>.003?exhibit:-1,processProgress},economy:native&&phone&&profile.economy,compactHalo:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:sceneLight});gpuExposure=native&&stats.bloom;setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneCullCache',String(stats.cullCacheReuse));if(painted%24===0){setData('sceneCpuSubmitMs',stats.cpuSubmitMs.toFixed(2));setData('sceneCullScans',String(stats.cullScans));setData('sceneInstanceUploads',String(stats.instanceUploads));setData('sceneMotionInstances',String(stats.motionInstances));setData('sceneBoardRebuilds',String(stats.boardRebuilds));setData('sceneMotionEngine',stats.motionEnabled?'instance':'vertex');if(stats.gpuMs!==null)setData('sceneGpuMs',stats.gpuMs.toFixed(2));}setData('sceneHaloPixels',String(stats.haloPixels));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));setData('sceneExhibitTexture',String(stats.exhibitTextureReady));if(stats.boardsFailed){setData('exhibitBroken','true');setData('exhibitMode','fallback');}placeSceneControls(cam,boardState,native&&!still&&exhibitState.rise<=.003&&stats.boardTriangles>0&&stats.boardsReady&&!stats.boardsFailed);setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,cacheCull:native,artFinish:native,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[Math.min(1,wake+emergence),windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise,exhibit:exhibitState.rise>.003?exhibit:-1,studio:studioVisible&&exhibitState.rise<=.003?studio:-1,processProgress},economy:native&&phone&&profile.economy,compactHalo:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:sceneLight});gpuExposure=native&&stats.bloom;setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneCullCache',String(stats.cullCacheReuse));if(painted%24===0){setData('sceneCpuSubmitMs',stats.cpuSubmitMs.toFixed(2));setData('sceneCullScans',String(stats.cullScans));setData('sceneInstanceUploads',String(stats.instanceUploads));setData('sceneMotionInstances',String(stats.motionInstances));setData('sceneBoardRebuilds',String(stats.boardRebuilds));setData('sceneMotionEngine',stats.motionEnabled?'instance':'vertex');if(stats.gpuMs!==null)setData('sceneGpuMs',stats.gpuMs.toFixed(2));}setData('sceneHaloPixels',String(stats.haloPixels));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));setData('sceneExhibitTexture',String(stats.exhibitTextureReady));if(stats.boardsFailed){setData('exhibitBroken','true');setData('exhibitMode','fallback');}placeSceneControls(cam,boardState,!useStudio&&native&&!still&&exhibitState.rise<=.003&&stats.boardTriangles>0&&stats.boardsReady&&!stats.boardsFailed);setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   setData('sceneIllumination',opacity.toFixed(3));
   setStyle(canvas,'transform',!live&&shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none');
   setData('sceneLift',(native?0:shot.lift).toFixed(3));
@@ -219,7 +234,7 @@ function mount(){
    chapterTarget=documentChapter(y,anchors,innerHeight);const signed=y-lastScroll,delta=Math.abs(signed);if(delta>1){scrollDirection=Math.sign(signed);scrollTravel=Math.min(1,Math.max(scrollTravel,delta/Math.max(1,now-lastScrollAt)/1.4));}
    lastScroll=y;lastScrollAt=now;
   }else if(target.progress>.85&&root.dataset.navigation!=='stage'){tw=0;px=py=0}
-  sampleExhibits();schedule()
+  sampleExhibits();sampleStudio();schedule()
  }
  window.addEventListener('scene-navigation',onScroll);window.addEventListener('scene-layout-change',invalidateLayout);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{invalidateLayout();resize()},{passive:true});
  function pulse(x,y,energy){ripple2=ripple;ripple=[x,y,0,energy];lastRipple=performance.now();lastWaveX=x;lastWaveY=y;schedule()}

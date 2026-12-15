@@ -16,6 +16,7 @@ document.addEventListener('meadow-case-open',e=>{
  const trigger=e.target;if(!(trigger instanceof HTMLButtonElement)||!trigger.isConnected||trigger.hidden)return;
  if(trigger.closest('#meadow-case-controls'))openProject(trigger.dataset.meadowCase,trigger);
 });
+document.addEventListener('click',e=>{const action=e.target.closest?.('[data-studio-open]');if(!action)return;const row=document.getElementById('studio-service-'+action.dataset.studioOpen);if(row){row.open=true;}});
 document.addEventListener('meadow-service-open',e=>{
  const trigger=e.target;if(!(trigger instanceof HTMLButtonElement)||trigger.hidden||!trigger.closest('#meadow-service-controls')||modal.open)return;
  const key=trigger.dataset.meadowService, titles={sites:'Сайты и веб-сервисы',motion:'3D и нестандартные проекты'};

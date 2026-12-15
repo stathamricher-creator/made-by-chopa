@@ -258,12 +258,27 @@ const GALLERY_ART=Object.freeze([
  Object.freeze({id:'nails',arc:-.46,glide:.035,aperture:.91,imageDelay:.075,corner:.19,trail:.34,ring:.065,accent:Object.freeze([.88,.63,.74])}),
  Object.freeze({id:'chopa',arc:.34,glide:.075,aperture:.86,imageDelay:.10,corner:.15,trail:.26,ring:-.045,accent:Object.freeze([.42,.59,1.])})
 ]);
-export function galleryArt(index){return GALLERY_ART[Math.max(0,Math.min(2,index|0))]}
+export const STUDIO_ART=Object.freeze([
+ ['Сайт-визитка','ЛИЧНЫЙ БРЕНД','Структура / адаптация / контакты','sites'],
+ ['Лендинг','ПРЕЗЕНТАЦИЯ ПРОДУКТА','История / интерфейс / действие','sites'],
+ ['Веб-сервис','ЦИФРОВАЯ СИСТЕМА','Запись / кабинеты / интеграции','sites'],
+ ['3D и анимация','MOTION EXPERIENCE','Графика / движение / интерактив','motion'],
+ ['Своя идея','CUSTOM PROJECT','Концепция / прототип / реализация','motion'],
+ ['Задача','01 / DISCOVERY','Цель / аудитория / результат','process'],
+ ['Направление','02 / ART DIRECTION','Стиль / структура / концепция','process'],
+ ['Дизайн и разработка','03 / PRODUCTION','Интерфейс / анимация / функции','process'],
+ ['Готовый проект','04 / DELIVERY','Тестирование / адаптация / запуск','process']
+].map((a,i)=>Object.freeze({title:a[0],eyebrow:a[1],detail:a[2],kind:a[3],index:i,arc:i%2?-.46:.46,glide:.065,aperture:.84,imageDelay:.10,corner:.095,trail:.22,ring:0,accent:Object.freeze(i===3||i===4?[.53,.61,1.]:[.34,.72,1.])})));
+export function galleryArt(index){const i=Math.max(0,Math.min(11,index|0));return i<3?GALLERY_ART[i]:STUDIO_ART[i-3]}
+export function studioChapter(index){return index>=0&&index<9?(index<5?2:3):0}
+export function studioExhibit(index,rise){const id=Math.max(0,Math.min(8,index|0)),art=STUDIO_ART[id],q=Math.max(0,Math.min(1,rise)),u=1-q,x=id%2? .09:-.09,z=10.4+2.35*u*u,width=5.1,height=2.86,ground=cinematicHeight(x,z);return {x,z,width,height,ground,yaw:(id%2?-.10:.10)+(id%2?-1:1)*.44*u*u,bottom:ground+.82-(height*.5+.32)*u,rise:q,tile:0,art};}
+
 export function galleryAssembly(index,rise){
  const art=galleryArt(index),q=Math.max(0,Math.min(1,rise)),smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
  return {aperture:.09+.91*smooth(q/art.aperture),image:.07+.93*smooth((q-art.imageDelay)/(1-art.imageDelay)),edge:smooth((q-.08)/.60),retire:1-smooth((q-.63)/.37)};
 }
 export function meadowExhibit(index,rise){
+ if(index>=3)return studioExhibit(index-3,rise);
  const id=Math.max(0,Math.min(2,index|0)),data=[
   {x:-.32,z:10.2,width:4.72,height:3.02,yaw:.15,tile:6},
   {x:.08,z:10.05,width:4.65,height:2.88,yaw:-.13,tile:7},
@@ -287,7 +302,7 @@ export function exhibitCamera(cam,index,approach){
  // Each artwork has its own restrained approach arc, with the same settled framing.
  // Descend first, then travel forward at petal height, with a physically framed arrival.
  const descent=exhibitEase(Math.min(1,p/.58));
- const targetZ=b.z-[4.85,4.95,5.70][index];
+ const targetZ=b.z-(index>=3?5.55:[4.85,4.95,5.70][index]);
  const glide=p+art.glide*Math.sin(Math.PI*p)**2;
  const x=cam.x+(b.x-cam.x)*p+arc,z=cam.z+(targetZ-cam.z)*glide;
  const lowY=cinematicHeight(x,z)+1.32;
@@ -306,7 +321,7 @@ export function exhibitCamera(cam,index,approach){
   fit=Math.min(fit,cam.width*.465/Math.max(1,dx),(dy<0?.42:.30)*cam.height/Math.max(1,Math.abs(dy)));
  }
  const pitch=cam.pitch+(Math.atan2(aimY-y,Math.max(.4,b.z-z))-.095-cam.pitch)*descent;
- return {...cam,x,y,z,pitch,f:cam.f+(fit*(index===2?.94:1)-cam.f)*p};
+ return {...cam,x,y,z,pitch,f:cam.f+(fit*(index===2||index>=3?.94:1)-cam.f)*p};
 }
 
 export function meadowFlight(cam,chapter,time,still=false,focus=0){

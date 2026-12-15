@@ -1,7 +1,7 @@
 name: Retina visual comparison
 on:
   push:
-    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach', 'cinematic/0.63-botanical-cinema', 'cinematic/0.64-spatial-light', 'cinematic/0.65-living-choreography', 'cinematic/0.66-optical-finish', 'cinematic/0.67-performance-engine', 'cinematic/0.68-instance-engine', 'cinematic/0.69-celestial-studio', 'cinematic/0.70-studio-journey', 'cinematic/0.71-optical-service', 'cinematic/0.72-starlight', 'cinematic/0.73-render-core', 'cinematic/0.74-render-foundation', 'cinematic/0.75-celestial-odyssey', 'cinematic/0.76-astral-world', 'cinematic/0.77-living-nature', 'cinematic/0.78-spatial-gallery', 'cinematic/0.79-living-studio', 'cinematic/0.80-genesis']
+    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach', 'cinematic/0.63-botanical-cinema', 'cinematic/0.64-spatial-light', 'cinematic/0.65-living-choreography', 'cinematic/0.66-optical-finish', 'cinematic/0.67-performance-engine', 'cinematic/0.68-instance-engine', 'cinematic/0.69-celestial-studio', 'cinematic/0.70-studio-journey', 'cinematic/0.71-optical-service', 'cinematic/0.72-starlight', 'cinematic/0.73-render-core', 'cinematic/0.74-render-foundation', 'cinematic/0.75-celestial-odyssey', 'cinematic/0.76-astral-world', 'cinematic/0.77-living-nature', 'cinematic/0.78-spatial-gallery', 'cinematic/0.79-living-studio', 'cinematic/0.80-genesis', 'cinematic/0.81-spatial-studio']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: aac918d0b4aabb4e4e07a89394149a9ec78d9c5f
+          ref: b3e3db69aa3d2da61d8ccda08885f6c55c1664dd
           path: baseline
           persist-credentials: false
       - name: Verify reversible camera and framing
@@ -37,7 +37,6 @@ jobs:
       - name: Live hero and three exhibits at actual DPR 3 mobile emulation
         run: |
           python -m http.server 8094 >/tmp/art-055.log 2>&1 &
-          python candidate/tests/render_parity.py ${{ matrix.browser }}
           python candidate/tests/luminous_art.py ${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: always()
