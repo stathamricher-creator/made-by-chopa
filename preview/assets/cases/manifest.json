@@ -24,12 +24,12 @@
   {
     "id": "chopa",
     "repository": "stathamricher-creator/made-by-chopa",
-    "commit": "c8518818711be083b0ced93b7caeca791b01d4c9",
-    "run": 49319461819,
-    "artifact": 16768704704,
+    "commit": "b3e3db69aa3d2da61d8ccda08885f6c55c1664dd",
+    "run": 49535900538,
+    "artifact": 16877394253,
     "images": {
-      "desktop": "chopa-desktop.jpg",
-      "mobile": "chopa-mobile.jpg",
+      "desktop": "chopa-genesis-desktop.jpg",
+      "mobile": "chopa-genesis-mobile.jpg",
       "cover": "chopa-cover.jpg"
     },
     "cover_crop": [
@@ -38,7 +38,11 @@
       1440,
       806
     ],
-    "title": "MADE BY CHOPA — Continuous Meadow",
-    "network": "recorded Chromium WebGL frames"
+    "title": "MADE BY CHOPA — Genesis 0.80",
+    "network": "recorded Chromium WebGL frames",
+    "cover_source_commit": "c8518818711be083b0ced93b7caeca791b01d4c9",
+    "cover_source_run": 49319461819,
+    "cover_source_artifact": 16768704704,
+    "capture_provenance": "genesis-portrait.json"
   }
 ]

@@ -71,7 +71,11 @@ with sync_playwright() as p:
             page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
             page.wait_for_function("Number(document.documentElement.dataset.sceneProgress)<.04",timeout=60000)
         page.evaluate("window.scrollTo({top:innerHeight*1.1,behavior:'instant'})")
-        page.wait_for_function("document.documentElement.dataset.sceneProgress==='1.000' && document.documentElement.dataset.sceneActive==='false'",timeout=60000)
+        try:
+            page.wait_for_function("document.documentElement.dataset.sceneProgress==='1.000' && document.documentElement.dataset.sceneActive==='false'",timeout=60000)
+        except Exception:
+            print("Document settle diagnostic",name,page.evaluate("()=>({scrollY,hero:document.querySelector('.hero').offsetHeight,viewport:innerHeight,dataset:{...document.documentElement.dataset}})"),flush=True)
+            raise
         page.wait_for_timeout(400)
         paints=page.evaluate("document.documentElement.dataset.scenePaints")
         page.wait_for_timeout(400)

@@ -119,7 +119,7 @@ function makeBoardAtlas(onChange,onExhibit){
   g.fillStyle='#fff';g.beginPath();g.arc(211,460,3.8,0,Math.PI*2);g.fill();g.restore();
  }
  for(const item of previews)loadCase(item);
- for(const file of ['chopa-desktop.jpg','chopa-mobile.jpg']){const img=new Image();img.onload=()=>onExhibit?.(file,img);img.onerror=()=>onExhibit?.(file,null);img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;}
+ for(const file of ['chopa-genesis-desktop.jpg','chopa-genesis-mobile.jpg']){const img=new Image();img.onload=()=>onExhibit?.(file,img);img.onerror=()=>onExhibit?.(file,null);img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;}
  return c;
 }
 function createBoardRenderer(gl,compile){
@@ -172,12 +172,12 @@ function createBoardRenderer(gl,compile){
   }
   screen(desktop||img,68,227,1110,555,22);screen(mobile,1212,238,254,542,32);
   if(!mobile){g.fillStyle='#a7c7ff';g.font='500 24px system-ui';g.fillText('MOBILE',1270,510);}
-  g.fillStyle='#a7c7ff';g.font='600 22px system-ui';g.fillText('ЖИВОЕ ЦИФРОВОЕ ПРОСТРАНСТВО',68,855);g.textAlign='right';g.fillText('DESKTOP + MOBILE',1532,855);g.textAlign='left';return c;
+  g.fillStyle='#a7c7ff';g.font='600 22px system-ui';g.fillText('ЖИВОЕ ЦИФРОВОЕ ПРОСТРАНСТВО',68,855);g.textAlign='right';g.fillText('GENESIS 0.80 / DESKTOP + MOBILE',1532,855);g.textAlign='left';return c;
  }
  function caseTexture(index){
   if(caseTextures.has(index))return caseTextures.get(index);
   if(index>=3){const plate=studioPlate(index-3);return plate?uploadCase(index,plate):null;}
-  if(index===2){const img=caseImages.get('chopa-cover.jpg');if(!img||!caseImages.has('chopa-desktop.jpg')||!caseImages.has('chopa-mobile.jpg'))return null;const plate=chopaPlate(img,caseImages.get('chopa-desktop.jpg'),caseImages.get('chopa-mobile.jpg'));return plate?uploadCase(index,plate):null;}
+  if(index===2){const img=caseImages.get('chopa-cover.jpg');if(!img||!caseImages.has('chopa-genesis-desktop.jpg')||!caseImages.has('chopa-genesis-mobile.jpg'))return null;const plate=chopaPlate(img,caseImages.get('chopa-genesis-desktop.jpg'),caseImages.get('chopa-genesis-mobile.jpg'));return plate?uploadCase(index,plate):null;}
   const item=exhibitSources[index],img=item&&caseImages.get(item.file);
   if(!img)return null;
   const c=document.createElement('canvas');const density=Math.min(2,Math.max(1,Math.min(img.naturalWidth/item.width,img.naturalHeight/item.height)));c.width=Math.round(item.width*density);c.height=Math.round(item.height*density);
