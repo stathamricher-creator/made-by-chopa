@@ -286,7 +286,7 @@ export function createRenderer(canvas,groups,meshFactory){
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
  gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uPitch','uTime','uSprite','uSpecies','uLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uMeadowWake','uCull','uBotanical','uArtFinish'].map(k=>[k,gl.getUniformLocation(prog,k)]));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
- const resources=[],batch=[];
+ const resources=[],batch=[];let allocatedBuffers=0;
  const cpuView=new Float64Array(9),planes=new Float64Array(24),cachedPlanes=new Float64Array(24);
  const bounds=[0,0,0];for(const g of groups)for(const p of g.plants){bounds[0]=Math.max(bounds[0],Math.abs(Math.fround(p.x)));bounds[1]=Math.max(bounds[1],Math.abs(Math.fround(p.y)));bounds[2]=Math.max(bounds[2],Math.abs(Math.fround(p.z)));}
  const margin=.22;let cacheValid=false,cacheReuse=false,cacheEpoch=0;
@@ -304,7 +304,7 @@ export function createRenderer(canvas,groups,meshFactory){
  }
  function build(g,mesh,sprite){
   const vao=gl.createVertexArray();resources.push(['vao',vao]);gl.bindVertexArray(vao);
-  const buffer=(target,data)=>{const b=gl.createBuffer();resources.push(['buffer',b]);gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
+  const buffer=(target,data)=>{const b=gl.createBuffer();resources.push(['buffer',b]);allocatedBuffers++;gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
   const attr=(loc,n,data)=>{buffer(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0)};
   attr(0,3,mesh.positions);attr(1,3,mesh.normals);attr(2,2,mesh.uvs);attr(3,1,Float32Array.from(mesh.materials));
   // Identical attribute values and order, no temporary array per plant.
@@ -466,7 +466,7 @@ export function createRenderer(canvas,groups,meshFactory){
   for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:(b.sprite??=build(b.group,quad,true));const n=selectInstances(a,cpuCull,cached);instances+=a.instances;triangles+=a.count/3*a.instances;if(!n)continue;gl.bindVertexArray(a.vao);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
   gl.bindVertexArray(null);
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
-  if(optical)finishPost(strength,contact,cam,neon,optics);if(++drawCount===1||drawCount%120===0){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers:resources.filter(x=>x[0]==='buffer').length,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,exhibitTextureReady:boardTriangles>0&&optics.boards?.exhibit>=0&&!!boards?.exhibitReady,boardsFailed};
+  if(optical)finishPost(strength,contact,cam,neon,optics);if(++drawCount===1||drawCount%120===0){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,exhibitTextureReady:boardTriangles>0&&optics.boards?.exhibit>=0&&!!boards?.exhibitReady,boardsFailed};
  }
  function dispose(){boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
  return {draw,dispose};

@@ -1,0 +1,36 @@
+name: Silk Flight quality and resource comparison
+on:
+  push:
+    branches: ['cinematic/0.58']
+    paths: ['lab/**','tests/silk_compare.py','.github/workflows/silk-compare.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: silk-compare-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: fc1f33dd0347b9626cee5f559ba600d03850c708
+          path: .baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install chromium
+      - run: |
+          python -m http.server 8089 >/tmp/silk.log 2>&1 &
+          python tests/silk_compare.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: silk-quality
+          path: silk-results/
