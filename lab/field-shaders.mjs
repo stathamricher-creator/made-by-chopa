@@ -10,7 +10,8 @@ layout(location=5) in vec4 aPose;
 layout(location=6) in float aColor;
 uniform vec3 uCamera;
 uniform vec2 uOptics;
-uniform float uPitch,uTime;
+uniform float uTime;
+uniform vec2 uCameraTrig,uCullNorm;
 uniform vec2 uMeadowWake; // travel intensity, signed direction
 uniform vec3 uSceneFlow; // spatial handoff: phase, energy, bank direction
 uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
@@ -28,9 +29,9 @@ void main(){
  // is simplified or dropped. Uniform switch allows direct visual ablation.
  if(uCull){
   vec3 d=aOrigin.xyz-uCamera;
-  float cc=cos(uPitch),ss=sin(uPitch),z=d.y*ss+d.z*cc,y=d.y*cc-d.z*ss;
+  float cc=uCameraTrig.x,ss=uCameraTrig.y,z=d.y*ss+d.z*cc,y=d.y*cc-d.z*ss;
   float radius=6.*aOrigin.w;
-  if(z+radius<.2||z-radius>120.||abs(d.x*uOptics.x)>z+radius*sqrt(1.+uOptics.x*uOptics.x)||abs(y*uOptics.y)>z+radius*sqrt(1.+uOptics.y*uOptics.y)){
+  if(z+radius<.2||z-radius>120.||abs(d.x*uOptics.x)>z+radius*uCullNorm.x||abs(y*uOptics.y)>z+radius*uCullNorm.y){
    gl_Position=vec4(2.,2.,2.,1.);return;
   }
  }
@@ -41,7 +42,7 @@ void main(){
  float proximity=1.-smoothstep(8.,24.,aOrigin.z);
  float wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
  float side=(.022+.026*proximity)*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
- float cp=cos(uPitch),sp=sin(uPitch);
+ float cp=uCameraTrig.x,sp=uCameraTrig.y;
  vec3 origin=aOrigin.xyz+vec3(0.,aOrigin.w*.85,0.)-uCamera;
  float depth=origin.y*sp+origin.z*cp;
  vec2 screen=vec2(origin.x*uOptics.x,(origin.y*cp-origin.z*sp)*uOptics.y)/max(depth,.2);
@@ -77,7 +78,7 @@ void main(){
  else {
   if(aMaterial<.5||aMaterial>2.5){
    vec3 crown=vec3(.09*sin(uSpecies*1.3+.5),.96+.035*sin(uSpecies*2.7),0.);
-   vec3 q=p-crown;q.xz=rot(twist)*q.xz;n.xz=rot(twist)*n.xz;
+   vec3 q=p-crown;mat2 spin=rot(twist);q.xz=spin*q.xz;n.xz=spin*n.xz;
    if(aMaterial<.5){
     // Radial petal flex, with its normal following the animated surface.
     float breath=.10*sin(uTime*1.6+aPose.z)+.22*response+.11*flow*local;
@@ -89,9 +90,9 @@ void main(){
    p=crown+q;
   }
   p.y*=aPose.w;n.y/=aPose.w;
-  p.xy=rot(aPose.y)*p.xy;n.xy=rot(aPose.y)*n.xy;
-  p.xz=rot(aPose.x)*p.xz;n.xz=rot(aPose.x)*n.xz;
-  float lean=-.55+.18*sin(aPose.z);p.yz=rot(lean)*p.yz;n.yz=rot(lean)*n.yz;
+  mat2 tilt=rot(aPose.y),yaw=rot(aPose.x);p.xy=tilt*p.xy;n.xy=tilt*n.xy;
+  p.xz=yaw*p.xz;n.xz=yaw*n.xz;
+  float lean=-.55+.18*sin(aPose.z);mat2 bend=rot(lean);p.yz=bend*p.yz;n.yz=bend*n.yz;
  }
  float h=max(0.,p.y);
  if(uArtFinish&&!uSprite){
@@ -124,7 +125,7 @@ vec3 emissionTint(float c,float phase){return mix(vec3(.035,.18,.79),vec3(.10,.5
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
  vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);
- if(uBotanical&&!uSprite&&vType<.5){
+ if(uBotanical&&!uSprite&&vType<.5&&vDepth<18.){
   float distanceFade=1.-smoothstep(8.,18.,vDepth);
   float seed=.5+.5*sin(vPhase*2.17+uSpecies*2.41);
   float frost=distanceFade*smoothstep(.86,.99,seed);
@@ -139,7 +140,7 @@ void main(){
  vec3 bankTint=mix(vec3(.015,.28,1.),vec3(.04,.55,1.),smoothstep(-2.,2.,vWorld.x));float crest=.5+.5*sin(uTime*.72-vWorld.z*.24+vWorld.x*.18+vPhase*.10);float pulse=.68+.24*crest+.08*sin(uTime*.91+vPhase);float fog=1.-exp(-max(0.,vDepth-5.)*.018);
  if(uSprite){
   vec2 p=(vUV-vec2(.5,.67))*vec2(2.,2.7);float a=atan(p.y,p.x)+vPhase+vTwist,r=length(p)/(1.+.18*vResponse);
-  float count=petals(uSpecies);float petal=.33+.47*pow(abs(cos(a*count*.5)),1.6+.7*sin(vPhase));
+  float count=petals(uSpecies);float radialCos=cos(a*count*.5);float petal=.33+.47*pow(abs(radialCos),1.6+.7*sin(vPhase));
   float aa=max(fwidth(r-petal),.008);float flower=1.-smoothstep(petal-aa,petal+aa,r);
   float stem=(1.-smoothstep(.012,.036,abs(vUV.x-.5)))*step(.05,vUV.y)*step(vUV.y,.67);
   vec2 l=(vUV-vec2(.40,.30))*vec2(9.,14.),l2=(vUV-vec2(.62,.42))*vec2(9.,14.);
@@ -156,7 +157,7 @@ void main(){
    float sector=cos(a*count);
    float valley=clamp(.5+.5*sector,0.,1.);
    float shape=clamp((petal-r)/max(.08,petal),0.,1.);
-   float fold=pow(max(0.,cos(a*count*.5)*cos(a*count*.5)),5.);
+   float fold=pow(max(0.,radialCos*radialCos),5.);
    float vein=fold*smoothstep(.15,.42,r)*(1.-smoothstep(.65,.82,r));
    float nearDetail=1.-smoothstep(10.,32.,vDepth);
    color*=mix(1.,.72+.35*shape+.13*valley,flower*nearDetail);
@@ -180,7 +181,7 @@ void main(){
    float tip=smoothstep(.76,1.,vUV.x);
    if(uBotanical){base*=.78+.22*cos((vUV.y-.5)*3.14159);}
    color=base*veins*(.58+.27*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.13+.21*root+.24*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels)+vec3(.025,.25,.58)*uNeon*(contour*.65+tip*.32+channels*.23);
-   if(uBotanical){
+   if(uBotanical&&vDepth<22.){
     // A restrained satin material: broad curved relief plus a fine vein.
     // Avoid the previous stack of overlapping high-frequency specular lobes.
     float close=1.-smoothstep(8.,22.,vDepth);

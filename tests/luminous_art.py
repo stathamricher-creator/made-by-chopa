@@ -8,7 +8,7 @@ def wait(page,expression,arg=None):
     page.wait_for_function(expression,arg=arg,timeout=90000)
 def snap(page,stem):
     page.screenshot(path=str(OUT/(stem+'.png')),timeout=60000)
-    return page.evaluate("""()=>{const d=document.documentElement.dataset;const c=document.querySelector('#garden');return {dpr:devicePixelRatio,canvas:[c.width,c.height],viewport:[innerWidth,innerHeight],scale:c.width/innerWidth,renderer:d.renderer,instances:d.sceneInstances,triangles:d.sceneTriangles,submittedTriangles:d.sceneSubmittedTriangles,quality:d.sceneQuality,frameP95:d.sceneFrameP95,exhibit:d.sceneExhibit,texture:d.sceneExhibitTexture,camera:d.sceneCamera}}""")
+    return page.evaluate("""()=>{const d=document.documentElement.dataset;const c=document.querySelector('#garden');return {dpr:devicePixelRatio,canvas:[c.width,c.height],viewport:[innerWidth,innerHeight],scale:c.width/innerWidth,renderer:d.renderer,instances:d.sceneInstances,triangles:d.sceneTriangles,submittedTriangles:d.sceneSubmittedTriangles,quality:d.sceneQuality,frameP95:d.sceneFrameP95,cpuSubmitMs:d.sceneCpuSubmitMs,gpuMs:d.sceneGpuMs,cullScans:d.sceneCullScans,instanceUploads:d.sceneInstanceUploads,exhibit:d.sceneExhibit,texture:d.sceneExhibitTexture,camera:d.sceneCamera}}""")
 with sync_playwright() as p:
     browser=getattr(p,engine).launch(headless=True,**({'args':['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']} if engine=='chromium' else {}))
     report=[]
@@ -31,7 +31,7 @@ with sync_playwright() as p:
             wait(page,"()=>Number(document.documentElement.dataset.sceneShot)>.95")
             home=snap(page,stem+'-home')
             if version=='candidate' and width<700:
-                assert home['dpr']==3 and home['scale']>=1.64,home
+                assert home['dpr']==3 and home['scale']>=1.84,home
             report.append({'stem':stem,'home':home})
             for i,key in enumerate(['account','nails','chopa']):
                 action=page.locator('[data-project='+key+']')
@@ -45,7 +45,7 @@ with sync_playwright() as p:
                 wait(page,"i=>{const d=document.documentElement.dataset;return d.sceneExhibit===String(i)&&Number(d.sceneExhibitRise)>.95&&Number(d.sceneExhibitApproach)>.85&&d.sceneExhibitTexture==='true'}",i)
                 stats=snap(page,stem+'-'+key)
                 if version=='candidate' and width<700:
-                    assert stats['scale']>=1.64,stats
+                    assert stats['scale']>=1.84,stats
                 report.append({'stem':stem,'case':key,'stats':stats})
             assert not errors,errors
             ctx.close()
