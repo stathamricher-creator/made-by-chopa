@@ -21,7 +21,8 @@ void main(){
 const BOARD_FS=`#version 300 es
 precision highp float;
 in vec2 tex;in float material;in vec3 world;in float depth;
-uniform sampler2D atlas;uniform vec3 camera;uniform float clock,rise;out vec4 outColor;
+uniform sampler2D atlas,exhibitImage;uniform bool exhibitReady;uniform vec2 exhibitOrigin;
+uniform vec3 camera;uniform float clock,rise;out vec4 outColor;
 void main(){
  vec3 col;
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
@@ -31,7 +32,7 @@ void main(){
  float glow=.80+.20*sin(clock*1.35+world.x*.64);
  float sweep=exp(-pow((world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57,2.0));
  if(material>5.5){
-  if(material<6.5){col=texture(atlas,tex).rgb;col+=vec3(.039,.08,.113)*(sweep*.31+edge*.32);}
+  if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.039,.08,.113)*(sweep*.31+edge*.32);}
   else if(material<7.5){col=mix(vec3(.085,.20,.27),vec3(.57,.86,.92),.30+.59*edge)*(.82+.18*glow);}
   else{col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
  }
@@ -44,7 +45,7 @@ void main(){
  col=mix(col,vec3(.018,.035,.085),1.-exp(-max(0.,depth-8.)*.018));
  outColor=vec4(col,1.);
 }`;
-function makeBoardAtlas(onChange){
+function makeBoardAtlas(onChange,onExhibit){
  const c=document.createElement('canvas');c.width=c.height=1024;
  const g=c.getContext('2d');if(!g)throw Error('board texture unavailable');
  const names=[['01 / CASE 01','БУХ-ИННОВАЦИЯ','КОРПОРАТИВНЫЙ САЙТ'],['01 / CASE 02—03','ATELIER NOIR','MADE BY CHOPA'],['02 / SERVICES','УСЛУГИ','САЙТЫ / СЕРВИСЫ'],['02 / EXPERIENCE','3D И АНИМАЦИЯ','ИНТЕРАКТИВ'],['03 / PROCESS','ОТ ИДЕИ','К ДИЗАЙНУ'],['03 / DELIVERY','К РЕЛИЗУ','РАЗРАБОТКА / QA'],['04 / CONTACT','СВЯЗЬ','MADE BY CHOPA'],['04 / STUDIO','ПРОЕКТ','LET’S CREATE']];
@@ -57,7 +58,7 @@ function makeBoardAtlas(onChange){
  // Real same-origin case captures. A failed image leaves an honest label, never a fabricated chart.
  function loadCase({file,x,y,w,h,aspectScale=1}){
   const img=new Image();
-  img.onload=()=>{g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w*aspectScale/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k/aspectScale,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();onChange();};
+  img.onload=()=>{g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w*aspectScale/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k/aspectScale,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();onExhibit?.(file,img);onChange();};
   img.onerror=()=>{onChange();};
   img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;
  }
@@ -97,7 +98,7 @@ function makeBoardAtlas(onChange){
 }
 function createBoardRenderer(gl,compile){
  const program=gl.createProgram(),vao=gl.createVertexArray(),vb=gl.createBuffer(),texture=gl.createTexture();
- let v,f,atlas,atlasDirty=false;
+ let v,f,atlas,atlasDirty=false;const caseImages=new Map(),caseTextures=new Map();
  try{
   v=compile(gl.VERTEX_SHADER,BOARD_VS);f=compile(gl.FRAGMENT_SHADER,BOARD_FS);gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -105,13 +106,47 @@ function createBoardRenderer(gl,compile){
   for(const [loc,size,offset] of [[0,3,0],[1,2,12],[2,1,20]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,24,offset);}
   gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  try{atlas=makeBoardAtlas(()=>{atlasDirty=true});gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas)}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
+  try{atlas=makeBoardAtlas(()=>{atlasDirty=true},(file,img)=>caseImages.set(file,img));gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas)}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }catch(e){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture);throw e}
  finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f)}
- const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise'].map(k=>[k,gl.getUniformLocation(program,k)]));
- let key='',count=0;
+ const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise','exhibitImage','exhibitReady','exhibitOrigin'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ // A dedicated texture for each real exhibit uses a physical-aspect raster
+ // instead of the 244px atlas tile. Retain the atlas as a graceful fallback.
+ // Allocate lazily only at the first approach, never during the hero shot.
+ const exhibitSources=[
+  {file:'account-desktop.jpg',tile:6,width:1024,height:656,aspectScale:2*4.72/3.02},
+  {file:'nails-mobile.jpg',tile:7,width:512,height:924,aspectScale:2*2.40/4.33},
+  {file:'chopa-cover.jpg',tile:0,width:1024,height:472,aspectScale:2*5.03/2.32}
+ ];
+ function caseTexture(index){
+  if(caseTextures.has(index))return caseTextures.get(index);
+  const item=exhibitSources[index],img=item&&caseImages.get(item.file);
+  if(!img)return null;
+  const c=document.createElement('canvas');c.width=item.width;c.height=item.height;
+  const g=c.getContext('2d');if(!g)return null;
+  // Same tile coordinate system, border and contain fit as the original atlas.
+  g.scale(c.width/256,c.height/512);g.fillStyle='#061320';g.fillRect(0,0,256,512);
+  g.strokeStyle='#7faeba73';g.strokeRect(4.5,7.5,247,497);
+  const x=6,y=10,w=244,h=492,k=Math.min(w*item.aspectScale/img.naturalWidth,h/img.naturalHeight);
+  const dw=img.naturalWidth*k/item.aspectScale,dh=img.naturalHeight*k;
+  g.fillStyle='#061020';g.fillRect(x,y,w,h);g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+  g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);
+  const tex=gl.createTexture();if(!tex)return null;
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
+  try{
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   caseTextures.set(index,tex);return tex;
+  }catch{gl.deleteTexture(tex);return null}
+  finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.activeTexture(gl.TEXTURE0);}
+ }
+ let key='',count=0,activeTexture=false;
  function build(chapter,rise,exhibit){
   const vertices=[];
   for(const b of exhibit>=0?[meadowExhibit(exhibit,rise)]:meadowBoards(chapter,rise)){
@@ -219,9 +254,14 @@ function createBoardRenderer(gl,compile){
   if(next!==key){build(n,q,exhibit);key=next;}
   gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.atlas,0);
   if(atlasDirty){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,atlas);atlasDirty=false}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}}
+  const hi=exhibit>=0?caseTexture(exhibit):null,tile=exhibitSources[exhibit]?.tile??0;
+  activeTexture=!!hi;
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,hi||texture);gl.uniform1i(u.exhibitImage,1);
+  gl.uniform1i(u.exhibitReady,hi?1:0);gl.uniform2f(u.exhibitOrigin,(tile%4)*.25,1-(Math.floor(tile/4)+1)*.5);
+  gl.activeTexture(gl.TEXTURE0);
   gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.clock,time);gl.uniform1f(u.rise,q);
   gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);return count/3;
- },dispose(){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture)}};
+ },get exhibitReady(){return activeTexture},dispose(){for(const tex of caseTextures.values())gl.deleteTexture(tex);caseTextures.clear();caseImages.clear();gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture)}};
 }
 
 export function createRenderer(canvas,groups,meshFactory){
@@ -240,7 +280,13 @@ export function createRenderer(canvas,groups,meshFactory){
   const buffer=(target,data)=>{const b=gl.createBuffer();resources.push(['buffer',b]);gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
   const attr=(loc,n,data)=>{buffer(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0)};
   attr(0,3,mesh.positions);attr(1,3,mesh.normals);attr(2,2,mesh.uvs);attr(3,1,Float32Array.from(mesh.materials));
-  const instances=Float32Array.from(g.plants.flatMap(p=>[p.x,p.y,p.z,p.size,p.rotation,p.tilt,p.phase,p.age,p.color]));
+  // Identical attribute values and order, no temporary array per plant.
+  const instances=new Float32Array(g.plants.length*9);let offset=0;
+  for(const p of g.plants){
+   instances[offset++]=p.x;instances[offset++]=p.y;instances[offset++]=p.z;
+   instances[offset++]=p.size;instances[offset++]=p.rotation;instances[offset++]=p.tilt;
+   instances[offset++]=p.phase;instances[offset++]=p.age;instances[offset++]=p.color;
+  }
   const instanceBuffer=buffer(gl.ARRAY_BUFFER,instances);
   for(const [loc,n,offset] of [[4,4,0],[5,4,16],[6,1,32]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset);gl.vertexAttribDivisor(loc,1)}
   buffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices);gl.bindVertexArray(null);
@@ -391,7 +437,7 @@ export function createRenderer(canvas,groups,meshFactory){
   for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:b.sprite;const n=selectInstances(a,cpuCull);instances+=a.instances;triangles+=a.count/3*a.instances;if(!n)continue;gl.bindVertexArray(a.vao);gl.uniform1i(u.uSprite,a.sprite?1:0);gl.uniform1f(u.uSpecies,a.species);gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
   gl.bindVertexArray(null);
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
-  if(optical)finishPost(strength,contact,cam,neon,optics);if(++drawCount===1||drawCount%120===0){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {calls,triangles,instances,submitted,submittedTriangles,cpuCull,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,boardsFailed};
+  if(optical)finishPost(strength,contact,cam,neon,optics);if(++drawCount===1||drawCount%120===0){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {calls,triangles,instances,submitted,submittedTriangles,cpuCull,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,exhibitTextureReady:boardTriangles>0&&optics.boards?.exhibit>=0&&!!boards?.exhibitReady,boardsFailed};
  }
  function dispose(){boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}gl.deleteProgram(prog)}
  return {draw,dispose};
