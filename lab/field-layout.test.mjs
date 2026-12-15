@@ -174,7 +174,7 @@ console.log('Exhibit choreography: early approach, stable center hold, camera-fi
 for(const density of [.25,1,2]){
  const p=createCinematicField(2048,density);
  assert(p.filter(x=>x.z<2.55).length>=Math.floor(85*density));
- assert(p.every(x=>x.z>=1.48));
+ assert(p.every(x=>x.z>=2.35));
  assert.equal(groupBotanicalField(p).flatMap(g=>g.plants).length,p.length);
 }
 console.log('Luminous foreground: near depth, deterministic population and full LOD coverage');
