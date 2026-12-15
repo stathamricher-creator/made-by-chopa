@@ -1,7 +1,7 @@
 name: 0.55 luminous art comparison
 on:
   push:
-    branches: ['cinematic/0.55-luminous']
+    branches: ['cinematic/0.55-luminous', 'cinematic/0.56']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 3a069cc68bb9fa5d20b560dc878afde034a1a0b6
+          ref: 48f28c852680b826665ef21338adc48009860c2e
           path: baseline
           persist-credentials: false
       - uses: actions/setup-python@v5

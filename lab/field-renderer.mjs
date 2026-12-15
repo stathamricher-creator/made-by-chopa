@@ -33,7 +33,7 @@ void main(){
  float sweep=exp(-pow((world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57,2.0));
  if(material>5.5){
   if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.039,.08,.113)*(sweep*.31+edge*.32);}
-  else if(material<7.5){col=mix(vec3(.085,.20,.27),vec3(.57,.86,.92),.30+.59*edge)*(.82+.18*glow);}
+  else if(material<7.5){col=mix(vec3(.10,.19,.30),vec3(.63,.78,.92),.25+.48*edge)*(.90+.10*glow);}
   else if(material<8.5){col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
   else{
    // World-space travelling light. No distortion or overlay on the artwork.
@@ -41,7 +41,7 @@ void main(){
    float birth=1.-smoothstep(.26,.86,rise);
    float filament=.5+.5*sin(world.x*3.1-world.y*4.4+clock*1.6);
    vec3 blue=mix(vec3(.12,.29,.88),vec3(.35,.75,1.),pulse*.65+filament*.20);
-   if(material<9.5)col=blue*(.42+.25*pulse+.18*birth);
+   if(material<9.5)col=mix(vec3(.20,.36,.60),vec3(.65,.82,.96),.30+.24*pulse+.14*birth);
    else if(material<10.5)col=mix(blue,vec3(.92,.98,1.),.48+.38*pulse)*(.72+.28*birth);
    else col=mix(vec3(.25,.39,.86),vec3(.69,.86,1.),pulse)*(.55+.35*birth);
   }
@@ -156,7 +156,7 @@ function createBoardRenderer(gl,compile){
   }catch{gl.deleteTexture(tex);return null}
   finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.activeTexture(gl.TEXTURE0);}
  }
- let key='',count=0,activeTexture=false;
+ let key='',count=0,activeTexture=false,boardCapacity=0;
  function build(chapter,rise,exhibit){
   const vertices=[];
   for(const b of exhibit>=0?[meadowExhibit(exhibit,rise)]:meadowBoards(chapter,rise)){
@@ -178,9 +178,12 @@ function createBoardRenderer(gl,compile){
     const portalScale=.09+.91*smooth(b.rise/.86);
     const scale=.07+.93*smooth((b.rise-.10)/.90);
     const cy=y+b.height*.5,wx=w*scale,hy=b.height*.5*scale;
-    const cut=[.16,.24,.14][exhibit], outline=(inset,z)=>[
-     [-1+cut,-1],[1-cut,-1],[1,-1+cut],[1,1-cut],[1-cut,1],[-1+cut,1],[-1,1-cut],[-1,-1+cut]
-    ].map(([x,h])=>[x*(wx-inset),cy+h*(hy-inset),z]);
+    const outline=(inset,z)=>{
+     const x=wx-inset,h=hy-inset,r=Math.min(x,h)*.15,pts=[];
+     for(const [cx,yy,start] of [[x-r,-h+r,-90],[x-r,h-r,0],[-x+r,h-r,90],[-x+r,-h+r,180]])
+      for(let j=0;j<=5;j++){const a=(start+j*18)*Math.PI/180;pts.push([cx+r*Math.cos(a),cy+yy+r*Math.sin(a),z]);}
+     return pts;
+    };
     const front=outline(.008*scale,-.054),lip=outline(0,0),rear=outline(.026*scale,.09);
     const uvVertex=(v)=>{
      const x=(v[0]+wx)/Math.max(.01,2*wx),h=(v[1]-cy+hy)/Math.max(.01,2*hy);
@@ -191,46 +194,13 @@ function createBoardRenderer(gl,compile){
      quad(p(...front[i]),p(...front[j]),p(...lip[j]),p(...lip[i]),7);
      quad(p(...lip[i]),p(...lip[j]),p(...rear[j]),p(...rear[i]),1);
     }
-    // Three differently proportioned, open celestial apertures. The path
-    // follows a rounded superellipse, outside the rectangular artwork, and
-    // curves behind it in genuine depth. Deliberate gaps preserve negative
-    // space; a narrow luminous filament sits inside each broader blue ribbon.
-    const power=[.58,.72,.54][exhibit],rx=w*[1.22,1.30,1.23][exhibit],ry=b.height*.5*[1.24,1.14,1.27][exhibit];
-    const signed=(x,e)=>Math.sign(x)*Math.pow(Math.abs(x),e);
-    const portalPoint=(a,radial,z)=>{
-     const x=signed(Math.cos(a),power)*rx*portalScale*radial;
-     const yy=cy+signed(Math.sin(a),power)*ry*portalScale*radial;
-     return p(x,yy,z+.14*Math.sin(a*2+exhibit));
-    };
-    const arc=(phase,span,layer,steps)=>{
-     const at=t=>{
-      const a=phase+t*span;
-      const taper=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.55);
-      const width=(.012+.033*taper)*(layer===0?1:.43);
-      const offset=layer===0?1:1.04;
-      const z=layer===0?.34:.53;
-      return [portalPoint(a,offset-width,z),portalPoint(a,offset+width,z+.015),
-       portalPoint(a,offset-width*.23,z-.012),portalPoint(a,offset+width*.23,z-.009)];
-     };
-     for(let i=0;i<steps;i++){
-      const a=at(i/steps),d=at((i+1)/steps);
-      quad(a[0],a[1],d[1],d[0],9);
-      quad(a[2],a[3],d[3],d[2],10);
-     }
-    };
-    const offset=[-.83,-1.10,-.58][exhibit];
-    arc(offset,Math.PI*.89,0,24);
-    arc(offset+Math.PI,Math.PI*.89,0,24);
-    arc(offset+.45,Math.PI*.51,1,16);
-    arc(offset+Math.PI+.45,Math.PI*.51,1,16);
-    // Small faceted light seeds at the ends. Their size is world-space,
-    // so they recede with the camera instead of reading as UI decoration.
-    for(const a of [offset,offset+Math.PI,offset+Math.PI*.89,offset+Math.PI*1.89]){
-     const radial=1.008,z=.36,d=.021*portalScale;
-     const center=portalPoint(a,radial,z);
-     const left=portalPoint(a-.019,radial,z),right=portalPoint(a+.019,radial,z);
-     const top=portalPoint(a,radial+d,z-.025),bottom=portalPoint(a,radial-d,z-.025);
-     quad(left,top,right,bottom,11);
+    // Single quiet halo, behind the actual artwork. No horns, spikes,
+    // faceted seeds or multiple competing rings.
+    const rx=w*portalScale*1.12,ry=b.height*.5*portalScale*1.13;
+    const ring=(a,r)=>p(Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r,.26);
+    for(let i=0;i<48;i++){
+     const a=i/48*Math.PI*2,n=(i+1)/48*Math.PI*2;
+     quad(ring(a,.993),ring(n,.993),ring(n,1.007),ring(a,1.007),9);
     }
     // Faint spill in the grass: a broken ellipse following the actual terrain.
     // The stems can occlude it; no screen-space drop shadow under the project.
@@ -289,7 +259,7 @@ function createBoardRenderer(gl,compile){
     }
    }
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);count=vertices.length/6;
+  const data=new Float32Array(vertices);gl.bindBuffer(gl.ARRAY_BUFFER,vb);if(data.byteLength>boardCapacity){gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);boardCapacity=data.byteLength;}else if(data.length)gl.bufferSubData(gl.ARRAY_BUFFER,0,data);count=data.length/6;
  }
  return {draw(cam,chapter,rise,time,exhibit=-1){
   if(!(rise>.003&&chapter>=1&&chapter<=4))return 0;

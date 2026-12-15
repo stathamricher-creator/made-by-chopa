@@ -3,8 +3,8 @@ export function createFlowerMesh(species=0,detail=2){
   if(!Number.isInteger(species)||species<0||species>5)throw new RangeError("species 0..5");
   if(!Number.isInteger(detail)||detail<0||detail>3)throw new RangeError("detail 0..3");
   const profiles=[
-    [5,.42,.125,.11,.14],[6,.39,.148,.085,.10],[5,.49,.087,.16,.17],
-    [7,.36,.104,.135,.11],[6,.44,.155,.07,.07],[8,.38,.077,.19,.15]
+    [5,.39,.141,.15,.19],[6,.41,.122,.115,.14],[5,.44,.092,.19,.22],
+    [7,.35,.112,.16,.16],[6,.40,.151,.105,.11],[8,.36,.082,.19,.18]
   ];
   const [petals,length,width,curl,cup]=profiles[species], tau=Math.PI*2;
   const pos=[],uv=[],mat=[],ind=[];
@@ -34,7 +34,7 @@ export function createFlowerMesh(species=0,detail=2){
   const center=stemCenter(1);
   for(let k=0;k<petals;k++){
     const a=k*tau/petals+.16*species+.085*Math.sin(k*2.37+species),l=length*(1+.11*Math.sin(k*4.3+species)),w=width*(1+.13*Math.cos(k*2.1+species));
-    surface(detail===0?4:7*detail,detail===0?2:4*detail,0,(u,v)=>{
+    surface([4,5,11,21][detail],[2,3,7,12][detail],0,(u,v)=>{
       const q=2*v-1,macro=detail>=2?1:0,edge=Math.pow(Math.abs(q),3),fold=Math.sin(Math.PI*u);
       // Six distinct silhouettes: paddle, heart, blade, cup, fan and star.
       // Same tessellation and mesh instance budget; differences are in shape.
@@ -55,8 +55,8 @@ export function createFlowerMesh(species=0,detail=2){
     },true);
   }
   surface(detail===0?2:5*detail,detail===0?6:8*detail,3,(u,v)=>{
-    const a=v*tau,t=.035+(Math.PI/2-.055)*u,r=(.052+.003*species)*Math.sin(t);
-    return[center[0]+r*Math.cos(a),center[1]+.055*Math.cos(t)+.008,center[2]+r*Math.sin(a)];
+    const a=v*tau,t=.035+(Math.PI/2-.055)*u,r=(.042+.0028*species)*Math.sin(t);
+    return[center[0]+r*Math.cos(a),center[1]+.043*Math.cos(t)+.008,center[2]+r*Math.sin(a)];
   },true);
   const norm=new Float64Array(pos.length);
   for(let i=0;i<ind.length;i+=3){

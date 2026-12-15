@@ -78,8 +78,8 @@ export function createCinematicField(seed=2048,amount=1){
   const distant=Math.min(1,Math.max(0,(p.z-25)/35));
   const accent=hero>.25&&variation>.48?(p.x<0?(variation>.78?2:1):(variation>.79?3:1)):p.color;
   const bank=.5+.5*Math.sin(p.x*.62+Math.sin(p.z*.28)*1.8+p.z*.17);
-  const canopy=(p.lod===0?1.18:1.04)+bank*.28;
-  return {...p,color:accent,size:p.size*canopy*(1+hero*(.30+.50*variation))*(1-.13*distant),
+  const canopy=(p.lod===0?1.02:1.00)+bank*.19;
+  return {...p,color:accent,size:p.size*canopy*(1+hero*(.12+.27*variation))*(1-.13*distant),
    y:cinematicHeight(p.x,p.z)};
  });
  // Reallocate distant impostors into a continuous, irregular foreground carpet.
@@ -94,7 +94,7 @@ export function createCinematicField(seed=2048,amount=1){
   const z=2.35+9.50*Math.pow(q,2.0);
   const lane=(i%cols+.07+.86*rand())/cols-.5;
   const x=(lane+Math.sin(z*.70+lane*8)*.038)*(z*2.40+.58*Math.exp(-z*.28));
-  const v=rand(),h=rand(),size=(.25+.30*v)*(1+.23*Math.sin(x*.65+z))*(1+.16*Math.exp(-z*.28));
+  const v=rand(),h=rand(),size=(.23+.27*v)*(1+.20*Math.sin(x*.65+z))*(1+.07*Math.exp(-z*.28));
   rows[k]={...p,x,z,y:cinematicHeight(x,z),size,age:.85+.15*rand(),
    color:h<.72?0:h<.86?1:h<.95?2:3,lod:i%7===0?1:2};
  }

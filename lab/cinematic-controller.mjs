@@ -16,7 +16,7 @@ export function transitionShot(progress,still=false){
 export function chapterIllumination(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k,t=u*u*(3-2*u),levels=[1,.36,.25,.30,.48];return levels[k]+(levels[k+1]-levels[k])*t}
 export function documentChapter(y,anchors,viewport=0){if(!anchors.length)return 0;for(let i=0;i<anchors.length-1;i++){if(y<anchors[i+1]){const end=anchors[i+1],start=viewport>0&&i>0?Math.max(anchors[i],end-viewport*1.05):anchors[i];return i+Math.max(0,Math.min(1,(y-start)/Math.max(1,end-start)))}}return anchors.length-1}
 export function meadowLighting(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k,t=u*u*(3-2*u),levels=[1,.79,.76,.76,.82];return levels[k]+(levels[k+1]-levels[k])*t}
-export function mobileRenderProfile(tier){return [{scale:1.12,interval:31,economy:true},{scale:1.40,interval:15,economy:true},{scale:1.65,interval:0,economy:false}][Math.max(0,Math.min(2,tier|0))]}
+export function mobileRenderProfile(tier){return [{scale:.95,interval:31,economy:true},{scale:1.10,interval:15,economy:true},{scale:1.35,interval:0,economy:false}][Math.max(0,Math.min(2,tier|0))]}
 export function renderTier(tier,p95,goodWindows=0){return p95>38?Math.max(0,tier-1):p95<(tier===0?36:19)&&goodWindows>=3?Math.min(2,tier+1):tier}
 export function qualityStep(current,p95){return p95>32?Math.max(.7,current-.15):p95<18?Math.min(1,current+.1):current}
 // A chapter change first lowers the outgoing installation into the shared
@@ -92,7 +92,7 @@ function mount(){
  let ripple=[0,0,3,0],ripple2=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,lastPaintGPU=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  let boardState={chapter:0,rise:0};
- let shownMode='',anchorCache=null;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?1:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0;
+ let shownMode='',anchorCache=null;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?0:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0;
  function show(mode){if(shownMode===mode&&root.dataset.renderer===mode)return;shownMode=mode;root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value)}
  function setData(key,value){if(root.dataset[key]!==value)root.dataset[key]=value}

@@ -104,8 +104,8 @@ uniform bool uSprite,uBotanical;uniform float uSpecies;
 uniform vec3 uLight;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
-vec3 tint(float c){return mix(vec3(.015,.12,.85),vec3(.025,.43,1.),c/3.);}
-vec3 emissionTint(float c,float phase){return mix(vec3(.035,.25,1.),vec3(.08,.67,1.),.25+.18*c+.08*sin(phase));}
+vec3 tint(float c){return mix(vec3(.025,.085,.54),vec3(.035,.30,.80),c/3.);}
+vec3 emissionTint(float c,float phase){return mix(vec3(.035,.18,.79),vec3(.10,.51,.91),.25+.18*c+.08*sin(phase));}
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
  vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);
@@ -147,9 +147,9 @@ void main(){
    color*=mix(1.,.72+.35*shape+.13*valley,flower*nearDetail);
    color+=flower*nearDetail*vec3(.018,.19,.52)*(vein*.32+contour*.48);
    color+=flower*vec3(.025,.16,.38)*smoothstep(.42,.79,r)*nearDetail;
-   heart=(1.-smoothstep(.074,.143,r))*flower;
+   heart=(1.-smoothstep(.050,.116,r))*flower;
   }
-  color=mix(color,vec3(1.,1.,1.),heart);
+  color=mix(color,vec3(.94,.97,1.),heart);
  }else{
   vec3 n=normalize(vNormal),view=normalize(vView);if(dot(n,view)<0.)n=-n;
   vec3 light=normalize(uLight);float nl=dot(n,light),diff=max(nl,0.);
@@ -164,41 +164,21 @@ void main(){
    float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
    float tip=smoothstep(.76,1.,vUV.x);
    if(uBotanical){base*=.78+.22*cos((vUV.y-.5)*3.14159);}
-   color=base*veins*(.58+.27*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.20+.32*root+.30*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels)+vec3(.025,.25,.58)*uNeon*(contour*.65+tip*.32+channels*.23);
+   color=base*veins*(.58+.27*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.13+.21*root+.24*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels)+vec3(.025,.25,.58)*uNeon*(contour*.65+tip*.32+channels*.23);
    if(uBotanical){
+    // A restrained satin material: broad curved relief plus a fine vein.
+    // Avoid the previous stack of overlapping high-frequency specular lobes.
     float close=1.-smoothstep(8.,22.,vDepth);
     float across=abs(vUV.y*2.-1.);
-    float midrib=exp(-across*26.)*smoothstep(.09,.28,vUV.x)*(1.-smoothstep(.82,1.,vUV.x));
-    float striae=pow(.5+.5*cos(across*36.+vUV.x*9.),10.)*smoothstep(.10,.30,vUV.x)*(1.-smoothstep(.82,1.,vUV.x));
-    float relief=pow(max(0.,dot(n,normalize(light+view))),17.);
-    color*=1.-close*(.22*smoothstep(.35,.91,across)+.16*(1.-root));
-    color+=close*(vec3(.018,.19,.55)*(midrib*.28+striae*.17)+vec3(.10,.30,.70)*relief*.30);
-    color+=vec3(.025,.15,.46)*contour*close*.36;
-    // Layered iridescence on curved petals: bright cool edge, rich cobalt
-    // valleys, fine branch veins. No added texture fetch or geometry.
-    float veinPhase=across*25.+vUV.x*14.+sin(vUV.x*8.+vPhase)*1.6;
-    float branch=pow(.5+.5*cos(veinPhase),16.)*smoothstep(.16,.40,vUV.x)*(1.-smoothstep(.78,.97,vUV.x));
-    float satin=pow(max(0.,dot(n,normalize(light+view))),38.);
-    float blueShift=.5+.5*sin(vPhase+vUV.x*2.7);
-    color+=close*(vec3(.025,.22,.48)*branch*.24+mix(vec3(.09,.24,.63),vec3(.18,.50,.75),blueShift)*satin*.34);
-    color*=1.-close*.11*smoothstep(.25,.89,across)*(1.-contour);
-    // Accent veins vary by individual plant. Restrict the added detail to
-    // true near geometry, where the curved petal normal actually reads.
-    float opal=clamp(.65+.45*sin(vPhase*.93+vAge*6.4),0.,1.);
-    float velvet=smoothstep(.19,.62,root)*(1.-smoothstep(.72,1.,vUV.x));
-    float innerLight=smoothstep(.16,.33,vUV.x)*(1.-smoothstep(.41,.69,vUV.x));
-    color*=1.-close*.23*velvet*(1.-satin);
-    vec3 pearl=mix(vec3(.045,.27,.54),vec3(.18,.13,.43),opal*.72);
-    float cohort=smoothstep(.57,.99,.5+.5*sin(vPhase*1.7+uSpecies*.93));
-    float innerShade=1.-.125*close*velvet*(.3+.7*cohort);
-    color*=innerShade;
-    color+=close*pearl*(.39*transmitted+.13*innerLight*(.65+.35*pulse)+.26*satin);
-    color+=close*vec3(.17,.18,.38)*cohort*contour*(.11+.18*tip)*(.74+.26*pulse);
-    color+=close*vec3(.024,.18,.32)*midrib*innerLight*(.18+.34*cohort);
-    // Coherent silver-blue edge on the sculpted petal, not a flat cyan fill.
-    color+=close*vec3(.10,.32,.56)*contour*(.15+.16*tip+.15*edgeLight*satin);
-    color*=1.-close*.12*(1.-root)*(1.-satin);
-
+    float midrib=exp(-across*22.)*smoothstep(.10,.30,vUV.x)*(1.-smoothstep(.80,1.,vUV.x));
+    float spec=max(0.,dot(n,normalize(light+view)));
+    float satin=pow(spec,14.);
+    float grain=.5+.5*cos(across*19.+vUV.x*8.);
+    float fold=smoothstep(.22,.96,across);
+    color*=1.-close*(.25*fold+.12*(1.-root));
+    color+=close*(vec3(.055,.15,.35)*satin*.34+vec3(.065,.19,.42)*midrib*.24);
+    color+=close*vec3(.07,.20,.43)*contour*(.20+.12*grain);
+    color+=close*vec3(.035,.12,.28)*transmitted*.24;
    }
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.012,.035,.105):vec3(.023,.08,.23);
@@ -206,7 +186,7 @@ void main(){
    color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52)+bankTint*uNeon*zone*foreground*(.035+.045*rim);
   }else{
    float granule=.84+.16*cos(vUV.x*55.)*cos(vUV.y*76.);
-   color=vec3(.98,.99,1.)*(.92+.08*granule);if(uBotanical){color*=.87+.13*max(0.,dot(n,light))+.08*granule;color+=vec3(.06,.08,.12)*rim*.34;}
+   color=vec3(.91,.95,1.)*(.86+.12*granule);if(uBotanical)color*=.80+.20*max(0.,dot(n,light));
   }
  }
  // Compose the middle distance as overlapping pools of light, not a fully
