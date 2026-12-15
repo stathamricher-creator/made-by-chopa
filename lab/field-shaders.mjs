@@ -11,6 +11,8 @@ layout(location=6) in float aColor;
 layout(location=7) in vec4 aMotion0;
 layout(location=8) in vec4 aMotion1;
 layout(location=9) in vec4 aMotion2;
+layout(location=10) in vec4 aMotion3;
+layout(location=11) in vec4 aMotion4;
 uniform bool uCachedMotion;
 uniform vec3 uCamera;
 uniform vec2 uOptics;
@@ -24,7 +26,7 @@ uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying s
 uniform bool uSprite,uCull,uArtFinish;
 out vec3 vNormal,vView,vWorld;
 out vec2 vUV;
-out float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
+out float vDepth;flat out float vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  vec3 p=aPosition,n=aNormal;
@@ -40,8 +42,8 @@ void main(){
   }
  }
  float cp=uCameraTrig.x,sp=uCameraTrig.y;
- float gust,wave,local,proximity,wind,side,response,twist,cachedBreath;
- if(uCachedMotion){wind=aMotion0.x;side=aMotion0.y;response=aMotion0.z;twist=aMotion0.w;gust=aMotion1.x;local=aMotion1.y;proximity=aMotion1.z;wave=aMotion1.w;cachedBreath=aMotion2.x;vFlow=aMotion2.y;vRipple=aMotion2.z;vResponse=response;vTwist=twist;}else{
+ float gust,wave,local,proximity,wind,side,response,twist,cachedBreath;mat2 spin,tilt,yaw,bend;float elastic;
+ if(uCachedMotion){wind=aMotion0.x;side=aMotion0.y;response=aMotion0.z;twist=aMotion0.w;gust=aMotion1.x;local=aMotion1.y;proximity=aMotion1.z;wave=aMotion1.w;cachedBreath=aMotion2.x;vFlow=aMotion2.y;vRipple=aMotion2.z;vResponse=response;vTwist=twist;spin=mat2(aMotion3.x,aMotion3.y,-aMotion3.y,aMotion3.x);bend=mat2(aMotion3.z,aMotion3.w,-aMotion3.w,aMotion3.z);tilt=mat2(aMotion4.x,aMotion4.y,-aMotion4.y,aMotion4.x);yaw=mat2(aMotion4.z,aMotion4.w,-aMotion4.w,aMotion4.z);elastic=aMotion2.w;}else{
  // Two travelling gust fronts, slow coherent wind and independent local flutter.
  gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
  wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25+(gust-.5)*.64);
@@ -81,12 +83,13 @@ void main(){
  vRipple=ripple;
  side+=nearInfluence*.09;
  cachedBreath=.10*sin(uTime*1.6+aPose.z)+.22*response+.11*flow*local;
+ spin=rot(twist);tilt=rot(aPose.y);yaw=rot(aPose.x);bend=rot(-.55+.18*sin(aPose.z));elastic=(.08*gust+.045*local)*proximity;
  }
  if(uSprite){p.xy*=vec2(1.,1.35);p.y+=.60;p.y*=aPose.w;p.z=0.;}
  else {
   if(aMaterial<.5||aMaterial>2.5){
    vec3 crown=vec3(.09*sin(uSpecies*1.3+.5),.96+.035*sin(uSpecies*2.7),0.);
-   vec3 q=p-crown;mat2 spin=rot(twist);q.xz=spin*q.xz;n.xz=spin*n.xz;
+   vec3 q=p-crown;q.xz=spin*q.xz;n.xz=spin*n.xz;
    if(aMaterial<.5){
     // Radial petal flex, with its normal following the animated surface.
     float breath=cachedBreath;
@@ -98,13 +101,12 @@ void main(){
    p=crown+q;
   }
   p.y*=aPose.w;n.y/=aPose.w;
-  mat2 tilt=rot(aPose.y),yaw=rot(aPose.x);p.xy=tilt*p.xy;n.xy=tilt*n.xy;
+  p.xy=tilt*p.xy;n.xy=tilt*n.xy;
   p.xz=yaw*p.xz;n.xz=yaw*n.xz;
-  float lean=-.55+.18*sin(aPose.z);mat2 bend=rot(lean);p.yz=bend*p.yz;n.yz=bend*n.yz;
+  p.yz=bend*p.yz;n.yz=bend*n.yz;
  }
  float h=max(0.,p.y);
  if(uArtFinish&&!uSprite){
-  float elastic=(.08*gust+.045*local)*proximity;
   float flex=h*h*(1.+elastic*h);
   p.x+=wind*flex;p.z+=side*flex;
   n.y-=(2.*h+3.*elastic*h*h)*(wind*n.x+side*n.z);
@@ -122,7 +124,7 @@ export const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vNormal,vView,vWorld;
 in vec2 vUV;
-in float vDepth,vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
+in float vDepth;flat in float vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
 uniform bool uSprite,uBotanical,uArtFinish;uniform float uSpecies;
 uniform vec3 uLight;
 uniform vec4 uExhibitLight;
@@ -283,7 +285,7 @@ uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
 uniform bool uSprite,uCull,uArtFinish;
-out vec4 tfMotion0,tfMotion1,tfMotion2;
+out vec4 tfMotion0,tfMotion1,tfMotion2,tfMotion3,tfMotion4;
 float vRipple,vResponse,vTwist,vFlow;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
@@ -327,5 +329,5 @@ void main(){
  vRipple=ripple;
  side+=nearInfluence*.09;
  float breath=.10*sin(uTime*1.6+aPose.z)+.22*response+.11*flow*local;
- tfMotion0=vec4(wind,side,response,twist);tfMotion1=vec4(gust,local,proximity,wave);tfMotion2=vec4(breath,vFlow,ripple,flow);gl_Position=vec4(0.,0.,0.,1.);
+ tfMotion0=vec4(wind,side,response,twist);tfMotion1=vec4(gust,local,proximity,wave);tfMotion2=vec4(breath,vFlow,ripple,(.08*gust+.045*local)*proximity);float lean=-.55+.18*sin(aPose.z);tfMotion3=vec4(cos(twist),sin(twist),cos(lean),sin(lean));tfMotion4=vec4(cos(aPose.y),sin(aPose.y),cos(aPose.x),sin(aPose.x));gl_Position=vec4(0.,0.,0.,1.);
 }`;
