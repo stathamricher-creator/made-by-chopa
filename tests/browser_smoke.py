@@ -289,29 +289,37 @@ with sync_playwright() as p:
     assert page.locator("#garden-poster").is_visible()
     page.screenshot(path=str(OUT/"poster.png"))
     page.close()
-    # Default continuous mode: test the actual in-world case action, not the
-    # separate document gallery. Keep the existing gallery regression above.
+    # 0.55: actual sequential exhibits replaced the old projected twin-board
+    # portfolio. Test every real case, its decoded high-resolution artwork,
+    # visible native CTA, focus return, reverse and removal at the hero.
     for name,w,h in [("desktop",1440,810),("mobile",390,844)]:
         page=browser.new_page(viewport={"width":w,"height":h},device_scale_factor=1,has_touch=(name=="mobile"),is_mobile=(name=="mobile"))
         errors=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto(BASE+"/preview/",wait_until="load")
         page.wait_for_function("()=>document.documentElement.dataset.renderer==='webgl2'",timeout=60000)
-        page.evaluate("""()=>{const r=document.querySelector('[data-motion-scene=works]').getBoundingClientRect();window.scrollTo({top:scrollY+r.top+(r.height-innerHeight)*.5,behavior:'instant'})}""")
-        page.wait_for_function("()=>Number(document.documentElement.dataset.sceneBoardRise)>.95",timeout=60000)
-        page.wait_for_function("()=>!document.querySelector('[data-meadow-case=account]').hidden",timeout=30000)
-        action=page.locator("[data-meadow-case=account]")
-        page.screenshot(path=str(OUT/f"world-case-{name}.png"))
-        # Activation through real focus/keyboard, not a programmatic click on a hidden element.
-        action.focus()
-        page.keyboard.press("Enter")
-        assert page.locator("dialog").is_visible()
-        assert "БУХ-ИННОВАЦИЯ" in page.locator("#modal-title").inner_text()
-        page.keyboard.press("Escape")
-        assert not page.locator("dialog").is_visible()
+        for i,(key,title) in enumerate([("account","БУХ-ИННОВАЦИЯ"),("nails","ATELIER NOIR"),("chopa","MADE BY CHOPA")]):
+            action=page.locator("[data-project="+key+"]")
+            action.evaluate("e=>{const r=e.closest('article').getBoundingClientRect();scrollBy({top:r.top+r.height*.46-innerHeight*.47,behavior:'instant'})}")
+            page.wait_for_function("(i)=>{const d=document.documentElement.dataset;return d.sceneExhibit===String(i)&&Number(d.sceneExhibitRise)>.95&&Number(d.sceneExhibitApproach)>.85&&Number(d.sceneBoardTriangles)>0&&d.sceneExhibitTexture==='true'}",arg=i,timeout=90000)
+            assert action.is_visible()
+            assert action.evaluate("e=>Number(getComputedStyle(e.closest('.info')).opacity)>.85")
+            page.screenshot(path=str(OUT/f"world-case-{name}-{key}.png"))
+            if name=="mobile":action.tap()
+            else:
+                action.focus()
+                page.keyboard.press("Enter")
+            page.locator("dialog[open]").wait_for(state="visible")
+            assert title in page.locator("#modal-title").inner_text()
+            page.keyboard.press("Escape")
+            page.locator("dialog").wait_for(state="hidden")
+            assert action.evaluate("e=>document.activeElement===e")
+        action=page.locator("[data-project=account]")
+        action.evaluate("e=>{const r=e.closest('article').getBoundingClientRect();scrollBy({top:r.top+r.height*.46-innerHeight*.47,behavior:'instant'})}")
+        page.wait_for_function("()=>document.documentElement.dataset.sceneExhibit==='0'&&Number(document.documentElement.dataset.sceneExhibitRise)>.95",timeout=90000)
         page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
-        page.wait_for_function("()=>[...document.querySelectorAll('[data-meadow-case]')].every(e=>e.hidden)",timeout=30000)
+        page.wait_for_function("()=>document.documentElement.dataset.sceneExhibit==='-1'&&Number(document.documentElement.dataset.sceneBoardTriangles)===0",timeout=90000)
         assert not errors,errors
         page.close()
-        print("World case controls",name,"passed",flush=True)
+        print("Sequential high-resolution case controls",name,"passed",flush=True)
     browser.close()

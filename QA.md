@@ -251,3 +251,7 @@ Base: 0.48 head 17cd505; documentation synced from published main d65c602 (45/64
 
 ### 0.50 — projected case actions
 Native case buttons anchored to actual projected board surface coordinates (account/nails/chopa) share existing accessible case dialog. Existing HTML controls untouched. Visibility limited to fully risen portfolio stage and viewport bounds; reduced-motion/fallback hides extras. Commits d798bf3, 0f60f0d, d970c88, 30a308a, 00efcfa, 3322588. Added numeric projection checks and default continuous-mode browser capture/keyboard activation test on desktop and mobile. Previous run 49448400976 passed numeric regressions, then canceled by subsequent code commits; no browser acceptance or new task closure. Current candidate must pass all checks and real screenshot inspection. Need compare overhead and verify focus return/touch on device. No release yet.
+
+
+### 0.55 refined — optical relief candidate
+Near-petal cobalt valleys, narrow ice-blue edge and terrain light basins; unchanged geometry and draw counts. Visual acceptance pending; no roadmap closure claimed. Previous refined cross-browser routes passed Chromium, Firefox and WebKit; portfolio and continuous gesture acceptance pending.
