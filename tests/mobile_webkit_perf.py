@@ -54,7 +54,7 @@ def test(browser,version,trial):
         page.wait_for_timeout(1800);result['phases']['hero']=diff(page,first)
         page.screenshot(path=str(OUT/f'{version}-{trial}-hero.png'),timeout=60000)
         start=snap(page)
-        page.evaluate("""()=>{const el=document.querySelector('#garden');for(const [i,x] of [35,85,145,205,265,325].entries()){setTimeout(()=>{const type=i===0?'touchstart':'touchmove';const t=new Touch({identifier:1,target:el,clientX:x,clientY:550});el.dispatchEvent(new TouchEvent(type,{bubbles:true,touches:[t],changedTouches:[t]}));},i*70)}setTimeout(()=>el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[]})),500)}""")
+        page.evaluate("""()=>{const el=document.querySelector('#garden');for(const [i,x] of [35,85,145,205,265,325].entries()){setTimeout(()=>{const type=i===0?'touchstart':'touchmove';const t={identifier:1,target:el,clientX:x,clientY:550};const ev=new Event(type,{bubbles:true});Object.defineProperties(ev,{touches:{value:[t]},changedTouches:{value:[t]}});el.dispatchEvent(ev);},i*70)}setTimeout(()=>(()=>{const ev=new Event('touchend',{bubbles:true});Object.defineProperty(ev,'touches',{value:[]});el.dispatchEvent(ev)})(),500)}""")
         wait(page,"Number(document.documentElement.dataset.sceneRippleStrength)>.1",10)
         page.wait_for_timeout(1200);result['phases']['synthetic_swipe']=diff(page,start)
         start=snap(page);scroll_to(page,'[data-motion-scene=works]')
