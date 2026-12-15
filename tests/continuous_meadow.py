@@ -108,6 +108,7 @@ with sync_playwright() as p:
                 summary.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
                 page.wait_for_function("document.querySelector('#services>.reveal:last-child').dataset.layerOpen && Number(document.querySelector('#services>.reveal:last-child').dataset.layerOpen)>.75")
                 assert row.evaluate("e=>{const s=getComputedStyle(e.parentElement);return s.translate==='none'&&s.scale==='none'}")
+                page.wait_for_function("Number(document.querySelector('#services details').dataset.rowPhase)>.7",timeout=30000)
                 assert row.evaluate("e=>Number(e.dataset.rowPhase)>.7")
                 summary.click()
                 page.wait_for_function("document.querySelector('#services details').open",timeout=15000)

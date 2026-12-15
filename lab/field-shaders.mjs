@@ -87,10 +87,15 @@ void main(){
   float lean=-.55+.18*sin(aPose.z);p.yz=rot(lean)*p.yz;n.yz=rot(lean)*n.yz;
  }
  float h=max(0.,p.y);
- float flex=h*h,derivative=2.*h;
- if(uArtFinish){float elastic=.08*gust+.045*local;flex*=1.+elastic*h;derivative+=3.*elastic*h*h;}
- p.x+=wind*flex;p.z+=side*flex;
- n.y-=derivative*(wind*n.x+side*n.z);
+ if(uArtFinish&&!uSprite){
+  float elastic=(.08*gust+.045*local)*proximity;
+  float flex=h*h*(1.+elastic*h);
+  p.x+=wind*flex;p.z+=side*flex;
+  n.y-=(2.*h+3.*elastic*h*h)*(wind*n.x+side*n.z);
+ }else{
+  p.x+=wind*h*h;p.z+=side*h*h;
+  n.y-=2.*h*(wind*n.x+side*n.z);
+ }
  vec3 d=aOrigin.xyz+p*aOrigin.w-uCamera;
  float y=d.y*cp-d.z*sp,z=d.y*sp+d.z*cp;
  float near=.2,far=120.;
