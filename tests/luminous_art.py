@@ -1,0 +1,32 @@
+"""Side-by-side live art capture. These are not pixel-identical frames or device FPS."""
+import json,sys,time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+OUT=Path('art-results');OUT.mkdir(exist_ok=True)
+engine=sys.argv[1]
+def wait(page,expression,arg=None):
+    page.wait_for_function(expression,arg=arg,timeout=90000)
+def snap(page,stem):
+    page.screenshot(path=str(OUT/(stem+'.png')),timeout=60000)
+    return page.evaluate("""()=>{const d=document.documentElement.dataset;return {renderer:d.renderer,instances:d.sceneInstances,triangles:d.sceneTriangles,submittedTriangles:d.sceneSubmittedTriangles,quality:d.sceneQuality,frameP95:d.sceneFrameP95,exhibit:d.sceneExhibit,texture:d.sceneExhibitTexture,camera:d.sceneCamera}}""")
+with sync_playwright() as p:
+    browser=getattr(p,engine).launch(headless=True,**({'args':['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']} if engine=='chromium' else {}))
+    report=[]
+    for width,height in [(390,844),(1440,810)]:
+        for version in ['baseline','candidate']:
+            ctx=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,has_touch=width<700,is_mobile=width<700)
+            page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            stem=f'{engine}-{width}-{version}'
+            page.goto('http://127.0.0.1:8094/'+version+'/preview/',wait_until='load')
+            wait(page,"()=>document.documentElement.dataset.renderer==='webgl2'")
+            wait(page,"()=>Number(document.documentElement.dataset.sceneShot)>.95")
+            report.append({'stem':stem,'home':snap(page,stem+'-home')})
+            for i,key in enumerate(['account','nails','chopa']):
+                action=page.locator('[data-project='+key+']')
+                action.evaluate("e=>{const r=e.closest('article').getBoundingClientRect();scrollBy({top:r.top+r.height*.46-innerHeight*.47,behavior:'instant'})}")
+                wait(page,"i=>{const d=document.documentElement.dataset;return d.sceneExhibit===String(i)&&Number(d.sceneExhibitRise)>.95&&Number(d.sceneExhibitApproach)>.85&&d.sceneExhibitTexture==='true'}",i)
+                report.append({'stem':stem,'case':key,'stats':snap(page,stem+'-'+key)})
+            assert not errors,errors
+            ctx.close()
+    (OUT/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)
+    browser.close()

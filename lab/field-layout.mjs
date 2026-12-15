@@ -91,10 +91,10 @@ export function createCinematicField(seed=2048,amount=1){
  for(let i=0;i<Math.min(n,eligible.length);i++){
   const k=eligible[Math.floor(i*eligible.length/n)],p=rows[k];
   const q=(Math.floor(i/cols)+.1+.8*rand())/depthRows;
-  const z=2.55+9.30*Math.pow(q,1.10);
+  const z=1.48+10.37*Math.pow(q,1.24);
   const lane=(i%cols+.07+.86*rand())/cols-.5;
-  const x=(lane+Math.sin(z*.70+lane*8)*.038)*z*2.40;
-  const v=rand(),h=rand(),size=(.25+.30*v)*(1+.23*Math.sin(x*.65+z));
+  const x=(lane+Math.sin(z*.70+lane*8)*.038)*(z*2.40+.58*Math.exp(-z*.28));
+  const v=rand(),h=rand(),size=(.25+.30*v)*(1+.23*Math.sin(x*.65+z))*(1+.16*Math.exp(-z*.28));
   rows[k]={...p,x,z,y:cinematicHeight(x,z),size,age:.85+.15*rand(),
    color:h<.72?0:h<.86?1:h<.95?2:3,lod:i%7===0?1:2};
  }

@@ -23,11 +23,12 @@ void main(){
  float diffuse=.34+.66*max(dot(n,normalize(vec3(-.6,.8,-.25))),0.);
  float broad=noise(xz*.31),detail=noise(xz*4.3);
  float grain=mix(detail,.5,smoothstep(.15,.55,length(fwidth(xz))));
- vec3 earth=mix(vec3(.015,.021,.027),vec3(.012,.024,.075),broad*.78+grain*.22)*diffuse;
+ vec3 earth=mix(vec3(.013,.019,.032),vec3(.018,.038,.086),broad*.70+grain*.30)*diffuse;
  float bank=smoothstep(.12,.67,abs(world.x)/max(1.,world.z));
  float band=.62+.38*sin(world.z*.31+world.x*.13-time*.46);
  vec3 tint=mix(vec3(.025,.13,.43),vec3(.035,.22,.52),smoothstep(-2.,3.,world.x));
- vec3 glow=tint*bank*band*(.12+.10*broad)*amount*exp(-max(0.,depth-6.)*.04);
+ float foreground=1.-smoothstep(3.,16.,depth);
+ vec3 glow=tint*(bank*.72+.28*foreground)*band*(.13+.13*broad)*amount*exp(-max(0.,depth-6.)*.04);
  vec3 col=mix(earth+glow,vec3(.009,.015,.045),fog*.88);
  outColor=vec4(col,1.);
 }`;

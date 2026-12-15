@@ -1,0 +1,43 @@
+name: 0.55 luminous art comparison
+on:
+  push:
+    branches: ['cinematic/0.55-luminous']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e61eaf2db5a0dbe907db7af22888d3bc3dbdbf0c
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.57.0
+          for f in /etc/apt/sources.list.d/*; do
+            if [ -f "$f" ] && grep -q 'packages.microsoft.com' "$f"; then sudo mv "$f" "$f.disabled"; fi
+          done
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Live hero and three exhibits, same viewport and route
+        run: |
+          python -m http.server 8094 >/tmp/art-055.log 2>&1 &
+          python candidate/tests/luminous_art.py ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: luminous-art-${{ matrix.browser }}
+          path: art-results/

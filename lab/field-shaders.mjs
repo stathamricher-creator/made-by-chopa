@@ -157,7 +157,7 @@ void main(){
   if(vType<.5){
    float root=smoothstep(.02,.65,vUV.x);float veins=.96+.04*cos((vUV.y-.5)*24.+vUV.x*5.);
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
-   vec3 base=mix(color*.58,color,root);
+   vec3 base=mix(color*.40,color,root);
    float rootAO=1.-uOcclusion*.23*(1.-smoothstep(.06,.68,vUV.x));
    float channels=pow(.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.),8.)*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
    float edgeLight=pow(1.-abs(dot(n,view)),3.);
@@ -187,14 +187,17 @@ void main(){
     float opal=clamp(.65+.45*sin(vPhase*.93+vAge*6.4),0.,1.);
     float velvet=smoothstep(.19,.62,root)*(1.-smoothstep(.72,1.,vUV.x));
     float innerLight=smoothstep(.16,.33,vUV.x)*(1.-smoothstep(.41,.69,vUV.x));
-    color*=1.-close*.15*velvet*(1.-satin);
+    color*=1.-close*.23*velvet*(1.-satin);
     vec3 pearl=mix(vec3(.045,.27,.54),vec3(.18,.13,.43),opal*.72);
     float cohort=smoothstep(.57,.99,.5+.5*sin(vPhase*1.7+uSpecies*.93));
     float innerShade=1.-.125*close*velvet*(.3+.7*cohort);
     color*=innerShade;
-    color+=close*pearl*(.34*transmitted+.13*innerLight*(.65+.35*pulse)+.22*satin);
+    color+=close*pearl*(.39*transmitted+.13*innerLight*(.65+.35*pulse)+.26*satin);
     color+=close*vec3(.17,.18,.38)*cohort*contour*(.11+.18*tip)*(.74+.26*pulse);
     color+=close*vec3(.024,.18,.32)*midrib*innerLight*(.18+.34*cohort);
+    // Coherent silver-blue edge on the sculpted petal, not a flat cyan fill.
+    color+=close*vec3(.14,.28,.48)*contour*edgeLight*(.22+.22*satin);
+    color*=1.-close*.12*(1.-root)*(1.-satin);
 
    }
   }else if(vType<2.5){
@@ -203,7 +206,7 @@ void main(){
    color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52)+bankTint*uNeon*zone*foreground*(.035+.045*rim);
   }else{
    float granule=.84+.16*cos(vUV.x*55.)*cos(vUV.y*76.);
-   color=vec3(.98,.99,1.)*(.92+.08*granule);if(uBotanical)color*=.79+.21*max(0.,dot(n,light))+.08*granule;
+   color=vec3(.98,.99,1.)*(.92+.08*granule);if(uBotanical){color*=.87+.13*max(0.,dot(n,light))+.08*granule;color+=vec3(.06,.08,.12)*rim*.34;}
   }
  }
  // Compose the middle distance as overlapping pools of light, not a fully
