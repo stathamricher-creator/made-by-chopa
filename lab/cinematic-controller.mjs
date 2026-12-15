@@ -19,6 +19,17 @@ export function meadowLighting(chapter){const n=Math.max(0,Math.min(4,chapter)),
 export function mobileRenderProfile(tier){return [{scale:1.12,interval:31,economy:true},{scale:1.40,interval:15,economy:true},{scale:1.65,interval:0,economy:false}][Math.max(0,Math.min(2,tier|0))]}
 export function renderTier(tier,p95,goodWindows=0){return p95>38?Math.max(0,tier-1):p95<(tier===0?36:19)&&goodWindows>=3?Math.min(2,tier+1):tier}
 export function qualityStep(current,p95){return p95>32?Math.max(.7,current-.15):p95<18?Math.min(1,current+.1):current}
+// A chapter change first lowers the outgoing installation into the shared
+// terrain. Only then can the incoming installation rise at the same anchors.
+export function boardHandoff(current,requested,amount,dt,still=false){
+ if(still)return {chapter:0,rise:0};
+ const goal=Math.max(0,Math.min(1,amount)),n=Math.max(0,Math.min(4,Math.round(requested)||0));
+ let {chapter,rise}=current;
+ if(chapter!==n&&rise<=.005){chapter=n;rise=0;}
+ const target=chapter===n?goal:0,step=Math.max(0,Math.min(.1,dt))* (target>rise?3.2:5.0);
+ rise=target>rise?Math.min(target,rise+step):Math.max(target,rise-step);
+ return {chapter,rise};
+}
 function mount(){
  const root=document.documentElement,gpuCanvas=document.querySelector('#garden'),poster=document.querySelector('#garden-poster'),hero=document.querySelector('.hero');
  if(!gpuCanvas||!poster||!hero)return;
@@ -30,6 +41,7 @@ function mount(){
  let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0,shotClock=0,chapterPosition=0,chapterTarget=0,scrollTravel=0,scrollDirection=1,windDirection=1,lastScroll=window.scrollY,lastScrollAt=performance.now();
  let ripple=[0,0,3,0],ripple2=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,lastPaintGPU=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
+ let boardState={chapter:0,rise:0};
  let shownMode='',anchorCache=null;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?1:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0;
  function show(mode){if(shownMode===mode&&root.dataset.renderer===mode)return;shownMode=mode;root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value)}
@@ -82,7 +94,9 @@ function mount(){
   const glowLift=live&&!still?weight*.09+travel*.035+flow.energy*.075:0;
   const shot=transitionShot(progress,still),opacity=live?Math.min(1.12,chapterLight+glowLift):shot.opacity;
   let gpuExposure=false;
-  const boardChapter=Number(root.dataset.worldBoardChapter)||0,boardRise=native&&!still?Math.max(0,Math.min(1,Number(root.dataset.worldBoardRise)||0)):0;
+  boardState=boardHandoff(boardState,Number(root.dataset.worldBoardChapter)||0,Number(root.dataset.worldBoardRise)||0,dt,still||!native);
+  const {chapter:boardChapter,rise:boardRise}=boardState;
+  setData('sceneBoardChapter',String(boardChapter));setData('sceneBoardRise',boardRise.toFixed(3));
   try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[wake,windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise},economy:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:[-.55+.55*progress+(live?ix*weight*.25:0),.79,-.44]});gpuExposure=native&&stats.bloom;setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   setData('sceneIllumination',opacity.toFixed(3));
   setStyle(canvas,'transform',!live&&shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none');
