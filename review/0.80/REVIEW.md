@@ -1,0 +1,3 @@
+# Genesis 0.80 — owner preview
+Runtime source: b3e3db69aa3d2da61d8ccda08885f6c55c1664dd
+Integrated 0.76–0.80, issues #5–#9. Astral lighting, independent gesture waves, individual case trajectories and frames, staged service rails and process symbols, conservative culling cache improvements. All 0.77 checks passed; final candidate numeric checks passed; final Chromium/WebKit and visual parity checks still running. Owner requested combined publication. This is a review preview, not a fully certified final release. Original geometry, texture assets and resolution retained. Physical FPS unverified. Older previews retained.

@@ -1,0 +1,77 @@
+@media (prefers-reduced-motion:no-preference){
+/* 0.53 native scroll: the work is in WebGL, the caption/control is HTML. */
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works>.display{max-width:12ch;margin-bottom:clamp(56px,12svh,124px)}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .work-scene{display:none!important}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .cards{display:block;translate:none;scale:none;opacity:1;overflow:visible}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project{
+ display:block;position:relative;min-height:110svh;margin:0;padding:0;translate:none;scale:none;opacity:1;
+ box-shadow:none;border:0;border-radius:0;background:none!important;overflow:visible;isolation:auto
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project::before,
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project::after,
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project>:is(.art,.glass-light){display:none!important}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{
+ position:absolute;inset:auto 0 15svh auto;width:min(100%,30rem);padding:19px 68px 18px 22px;
+ background:linear-gradient(90deg,#050b15fc,#061020ed 78%,#081325bf);
+ box-shadow:0 12px 30px #03070c55;border-top:1px solid #a9d8fa75;
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info h3{
+ color:#f0f7ff;font-size:clamp(23px,3vw,38px);letter-spacing:-.035em;margin:.2em 0;line-height:1.08
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info p{color:#c6d9ea;margin:.46em 0}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .round{
+ position:absolute;right:13px;top:15px;width:44px;height:44px;min-width:44px;min-height:44px;
+ background:transparent;border:none;box-shadow:none;color:#bce9ff;
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .round svg{width:18px;height:18px}
+@media(min-width:701px){
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project:nth-child(2) .info{right:auto;left:0}
+}
+@media(max-width:700px){
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{bottom:13svh;padding-left:16px}
+}
+/* Type sits in a small lower-third, never in front of the project image. */
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{
+ bottom:5svh;width:min(100%,29rem);padding:11px 54px 12px 10px;
+ background:linear-gradient(90deg,#050c18dd, #050c1800);
+ box-shadow:none;border-top:1px solid #a9d8fa64
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info h3{
+ font-size:clamp(20px,2.4vw,32px);text-shadow:0 2px 7px #020711;margin:3px 0 0
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .meta{color:#e0eaf8;text-shadow:0 1px 5px #000}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info :is(p,.case-source,.stack,.project-tags,.chopa-card-tags,.chips){display:none}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .round{top:auto;bottom:3px;right:3px}
+html[data-exhibit-mode=cinematic][data-scene-exhibit]:not([data-scene-exhibit="-1"]) #meadow-traces{visibility:hidden}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{
+ min-height:0;padding-right:90px
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .round{
+ width:72px;z-index:1;letter-spacing:.035em;text-shadow:0 1px 5px #020711
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .round:after{
+ content:"Кейс ↗";font:600 11px/1 system-ui
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .round svg{display:none}
+
+/* The name follows the arrival, not the other way around. Focus reveals it
+   immediately and there is no scroll interception or delayed click. */
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{
+ opacity:var(--exhibit-caption,0);
+ translate:0 calc((1 - var(--exhibit-caption,0))*11px);
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info:focus-within{
+ opacity:1;translate:none;
+}
+
+}
+
+/* 0.78: editorial lower thirds share each physical exhibit's color identity. */
+#works [data-gallery=account]{--gallery-color:149 212 255}
+#works [data-gallery=nails]{--gallery-color:242 200 188}
+#works [data-gallery=chopa]{--gallery-color:160 185 255}
+@media(prefers-reduced-motion:no-preference){
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .info{border-top-color:rgb(var(--gallery-color)/.44);background:linear-gradient(90deg,#050c18ee,#050c1800)}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .studio-case-no{color:rgb(var(--gallery-color));border-color:rgb(var(--gallery-color)/.5)}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project[data-gallery] .info .round{color:rgb(var(--gallery-color))}
+}
