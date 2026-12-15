@@ -292,6 +292,12 @@ export function meadowExhibit(index,rise){
 // Stationary endpoints prevent abrupt lens velocity on entering/leaving a shot.
 // Complementary lens weights prevent a discontinuous cut when the outgoing
 // case and incoming studio installation briefly overlap in scroll time.
+// Continuous world-space light handoff; signed weights avoid a hard key-light flip.
+export function atmosphereLens(portfolio,studio,portfolioSide,studioSide){
+ const smooth=v=>{const x=Math.max(0,Math.min(1,Number.isFinite(v)?v:0));return x*x*(3-2*x)};
+ const p=smooth(portfolio),s=smooth(studio),sum=p+s;
+ return {turn:Math.max(p,s),side:(p*portfolioSide+s*studioSide)/Math.max(1,sum)};
+}
 export function studioLensWeight(studio,portfolio){
  const p=Math.max(0,Math.min(1,Number.isFinite(portfolio)?portfolio:0)),s=Math.max(0,Math.min(1,Number.isFinite(studio)?studio:0));
  return s*(1-p*p*(3-2*p));

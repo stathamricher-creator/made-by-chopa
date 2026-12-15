@@ -251,3 +251,6 @@ console.log('Nine landscape studio exhibits use the gallery camera and retain sa
 
 {const {studioLensWeight}=await import('./field-layout.mjs');for(let s=0;s<=1;s+=.05){assert(Math.abs(studioLensWeight(s,0)-s)<1e-10);assert.equal(studioLensWeight(s,1),0);let last=s;for(let i=0;i<=1000;i++){const w=studioLensWeight(s,i/1000);assert(w<=last+1e-10&&w>=0&&last-w<.002);last=w;}}assert.equal(studioLensWeight(NaN,0),0);}
 console.log('Continuous Cinema: complementary lens weights, continuous and bounded handoff');
+
+{const {atmosphereLens}=await import('./field-layout.mjs');assert.deepEqual(atmosphereLens(0,0,1,-1),{turn:0,side:0});assert.equal(atmosphereLens(1,0,1,-1).side,1);assert.equal(atmosphereLens(0,1,1,-1).side,-1);let last=1;for(let i=0;i<=1000;i++){const t=i/1000,a=atmosphereLens(1-t,t,1,-1);assert(a.side<=last+1e-10&&last-a.side<.004);assert(a.turn>=0&&a.turn<=1);last=a.side;}}
+console.log('Living Atmosphere: continuous signed key-light handoff');

@@ -17,3 +17,7 @@ Quality gate: numeric tests, Portfolio QA, Retina comparison in both engines, no
 ## Cycle 2 — 0.83 verified / 0.84 candidate
 - 0.83 source 4f8e4f45f049bef83a76f6bc2feb9ed189c68a03; Portfolio QA 49613794081, Retina 49613794028, Root QA 49613794031 passed. Published main 4879c6ddb659aeada236c59b695c05d5f6b1e43b.
 - 0.84 uses existing pinned authentic desktop/mobile captures in distinct landscape compositions for accounting and nails, preserving original images and Genesis plate. No fresh capture or manual visual acceptance claimed. Candidate awaits CI.
+
+## Cycle 3 — 0.84 verified / 0.85 candidate
+- 0.84 Portfolio QA 49636646998 and Retina Chromium/WebKit 49636647101 passed; main d42a93004aa0ab64eaf19dd03c57bccf3df67842. Existing authentic captures, not fresh captures.
+- 0.85 continuous signed light handoff and bounded gesture-linked wake during exhibits; no additional draw loop or geometry changes. Candidate awaits CI.
