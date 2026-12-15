@@ -2,7 +2,7 @@
 import {VERTEX,FRAGMENT} from './field-shaders.mjs';
 import {createPollen} from './pollen.mjs';
 import {createMeadow} from './meadow.mjs';
-import {cinematicHeight,meadowBoards} from './field-layout.mjs';
+import {cinematicHeight,meadowBoards,meadowExhibit} from './field-layout.mjs';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */
@@ -44,15 +44,15 @@ function makeBoardAtlas(onChange){
  const g=c.getContext('2d');if(!g)throw Error('board texture unavailable');
  const names=[['01 / CASE 01','БУХ-ИННОВАЦИЯ','КОРПОРАТИВНЫЙ САЙТ'],['01 / CASE 02—03','ATELIER NOIR','MADE BY CHOPA'],['02 / SERVICES','УСЛУГИ','САЙТЫ / СЕРВИСЫ'],['02 / EXPERIENCE','3D И АНИМАЦИЯ','ИНТЕРАКТИВ'],['03 / PROCESS','ОТ ИДЕИ','К ДИЗАЙНУ'],['03 / DELIVERY','К РЕЛИЗУ','РАЗРАБОТКА / QA'],['04 / CONTACT','СВЯЗЬ','MADE BY CHOPA'],['04 / STUDIO','ПРОЕКТ','LET’S CREATE']];
  const previews=[
-  {file:'account-desktop.jpg',x:22,y:145,w:212,h:135},
-  {file:'account-mobile.jpg',x:80,y:295,w:96,h:207},
-  {file:'nails-desktop.jpg',x:278,y:145,w:212,h:133},
-  {file:'chopa-cover.jpg',x:278,y:323,w:212,h:116}
+  {file:'account-desktop.jpg',x:538,y:635,w:204,h:290,aspectScale:2*4.2/3.18},
+  {file:'nails-mobile.jpg',x:795,y:634,w:201,h:324,aspectScale:2*3.08/4.28},
+  {file:'chopa-cover.jpg',x:25,y:124,w:206,h:263,aspectScale:2*4.62/3.11}
  ];
+ const exhibitNames={0:'MADE BY CHOPA',6:'БУХ-ИННОВАЦИЯ',7:'ATELIER NOIR'};
  // Real same-origin case captures. A failed image leaves an honest label, never a fabricated chart.
- function loadCase({file,x,y,w,h}){
+ function loadCase({file,x,y,w,h,aspectScale=1}){
   const img=new Image();
-  img.onload=()=>{g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();onChange();};
+  img.onload=()=>{g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w*aspectScale/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k/aspectScale,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();onChange();};
   img.onerror=()=>{onChange();};
   img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;
  }
@@ -68,10 +68,13 @@ function makeBoardAtlas(onChange){
   g.fillStyle='#f1f7ff';g.font='bold 30px Arial';g.fillText(names[i][1],22,86,212);
   g.fillStyle='#9fc8ff';g.font='600 13px Arial';g.fillText(names[i][2],22,114,212);
   g.strokeStyle='#75adff';g.lineWidth=2;
-  if(i<2){
-   g.fillStyle='#071223';g.fillRect(22,145,212,135);g.fillStyle='#b9daff';g.font='600 11px Arial';g.fillText('РЕАЛЬНЫЙ КАДР ПРОЕКТА',29,214,198);
-   if(i===1){g.font='bold 19px Arial';g.fillStyle='#eff6ff';g.fillText('MADE BY CHOPA',22,309,212);g.fillStyle='#071223';g.fillRect(22,323,212,116);}
-   else{g.fillStyle='#071223';g.fillRect(80,295,96,207);}
+  if(exhibitNames[i]){
+   g.fillStyle='#071522';g.fillRect(16,25,224,459);
+   g.strokeStyle='#6b9fbb80';g.strokeRect(22,115,212,331);
+   g.fillStyle='#d9f0ff';g.font='bold 24px Arial';g.fillText(exhibitNames[i],26,74,202);
+   g.fillStyle='#90b7ce';g.font='500 12px Arial';g.fillText('АРХИВ ПРОЕКТА',26,103,204);
+  }else if(i<2){
+   g.fillStyle='#071223';g.fillRect(22,145,212,135);
   }else if(i<4){
    const labels=i===2?['01  Сайт-визитка','02  Лендинг','03  Веб-сервис']:['04  3D и анимация','05  Своя идея','Стоимость по запросу'];
    for(let j=0;j<labels.length;j++){const y=165+j*76;g.strokeStyle='#89b9ff66';g.beginPath();g.moveTo(22,y+51);g.lineTo(234,y+51);g.stroke();g.fillStyle='#e3f0ff';g.font='bold 17px Arial';g.fillText(labels[j],22,y+25,212);}
@@ -105,9 +108,9 @@ function createBoardRenderer(gl,compile){
  finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f)}
  const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise'].map(k=>[k,gl.getUniformLocation(program,k)]));
  let key='',count=0;
- function build(chapter,rise){
+ function build(chapter,rise,exhibit){
   const vertices=[];
-  for(const b of meadowBoards(chapter,rise)){
+  for(const b of exhibit>=0?[meadowExhibit(exhibit,rise)]:meadowBoards(chapter,rise)){
    const c=Math.cos(b.yaw),s=Math.sin(b.yaw);
    const p=(x,y,z)=>[b.x+x*c+z*s,y,b.z-x*s+z*c];
    const uv0=[(b.tile%4)*.25+3/1024,1-(Math.floor(b.tile/4)+1)*.5+3/1024],uv1=[(b.tile%4+1)*.25-3/1024,1-Math.floor(b.tile/4)*.5-3/1024];
@@ -136,6 +139,17 @@ function createBoardRenderer(gl,compile){
     quad(world(skin[i]),world(skin[j]),world(chamfer[j]),world(chamfer[i]),2);
     quad(world(chamfer[i]),world(chamfer[j]),world(back[j]),world(back[i]),1);
     vertices.push(...p(0,y+b.height*.5,.115),0,0,1,...world(back[j]),0,0,1,...world(back[i]),0,0,1);
+   }
+   if(exhibit>=0&&b.rise>.045){
+    // Separate curved optical trusses for the three exhibits. They are placed
+    // around the glass face, never across its image, inside the same depth pass.
+    const wing=(side,radius,height,depth)=>{
+     const foot=b.ground-.09,tip=b.ground+height*b.rise;
+     const at=t=>{const x=side*(w*.64+Math.sin(t*Math.PI*.91)*radius),h=foot+(tip-foot)*t,z=depth+Math.sin(t*Math.PI)*.42,thick=.09+.10*(1-t);return [p(x-thick,h,z),p(x+thick,h,z+.095)];};
+     for(let k=0;k<12;k++){const a=at(k/12),z=at((k+1)/12);quad(a[0],a[1],z[1],z[0],k%5===0?2:5);}
+    };
+    wing(-1,w*(exhibit===0?.73:.51),b.height*(exhibit===1?.83:1.04),-.26);
+    wing(1,w*(exhibit===2?.81:.59),b.height*(exhibit===0?.66:.90),.20);
    }
    if(b.rise>.045){
     const foot=b.ground-.09,stand=Math.max(foot+.08,y+.12);
@@ -167,10 +181,10 @@ function createBoardRenderer(gl,compile){
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);count=vertices.length/6;
  }
- return {draw(cam,chapter,rise,time){
+ return {draw(cam,chapter,rise,time,exhibit=-1){
   if(!(rise>.003&&chapter>=1&&chapter<=4))return 0;
-  const n=Math.round(chapter),q=Math.round(rise*1000)/1000,next=n+':'+q;
-  if(next!==key){build(n,q);key=next;}
+  const n=Math.round(chapter),q=Math.round(rise*1000)/1000,next=n+':'+q+':'+exhibit;
+  if(next!==key){build(n,q,exhibit);key=next;}
   gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.atlas,0);
   if(atlasDirty){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,atlas);atlasDirty=false}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}}
   gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.clock,time);gl.uniform1f(u.rise,q);
@@ -336,7 +350,7 @@ export function createRenderer(canvas,groups,meshFactory){
   let groundTriangles=0;
   if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}
   let boardTriangles=0;
-  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
+  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time,optics.boards.exhibit)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
   gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.uPitch,cam.pitch);gl.uniform1f(u.uTime,time);gl.uniform1i(u.uCull,optics.cull===true?1:0);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(u.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(u.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(u.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(u.uMeadowWake,...(optics.meadowWake||[0,0]));gl.uniform1i(u.uBotanical,optics.botanical===true?1:0);
   const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);gl.uniform1f(u.uNeon,neon);
   const cpuCull=optics.cpuCull===true&&optics.cull===true;

@@ -1,4 +1,4 @@
-import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,meadowCasePoints,meadowServicePoints,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
@@ -37,8 +37,16 @@ function mount(){
  const rows=createCinematicField(),modal=document.querySelector('#modal');let groups,botanicalGroups,ordered,dialogOpen=Boolean(modal?.open);
  const continuous=()=>root.dataset.navigation==='continuous';
  const sections=[...document.querySelectorAll('main>section[id]')];
+ const exhibitCards=[...document.querySelectorAll('#works .cards .project')];
+ let exhibitAnchors=null,exhibitIntent={index:-1,lift:0,approach:0},exhibitState={chapter:0,rise:0},exhibitApproach=0;
+ function sampleExhibits(){
+  if(!continuous()||reduced()||!renderer||root.dataset.exhibitBroken==='true'){exhibitIntent={index:-1,lift:0,approach:0};return;}
+  const y=window.scrollY;
+  exhibitAnchors??=exhibitCards.map(el=>{const r=el.getBoundingClientRect();return r.top+y+r.height*.46;});
+  exhibitIntent=exhibitStoryboard(y+innerHeight*.47,exhibitAnchors,innerHeight);
+ }
+
  const sceneControls=[
-  {id:'meadow-case-controls',scene:'works',chapter:1,kind:'case',label:'Открыть проекты в цветочном поле',points:meadowCasePoints,options:[['account','БУХ-ИННОВАЦИЯ'],['nails','ATELIER NOIR'],['chopa','MADE BY CHOPA']]},
   {id:'meadow-service-controls',scene:'services',chapter:2,kind:'service',label:'Открыть услуги в цветочном поле',points:meadowServicePoints,options:[['sites','Сайты и веб-сервисы'],['motion','3D и нестандартные проекты']]}
  ].map(group=>{
   const scene=document.querySelector('[data-motion-scene="'+group.scene+'"]');
@@ -81,8 +89,8 @@ function mount(){
  function show(mode){if(shownMode===mode&&root.dataset.renderer===mode)return;shownMode=mode;root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value)}
  function setData(key,value){if(root.dataset[key]!==value)root.dataset[key]=value}
- function invalidateLayout(){anchorCache=null;onScroll()}
- if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{anchorCache=null});for(const section of sections)observer.observe(section)}
+ function invalidateLayout(){anchorCache=null;exhibitAnchors=null;onScroll()}
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{anchorCache=null;exhibitAnchors=null;onScroll()});for(const section of sections)observer.observe(section)}
  function makeAtlas(){return ['#175bff','#237bff','#189dff','#3eb7ff'].map(color=>Array.from({length:6},(_,k)=>{
   const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d');if(!g)return a;
   g.strokeStyle='#102b79';g.lineWidth=2;g.beginPath();g.moveTo(48,31);g.quadraticCurveTo(51,60,48,94);g.stroke();
@@ -93,6 +101,7 @@ function mount(){
  function schedule(){if(!raf&&!document.hidden&&!dialogOpen&&!failed)raf=requestAnimationFrame(frame)}
  function resize(){if(dialogOpen)return;const native=continuous(),profile=mobileRenderProfile(tier),dpr=native?Math.min(devicePixelRatio||1,phone?profile.scale:1.75*quality,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight))):Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)))*quality,w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}schedule()}
  function fallback(){
+  setData('exhibitMode','fallback');
   placeSceneControls(null,boardState,false);
   if(raf)cancelAnimationFrame(raf);raf=0;
   try{renderer?.dispose()}catch{}renderer=null;gpuCanvas.style.visibility='hidden';
@@ -102,7 +111,7 @@ function mount(){
   try{ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');atlas=atlas||makeAtlas();if(!atlas[0][0].getContext('2d'))throw Error('Atlas unavailable')}catch{failed=true;root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   failed=false;canvas.style.visibility='visible';quality=1;frames=[];last=null;resize();schedule()
  }
- function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,continuous()?(botanicalGroups??=groupBotanicalField(rows)):(groups??=groupField(rows)),createFlowerMesh);canvas=gpuCanvas;ctx=null;failed=false;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
+ function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,continuous()?(botanicalGroups??=groupBotanicalField(rows)):(groups??=groupField(rows)),createFlowerMesh);canvas=gpuCanvas;ctx=null;failed=false;setData('exhibitBroken','false');setData('exhibitMode',continuous()?'cinematic':'fallback');exhibitAnchors=null;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
  function paint2D(cam,t,flow,wake=0,direction=0){ctx.clearRect(0,0,canvas.width,canvas.height);const ground=ctx.createLinearGradient(0,cam.height*.46,0,cam.height);ground.addColorStop(0,'#090a1600');ground.addColorStop(.24,'#131522c0');ground.addColorStop(1,'#080e13');ctx.fillStyle=ground;ctx.fillRect(0,cam.height*.46,cam.width,cam.height*.54);let visible=0;
   for(const p of ordered){const d=flow?.energy>0?(p.z+flow.sign*p.x*.16-(3+flow.phase*26))/5.5:0,gust=flow?.energy>0?flow.energy/(1+d*d*2+d*d*d*d):0,wind=Math.sin(t*.78+p.phase+p.x*.16)*.065+Math.sin(t*.37+p.z*.27)*.025 +gust*(flow?.sign||0)*.35,dx=(p.x-cam.x)/3.8,dz=(p.z-cam.z-3.1)/3.2,near=wake>0?wake/(1+2*(dx*dx+dz*dz)):0,q=project(cam,p.x+(wind+near*Math.max(-1,Math.min(1,dx*2))*.4)*p.size,p.y+p.size*(.65+.08*gust),p.z+near*direction*.12);if(!q)continue;
    if(continuous()&&!reduced()&&(weight>.02||ripple[3]>.01||ripple2[3]>.01)){const nx=q[0]/cam.width*2-1,ny=1-q[1]/cam.height*2,dx=nx-ix,dy=ny-iy;let push=Math.exp(-(dx*dx+dy*dy)*9)*weight;for(const w of [ripple,ripple2]){if(w[3]>0){const d=(Math.hypot((nx-w[0])*cam.aspect,ny-w[1])-w[2]*1.10)/.22;push+=Math.exp(-d*d-w[2]*.7)*w[3]}}q[0]+=Math.max(-1,Math.min(1,dx*3))*push*14;q[1]-=Math.min(1,push)*7;}
@@ -124,7 +133,16 @@ function mount(){
   const profile=mobileRenderProfile(tier);
   const interval=native?(phone?Math.max(profile.interval,idleStage?31:0):idleStage?31:0):idleStage?32:0;
   if(renderer&&!still&&ms-lastPaintGPU<interval){schedule();return}lastPaintGPU=ms;
-  const cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
+  let cam=native?meadowFlight(meadowCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still),chapter,time,still):stage?livingCamera(canvas.width,canvas.height,sx,sy,chapter,shotClock,still):directedCamera(canvas.width,canvas.height,sx,sy,progress,shotClock,still);
+  // The outgoing exhibit descends before the next world object is drawn.
+  exhibitState=boardHandoff(exhibitState,exhibitIntent.index+1,exhibitIntent.lift,dt,still||!native);
+  const exhibit=exhibitState.chapter-1;
+  const targetApproach=exhibit===exhibitIntent.index&&exhibit>=0?exhibitIntent.approach:0;
+  exhibitApproach+=(targetApproach-exhibitApproach)*(1-Math.exp(-dt*5.2));
+  if(exhibit<0&&exhibitApproach<.001)exhibitApproach=0;
+  if(!still&&native&&exhibit>=0)cam=exhibitCamera(cam,exhibit,exhibitApproach);
+  setData('sceneExhibit',exhibitState.rise>.003?String(exhibit):'-1');
+  setData('sceneExhibitRise',exhibitState.rise.toFixed(3));setData('sceneExhibitApproach',exhibitApproach.toFixed(3));
   const flow=native?meadowFlow(chapter,scrollTravel,still,windDirection):live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};
   const chapterLight=native?meadowLighting(chapter):chapterIllumination(chapter);
   if(stage&&!still&&chapter>.8){cam.x+=sx*.10*weight;cam.y+=sy*.065*weight;}
@@ -133,12 +151,12 @@ function mount(){
   const shot=transitionShot(progress,still),opacity=live?Math.min(1.12,chapterLight+glowLift):shot.opacity;
   let gpuExposure=false;
   boardState=boardHandoff(boardState,Number(root.dataset.worldBoardChapter)||0,Number(root.dataset.worldBoardRise)||0,dt,still||!native);
-  const {chapter:boardChapter,rise:boardRise}=boardState;
+  const boardChapter=exhibitState.rise>.003?1:boardState.chapter,boardRise=exhibitState.rise>.003?exhibitState.rise:boardState.rise;
   // The installations gently displace the surrounding flowers as they rise.
   // Works in the existing wake uniforms; no extra flower draw or animation loop.
   const emergence=native&&!still&&boardChapter>0?Math.sin(Math.PI*boardRise)*.32:0;
   setData('sceneBoardChapter',String(boardChapter));setData('sceneBoardRise',boardRise.toFixed(3));
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[Math.min(1,wake+emergence),windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise},economy:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:[-.55+.55*progress+(live?ix*weight*.25:0),.79,-.44]});gpuExposure=native&&stats.bloom;setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));placeSceneControls(cam,boardState,native&&!still&&stats.boardsReady&&!stats.boardsFailed);setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[Math.min(1,wake+emergence),windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise,exhibit:exhibitState.rise>.003?exhibit:-1},economy:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:[-.55+.55*progress+(live?ix*weight*.25:0),.79,-.44]});gpuExposure=native&&stats.bloom;setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));if(stats.boardsFailed){setData('exhibitBroken','true');setData('exhibitMode','fallback');}placeSceneControls(cam,boardState,native&&!still&&stats.boardsReady&&!stats.boardsFailed);setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   setData('sceneIllumination',opacity.toFixed(3));
   setStyle(canvas,'transform',!live&&shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none');
   setData('sceneLift',(native?0:shot.lift).toFixed(3));
@@ -169,7 +187,7 @@ function mount(){
    chapterTarget=documentChapter(y,anchors,innerHeight);const signed=y-lastScroll,delta=Math.abs(signed);if(delta>1){scrollDirection=Math.sign(signed);scrollTravel=Math.min(1,Math.max(scrollTravel,delta/Math.max(1,now-lastScrollAt)/1.4));}
    lastScroll=y;lastScrollAt=now;
   }else if(target.progress>.85&&root.dataset.navigation!=='stage'){tw=0;px=py=0}
-  schedule()
+  sampleExhibits();schedule()
  }
  window.addEventListener('scene-navigation',onScroll);window.addEventListener('scene-layout-change',invalidateLayout);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',()=>{invalidateLayout();resize()},{passive:true});
  function pulse(x,y,energy){ripple2=ripple;ripple=[x,y,0,energy];lastRipple=performance.now();lastWaveX=x;lastWaveY=y;schedule()}
@@ -194,7 +212,7 @@ function mount(){
   else {invalidateLayout();resize();}
  }).observe(modal,{attributes:true,attributeFilter:['open']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null;lastDrawAt=0;drawTimes=[]}else{onScroll();resize()}});
- function motionChange(){last=null;if(reduced()){placeSceneControls(null,boardState,false);tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0];ripple2=[0,0,3,0]}onScroll();if(!reduced()&&!renderer)initGPU()}
+ function motionChange(){last=null;exhibitAnchors=null;if(reduced()){setData('exhibitMode','fallback');placeSceneControls(null,boardState,false);tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0];ripple2=[0,0,3,0]}if(!reduced()&&renderer&&root.dataset.exhibitBroken!=='true')setData('exhibitMode',continuous()?'cinematic':'fallback');onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});
  root.dataset.renderer='boot';onScroll();if(!initGPU())fallback();

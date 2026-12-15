@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowServicePoints,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowServicePoints,exhibitStoryboard,meadowExhibit,exhibitCamera,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -133,3 +133,22 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
  assert.deepEqual(forward,backward.reverse());
 }
 console.log('Chapter approach rail is continuous and deterministic across portrait and desktop');
+for(const [w,h] of [[1440,810],[390,844],[844,390]]){
+ const marks=[h,h*2.10,h*3.20];
+ assert.equal(exhibitStoryboard(h*1.55,marks,h).index,-1);
+ const states=marks.map((m,i)=>{
+  const c=exhibitStoryboard(m,marks,h);
+  assert.deepEqual(c,{index:i,lift:1,approach:1,distance:0});
+  assert.ok(Math.abs(exhibitStoryboard(m-.36*h,marks,h).lift-exhibitStoryboard(m+.36*h,marks,h).lift)<1e-12);
+  const a=meadowExhibit(i,0),b=meadowExhibit(i,1);
+  assert.equal(a.x,b.x);assert.equal(a.z,b.z);assert.ok(a.bottom<a.ground&&b.bottom>b.ground);
+  const base=meadowCamera(w,h,0,0,1.15,5),next=exhibitCamera(base,i,c.approach);
+  assert.ok(next.z>base.z&&next.y<base.y);
+  assert.equal(exhibitCamera(base,i,0),base);
+  const center=project(next,b.x,b.bottom+b.height*.5,b.z);
+  assert.ok(center&&center[0]>0&&center[0]<w&&center[1]>0&&center[1]<h);
+  return b.tile;
+ });
+ assert.equal(new Set(states).size,3);
+}
+console.log('Exhibits: three unique world objects, blank handoffs, reversible camera and framing');

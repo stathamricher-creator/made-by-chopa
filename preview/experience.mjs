@@ -73,7 +73,7 @@ const choreograph=()=>{
    for(const scene of scenes){
     const top=documentTop(scene)-window.scrollY,bottom=top+scene.offsetHeight;
     const rise=still?0:ease((h*.94-top)/(h*.36))*ease((bottom-h*.12)/(h*.32));
-    const chapter={works:1,services:2,process:3}[scene.dataset.motionScene]||0;
+    const chapter={services:2,process:3}[scene.dataset.motionScene]||0;
     if(chapter&&rise>amount){chosen=chapter;amount=rise;}
    }
    state(root,'worldBoardChapter',String(chosen));state(root,'worldBoardRise',amount.toFixed(3));

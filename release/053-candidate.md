@@ -1,0 +1,4 @@
+# 0.53 · Sequential exhibits
+- One project occupies the live meadow at a time. Accounting uses a wide archive, Atelier Noir an upright phone-like artefact, and CHOPA a panoramic field exhibit. Every installation uses local images of the real project. No projected arrow covers the artwork: each accessible project action lives in a restrained lower-third caption.
+- Native scroll derives the camera's approach and departure and sinks the outgoing exhibit into its terrain anchor before raising the next. The existing night sky, touch response and service actions remain. Close petals gain more subdued folds and varied pearl-blue emission without adding geometry or texture fetches.
+- A motion pause, reduced motion or missing WebGL preserves the readable original cards. 0.52 mobile performance PR #2 stays separate pending browser results. This version does not claim physical iPhone performance or acceptance against the source reference.

@@ -172,6 +172,15 @@ void main(){
     float blueShift=.5+.5*sin(vPhase+vUV.x*2.7);
     color+=close*(vec3(.025,.22,.48)*branch*.24+mix(vec3(.09,.24,.63),vec3(.18,.50,.75),blueShift)*satin*.34);
     color*=1.-close*.11*smoothstep(.25,.89,across)*(1.-contour);
+    // Accent veins vary by individual plant. Restrict the added detail to
+    // true near geometry, where the curved petal normal actually reads.
+    float opal=clamp(.65+.45*sin(vPhase*.93+vAge*6.4),0.,1.);
+    float velvet=smoothstep(.19,.62,root)*(1.-smoothstep(.72,1.,vUV.x));
+    float innerLight=smoothstep(.16,.33,vUV.x)*(1.-smoothstep(.41,.69,vUV.x));
+    color*=1.-close*.15*velvet*(1.-satin);
+    vec3 pearl=mix(vec3(.045,.27,.54),vec3(.18,.13,.43),opal*.72);
+    color+=close*pearl*(.34*transmitted+.13*innerLight*(.65+.35*pulse)+.22*satin);
+
    }
   }else if(vType<2.5){
    vec3 base=vType<1.5?vec3(.012,.035,.105):vec3(.023,.08,.23);

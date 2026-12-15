@@ -215,6 +215,33 @@ export function meadowBoards(chapter,rise=1){
  });
 }
 
+// The exhibit stays world-anchored. Its entry, pause and exit are controlled
+// by the scroll distance between the viewport center and the editorial beat.
+export function exhibitStoryboard(position,beats,viewport){
+ const v=Math.max(1,viewport),limit=v*.54;
+ let index=-1,distance=Infinity;
+ for(let i=0;i<beats.length;i++){const d=position-beats[i];if(Math.abs(d)<Math.abs(distance)){index=i;distance=d;}}
+ if(index<0||Math.abs(distance)>=limit)return {index:-1,lift:0,approach:0,distance:0};
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ const k=Math.abs(distance)/limit;
+ return {index,lift:1-ease((k-.45)/.55),approach:1-ease(k),distance:distance/limit};
+}
+export function meadowExhibit(index,rise){
+ const id=Math.max(0,Math.min(2,index|0)),data=[
+  {x:-.25,z:10.4,width:4.2,height:3.18,yaw:.14,tile:6},
+  {x:.26,z:10.1,width:3.08,height:4.28,yaw:-.17,tile:7},
+  {x:-.08,z:10.6,width:4.62,height:3.11,yaw:.065,tile:0}
+ ][id];
+ const lift=Math.max(0,Math.min(1,rise)),ground=cinematicHeight(data.x,data.z);
+ return {...data,ground,bottom:ground+.43-(1-lift)*(data.height+.73),rise:lift};
+}
+export function exhibitCamera(cam,index,approach){
+ if(index<0||approach<=0)return cam;
+ const p=Math.max(0,Math.min(1,approach)),b=meadowExhibit(index,1);
+ return {...cam,x:cam.x*(1-.64*p)+b.x*.77*p,z:cam.z+2.55*p,y:cam.y-1.42*p,
+  pitch:cam.pitch-.025*p,f:cam.f*(1+.045*p)};
+}
+
 export function meadowFlight(cam,chapter,time,still=false){
  if(still)return cam;
  const p=2*Math.PI*((Number.isFinite(time)?time:0)%24)/24;
