@@ -226,6 +226,13 @@ export function meadowBoards(chapter,rise=1){
  });
 }
 
+// Four reversible process stations share the existing physical stage. The
+// scroll timeline is continuous; there is no independent animation timer.
+export function processStations(rise,progress){
+ const q=Math.max(0,Math.min(1,Number.isFinite(rise)?rise:0)),p=Math.max(0,Math.min(1,Number.isFinite(progress)?progress:0));
+ return Array.from({length:4},(_,i)=>{const a=Math.max(0,Math.min(1,(q-i*.105)/.68));const entry=a*a*(3-2*a);const b=Math.max(0,Math.min(1,(p*1.35-i*.19)/.55));const build=b*b*(3-2*b);return {entry,build,side:i%2?1:-1};});
+}
+
 // The exhibit stays world-anchored. Its entry, pause and exit are controlled
 // by the scroll distance between the viewport center and the editorial beat.
 export function exhibitStoryboard(position,beats,viewport){

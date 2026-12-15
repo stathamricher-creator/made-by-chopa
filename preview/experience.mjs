@@ -70,14 +70,15 @@ const choreograph=()=>{
   // The editorial slot drives a physical installation in the existing scene.
   // Choose only one installation; preserve native document and keyboard navigation.
   if(isNative()){
-   let chosen=0,amount=0;
+   let chosen=0,amount=0,processPhase=0;
    for(const scene of scenes){
     const top=documentTop(scene)-window.scrollY,bottom=top+scene.offsetHeight;
     const rise=still?0:ease((h*.94-top)/(h*.36))*ease((bottom-h*.12)/(h*.32));
     const chapter={services:2,process:3}[scene.dataset.motionScene]||0;
     if(chapter&&rise>amount){chosen=chapter;amount=rise;}
+    if(chapter===3)processPhase=still?0:ease((h*.94-top)/Math.max(h*.58,scene.offsetHeight*.82));
    }
-   state(root,'worldBoardChapter',String(chosen));state(root,'worldBoardRise',amount.toFixed(3));
+   state(root,'worldBoardChapter',String(chosen));state(root,'worldBoardRise',amount.toFixed(3));state(root,'worldProcessPhase',processPhase.toFixed(3));
   }
   if(process&&steps.length){
    const stage=root.dataset.navigation==='stage',y=window.scrollY;

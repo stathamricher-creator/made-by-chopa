@@ -49,6 +49,10 @@ with sync_playwright() as p:
                 if version=='candidate' and width<700:
                     assert stats['scale']>=1.84,stats
                 report.append({'stem':stem,'case':key,'stats':stats})
+            if version=='candidate':
+                page.locator('.process-scene').evaluate("e=>{const r=e.getBoundingClientRect();scrollBy({top:r.top+r.height*.5-innerHeight*.5,behavior:'instant'})}")
+                wait(page,"()=>{const d=document.documentElement.dataset;return d.sceneBoardChapter==='3'&&Number(d.sceneBoardRise)>.15&&Number(d.sceneProcessAssembly)>.10&&Number(d.sceneBoardTriangles)>0}")
+                report.append({'stem':stem,'case':'process-assembly','stats':snap(page,stem+'-process')})
             assert not errors,errors
             ctx.close()
     (OUT/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)

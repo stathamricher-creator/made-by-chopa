@@ -2,7 +2,7 @@
 import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs';
 import {createPollen} from './pollen.mjs';
 import {createMeadow} from './meadow.mjs';
-import {cinematicHeight,meadowBoards,meadowExhibit} from './field-layout.mjs';
+import {cinematicHeight,meadowBoards,meadowExhibit,processStations} from './field-layout.mjs';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */
@@ -95,7 +95,12 @@ function makeBoardAtlas(onChange,onExhibit){
    for(let j=0;j<labels.length;j++){const y=165+j*76;g.strokeStyle='#89b9ff66';g.beginPath();g.moveTo(22,y+51);g.lineTo(234,y+51);g.stroke();g.fillStyle='#e3f0ff';g.font='bold 17px Arial';g.fillText(labels[j],22,y+25,212);}
   }else if(i<6){
    const labels=i===4?['01','Задача и идея','02','Дизайн']:['03','Разработка','04','Готовый проект'];
-   for(let j=0;j<2;j++){const y=175+j*139;g.fillStyle='#8cc6ff';g.font='bold 43px Arial';g.fillText(labels[j*2],22,y+24);g.fillStyle='#eff6ff';g.font='bold 20px Arial';g.fillText(labels[j*2+1],22,y+58,212);g.strokeStyle='#82b9ff66';g.beginPath();g.moveTo(22,y+82);g.lineTo(234,y+82);g.stroke();}
+   for(let j=0;j<2;j++){const y=175+j*139;g.fillStyle='#8cc6ff';g.font='bold 43px Arial';g.fillText(labels[j*2],22,y+24);g.fillStyle='#eff6ff';g.font='bold 20px Arial';g.fillText(labels[j*2+1],22,y+58,212);g.strokeStyle='#82b9ff66';g.beginPath();g.moveTo(22,y+82);g.lineTo(234,y+82);g.stroke();
+    const cx=207,cy=y+12;g.strokeStyle='#a1d9ff';g.lineWidth=1.2;g.beginPath();const k=(i-4)*2+j;
+    if(k===0){g.arc(cx,cy,11,0,Math.PI*2);g.moveTo(cx-15,cy);g.lineTo(cx+15,cy);g.moveTo(cx,cy-15);g.lineTo(cx,cy+15);}
+    else if(k===1){g.rect(cx-12,cy-10,24,20);g.moveTo(cx-12,cy-4);g.lineTo(cx+12,cy-4);g.moveTo(cx-3,cy-4);g.lineTo(cx-3,cy+10);}
+    else if(k===2){g.moveTo(cx-14,cy);g.lineTo(cx,cy-9);g.lineTo(cx+14,cy);g.lineTo(cx,cy+9);g.closePath();g.moveTo(cx-14,cy+7);g.lineTo(cx,cy+16);g.lineTo(cx+14,cy+7);}
+    else{g.arc(cx,cy,12,0,Math.PI*2);g.moveTo(cx-6,cy);g.lineTo(cx-1,cy+5);g.lineTo(cx+7,cy-5);}g.stroke();}
   }else{
    g.beginPath();g.arc(128,250,77,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(65,250);g.lineTo(191,250);g.moveTo(128,187);g.lineTo(128,313);g.stroke();
   }
@@ -168,8 +173,8 @@ function createBoardRenderer(gl,compile){
   finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.activeTexture(gl.TEXTURE0);}
  }
  let key='',count=0,activeTexture=false,boardCapacity=0;
- function build(chapter,rise,exhibit){
-  const vertices=[];
+ function build(chapter,rise,exhibit,progress=0){
+  const vertices=[],stations=chapter===3&&exhibit<0?processStations(rise,progress):null;
   for(const b of exhibit>=0?[meadowExhibit(exhibit,rise)]:meadowBoards(chapter,rise)){
    const c=Math.cos(b.yaw),s=Math.sin(b.yaw);
    const p=(x,y,z)=>[b.x+x*c+z*s,y,b.z-x*s+z*c];
@@ -248,6 +253,18 @@ function createBoardRenderer(gl,compile){
     quad(world(chamfer[i]),world(chamfer[j]),world(back[j]),world(back[i]),1);
     vertices.push(...p(0,y+b.height*.5,.115),0,0,1,...world(back[j]),0,0,1,...world(back[i]),0,0,1);
    }
+   // Thin luminous assembly schematics rise alongside the process boards.
+   // They share world projection, occlusion, the existing vertex batch and bloom.
+   if(stations){const pair=b.tile===4?0:2;
+    for(let j=0;j<2;j++){const st=stations[pair+j];if(st.entry<.005)continue;
+     const sign=b.tile===4?-1:1,span=.43+.20*j,xx=sign*(w+.15+.09*j+.24*(1-st.entry));
+     const yy=y+b.height*(.68-j*.30)-.65*(1-st.entry),zz=-.04-.08*j;
+     const segment=(ax,ay,bx,by,f=1)=>{const ex=ax+(bx-ax)*f,ey=ay+(by-ay)*f,len=Math.hypot(ex-ax,ey-ay);if(len<.002)return;const nx=-(ey-ay)/len*.009,ny=(ex-ax)/len*.009;quad(p(ax+nx,ay+ny,zz),p(ex+nx,ey+ny,zz),p(ex-nx,ey-ny,zz),p(ax-nx,ay-ny,zz),10);};
+     segment(sign*w,yy,xx,yy,st.entry);const a=xx,bx=xx+sign*span*st.entry;
+     segment(a,yy-.20,bx,yy-.20,st.build);segment(bx,yy-.20,bx,yy+.20,st.build);segment(bx,yy+.20,a,yy+.20,st.build);segment(a,yy+.20,a,yy-.20,st.build);
+     if(st.build>.03){const m=(a+bx)*.5;segment(a,yy,m,yy+.12,st.build);segment(m,yy+.12,bx,yy,st.build);}
+    }
+   }
    if(b.rise>.045){
     const foot=b.ground-.09,stand=Math.max(foot+.08,y+.12);
     // One embedded tapered mount, with a quiet blue seam at the root.
@@ -278,10 +295,10 @@ function createBoardRenderer(gl,compile){
   }
   const data=new Float32Array(vertices);gl.bindBuffer(gl.ARRAY_BUFFER,vb);if(data.byteLength>boardCapacity){gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);boardCapacity=data.byteLength;}else if(data.length)gl.bufferSubData(gl.ARRAY_BUFFER,0,data);count=data.length/6;
  }
- return {draw(cam,chapter,rise,time,exhibit=-1){
+ return {draw(cam,chapter,rise,time,exhibit=-1,processProgress=0){
   if(!(rise>.003&&chapter>=1&&chapter<=4))return 0;
-  const n=Math.round(chapter),q=Math.round(rise*1000)/1000,next=n+':'+q+':'+exhibit;
-  if(next!==key){build(n,q,exhibit);key=next;}
+  const n=Math.round(chapter),q=Math.round(rise*1000)/1000,phase=n===3&&exhibit<0?Math.round(processProgress*120)/120:0,next=n+':'+q+':'+exhibit+':'+phase;
+  if(next!==key){build(n,q,exhibit,phase);key=next;}
   gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.atlas,0);
   if(atlasDirty){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,atlas);atlasDirty=false}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}}
   const hi=exhibit>=0?caseTexture(exhibit):null,tile=exhibitSources[exhibit]?.tile??0;
@@ -500,7 +517,7 @@ export function createRenderer(canvas,groups,meshFactory){
   let groundTriangles=0;
   if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}
   let boardTriangles=0;
-  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time,optics.boards.exhibit)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
+  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time,optics.boards.exhibit,optics.boards.processProgress??0)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
   const cpuCull=optics.cpuCull===true&&optics.cull===true;
   if(cpuCull){const ox=cam.f/cam.aspect,oy=cam.f;cpuView.set([cam.x,cam.y,cam.z,Math.cos(cam.pitch),Math.sin(cam.pitch),ox,oy,Math.sqrt(1+ox*ox),Math.sqrt(1+oy*oy)]);}
   const cached=cpuCull&&optics.cacheCull===true;updateFrustum(cam,cached);

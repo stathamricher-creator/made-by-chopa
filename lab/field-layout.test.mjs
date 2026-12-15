@@ -223,3 +223,7 @@ for(const [w,h] of [[320,568],[390,844],[430,932],[1440,810]])for(let id=0;id<3;
  assert(spanX>w*.65||spanY>h*.55);
 }
 console.log('Petal-level arrival and full artwork framing across four viewports');
+
+// Reversible spatial assembly is monotone and has no hidden temporal state.
+{const {processStations}=await import('./field-layout.mjs');const timeline=Array.from({length:101},(_,i)=>i/100);const forward=timeline.map(t=>processStations(t,t));assert.deepEqual(forward,timeline.slice().reverse().map(t=>processStations(t,t)).reverse());assert(forward[0].every(s=>s.entry===0&&s.build===0));assert(forward[100].every(s=>s.entry===1&&s.build===1));for(let i=1;i<forward.length;i++)for(let j=0;j<4;j++){assert(forward[i][j].entry>=forward[i-1][j].entry);assert(forward[i][j].build>=forward[i-1][j].build);}}
+console.log('Spatial process stations: deterministic reversible rise and four sequential assembly phases');

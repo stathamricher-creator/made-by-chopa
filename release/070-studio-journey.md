@@ -1,0 +1,3 @@
+# 0.70 Studio Journey — combined 0.69 + 0.70
+
+All Celestial Studio changes retained. Added four reversible world-space process schematics that assemble alongside the physical boards using their existing GPU batch, depth and bloom. Distinct process icons are drawn into the existing texture atlas, with no fabricated metrics or changed source screenshots. One continuous scroll-driven timeline; quantized geometry cache avoids repeated rebuilds at rest. Numerical regression checks deterministic reversibility; browser captures now include the process installation. No reduction in flowers, geometry, texture sizes or render scale. Target 60 FPS on physical iPhone remains unverified.
