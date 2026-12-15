@@ -246,9 +246,10 @@ export function meadowExhibit(index,rise){
   {x:.28,z:10.05,width:2.40,height:4.33,yaw:-.19,tile:7},
   {x:-.04,z:10.5,width:5.03,height:2.32,yaw:.095,tile:0}
  ][id];
- const lift=Math.max(0,Math.min(1,rise)),ground=cinematicHeight(data.x,data.z);
- const unfurl=1-lift,side=id===1?-1:1;
- return {...data,yaw:data.yaw+side*.44*unfurl*unfurl,ground,bottom:ground+.82+unfurl*.13,rise:lift};
+ const lift=Math.max(0,Math.min(1,rise)),unfurl=1-lift,side=id===1?-1:1;
+ const z=data.z+2.35*unfurl*unfurl,ground=cinematicHeight(data.x,z);
+ // The aperture starts small among the flowers and travels forward while rising.
+ return {...data,z,yaw:data.yaw+side*.44*unfurl*unfurl,ground,bottom:ground+.82-(data.height*.5+.32)*unfurl,rise:lift};
 }
 // Stationary endpoints prevent abrupt lens velocity on entering/leaving a shot.
 export function exhibitEase(approach){
@@ -259,27 +260,28 @@ export function exhibitCamera(cam,index,approach){
  if(index<0||approach<=0)return cam;
  const p=exhibitEase(approach),b=meadowExhibit(index,1);
  const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
- const arc=Math.sin(Math.PI*p)**2*(index===1?-.53:.45)*(1-.32*portrait);
- // A portrait close shot must not be a bird's-eye view of a carpet.
- // Keep the sculpture in the upper middle while the eye returns to petal height.
- const mobile=portrait*portrait;
- const x=cam.x*(1-.64*p)+b.x*.77*p+arc;
- const z=cam.z+([2.63,2.38,2.48][index]+mobile*[.48,1.42,.42][index])*p;
- const lowY=Math.min(cam.y-1.42,b.ground+3.45);
- const y=cam.y+(cam.y-1.42+(lowY-(cam.y-1.42))*mobile-cam.y)*p;
- const f=cam.f*(1+(.045+.09*mobile)*p),dy=b.bottom+b.height*.53-y,dz=Math.max(.4,b.z-z);
- const framedPitch=Math.atan2(dy,dz)-Math.atan((portrait>.60?.22:.21)/f);
- const shot={...cam,x,y,z,f,pitch:cam.pitch+(framedPitch-cam.pitch)*p*(.50+.50*mobile)};
- if(portrait>0){
-  // Include the sculpture's side arms in framing, not just its glass panel.
-  const extent=b.width*[.73,.65,.76][index];let screenHalf=1;
-  for(const side of [-1,1])for(const yy of [b.bottom,b.bottom+b.height]){
-   const q=project(shot,b.x+side*extent,yy,b.z-.24);
-   if(q)screenHalf=Math.max(screenHalf,Math.abs(q[0]-shot.width*.5));
-  }
-  shot.f*=1-p*(1-Math.min(1,shot.width*.46/screenHalf));
+ const arc=Math.sin(Math.PI*p)**2*(index===1?-.46:.42)*(1-.32*portrait);
+ // Descend first, then travel forward at petal height, with a physically framed arrival.
+ const descent=exhibitEase(Math.min(1,p/.58));
+ const targetZ=b.z-[4.85,5.25,4.90][index];
+ const x=cam.x+(b.x-cam.x)*p+arc,z=cam.z+(targetZ-cam.z)*p;
+ const lowY=cinematicHeight(x,z)+1.32;
+ const y=cam.y+(lowY-cam.y)*descent;
+ const aimY=b.bottom+b.height*.5;
+ const targetY=cinematicHeight(b.x,targetZ)+1.32;
+ const targetPitch=Math.atan2(aimY-targetY,b.z-targetZ)-.095;
+ // Fit the true four corners of the work, rather than its decorative halo.
+ const frame={...cam,x:b.x,y:targetY,z:targetZ,pitch:targetPitch,f:1};
+ let fit=3.15;
+ for(const side of [-1,1])for(const yy of [b.bottom,b.bottom+b.height]){
+  const bx=side*b.width*.5;
+  const q=project(frame,b.x+bx*Math.cos(b.yaw)-.054*Math.sin(b.yaw),yy,b.z-bx*Math.sin(b.yaw)-.054*Math.cos(b.yaw));
+  if(!q)continue;
+  const dx=Math.abs(q[0]-cam.width*.5),dy=q[1]-cam.height*.5;
+  fit=Math.min(fit,cam.width*.465/Math.max(1,dx),(dy<0?.42:.30)*cam.height/Math.max(1,Math.abs(dy)));
  }
- return shot;
+ const pitch=cam.pitch+(Math.atan2(aimY-y,Math.max(.4,b.z-z))-.095-cam.pitch)*descent;
+ return {...cam,x,y,z,pitch,f:cam.f+(fit-cam.f)*p};
 }
 
 export function meadowFlight(cam,chapter,time,still=false,focus=0){

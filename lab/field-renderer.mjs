@@ -32,7 +32,7 @@ void main(){
  float glow=.80+.20*sin(clock*1.35+world.x*.64);
  float sweep=exp(-pow((world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57,2.0));
  if(material>5.5){
-  if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.039,.08,.113)*(sweep*.31+edge*.32);}
+  if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.019,.04,.056)*(sweep*.18+edge*.18);}
   else if(material<7.5){col=mix(vec3(.10,.19,.30),vec3(.63,.78,.92),.25+.48*edge)*(.90+.10*glow);}
   else if(material<8.5){col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
   else{
@@ -134,7 +134,7 @@ function createBoardRenderer(gl,compile){
   if(caseTextures.has(index))return caseTextures.get(index);
   const item=exhibitSources[index],img=item&&caseImages.get(item.file);
   if(!img)return null;
-  const c=document.createElement('canvas');c.width=item.width;c.height=item.height;
+  const c=document.createElement('canvas');const density=Math.min(1.5,Math.max(1,Math.min(img.naturalWidth/item.width,img.naturalHeight/item.height)));c.width=Math.round(item.width*density);c.height=Math.round(item.height*density);
   const g=c.getContext('2d');if(!g)return null;
   // Same tile coordinate system, border and contain fit as the original atlas.
   g.scale(c.width/256,c.height/512);g.fillStyle='#061320';g.fillRect(0,0,256,512);

@@ -32,7 +32,7 @@ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=p
 }
 /* Type sits in a small lower-third, never in front of the project image. */
 html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{
- bottom:10svh;width:min(100%,29rem);padding:11px 54px 12px 10px;
+ bottom:5svh;width:min(100%,29rem);padding:11px 54px 12px 10px;
  background:linear-gradient(90deg,#050c18dd, #050c1800);
  box-shadow:none;border-top:1px solid #a9d8fa64
 }

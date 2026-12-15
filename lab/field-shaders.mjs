@@ -195,7 +195,7 @@ void main(){
      float lip=contour*(.35+.65*edgeLight);
      float valley=fold*(1.-.55*root);
      color*=1.-close*(.19*valley+.075*(1.-root));
-     color+=close*(vec3(.036,.16,.34)*(silk*.42+midrib*.23)+vec3(.065,.24,.39)*lip*.36+vec3(.035,.12,.19)*tip*contour*.16);
+     color+=close*(vec3(.036,.16,.34)*(silk*.42+midrib*.23)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16);
     }
    }
   }else if(vType<2.5){

@@ -1,7 +1,7 @@
 name: Retina visual comparison
 on:
   push:
-    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light']
+    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,9 +20,11 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 99af35b30afde1c43a0a2ef4569cb84d6db425a8
+          ref: b338b50a1701441b4eb609b1223c3c71292f531a
           path: baseline
           persist-credentials: false
+      - name: Verify reversible camera and framing
+        run: node candidate/lab/field-layout.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

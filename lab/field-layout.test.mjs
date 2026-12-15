@@ -141,7 +141,7 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
   assert.deepEqual(c,{index:i,lift:1,approach:1,distance:0});
   assert.ok(Math.abs(exhibitStoryboard(m-.36*h,marks,h).lift-exhibitStoryboard(m+.36*h,marks,h).lift)<1e-12);
   const a=meadowExhibit(i,0),b=meadowExhibit(i,1);
-  assert.equal(a.x,b.x);assert.equal(a.z,b.z);assert.ok(a.bottom>a.ground&&b.bottom>b.ground);
+  assert.equal(a.x,b.x);assert.ok(a.z>b.z+2&&b.bottom>b.ground);assert.ok(a.bottom+a.height*.5>a.ground);
   const base=meadowCamera(w,h,0,0,1.15,5),next=exhibitCamera(base,i,c.approach);
   assert.ok(next.z>base.z&&next.y<base.y);
   assert.equal(exhibitCamera(base,i,0),base);
@@ -212,3 +212,14 @@ for(const [w,h] of [[320,568],[390,844],[430,932]])for(let id=0;id<3;id++){
  assert(top&&bottom&&top[1]<bottom[1]&&top[1]>-h*.15&&bottom[1]<h*.87);
 }
 console.log('Portrait exhibit descends from crane height to a closer low-angle composition.');
+
+for(const [w,h] of [[320,568],[390,844],[430,932],[1440,810]])for(let id=0;id<3;id++){
+ const base=meadowFlight(meadowCamera(w,h,0,0,1.15,5),1.15,4),b=meadowExhibit(id,1),c=exhibitCamera(base,id,1);
+ assert(Math.abs(c.y-cinematicHeight(c.x,c.z)-1.32)<.001);
+ const early=exhibitCamera(base,id,.5);assert(early.y<base.y-1);
+ const pts=[];for(const side of [-1,1])for(const yy of [b.bottom,b.bottom+b.height]){const x=side*b.width*.5;pts.push(project(c,b.x+x*Math.cos(b.yaw)-.054*Math.sin(b.yaw),yy,b.z-x*Math.sin(b.yaw)-.054*Math.cos(b.yaw)));}
+ assert(pts.every(q=>q&&q[0]>w*.025&&q[0]<w*.975&&q[1]>h*.05&&q[1]<h*.83));
+ const spanX=Math.max(...pts.map(q=>q[0]))-Math.min(...pts.map(q=>q[0]));const spanY=Math.max(...pts.map(q=>q[1]))-Math.min(...pts.map(q=>q[1]));
+ assert(spanX>w*.65||spanY>h*.55);
+}
+console.log('Petal-level arrival and full artwork framing across four viewports');
