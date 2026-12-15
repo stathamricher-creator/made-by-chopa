@@ -1,0 +1,51 @@
+name: Extract verified Genesis portrait
+on:
+  push:
+    branches: ['assets/0.81-genesis-portrait']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  portrait:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: luminous-art-chromium
+          run-id: 49535900538
+          github-token: ${{ github.token }}
+          path: /tmp/genesis-art
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Extract full-resolution real site captures
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import json,hashlib
+          src=Path('/tmp/genesis-art')
+          out=Path('preview/assets/cases')
+          items=[('chromium-1440-candidate-home.png','chopa-genesis-desktop.jpg',1440,810),('chromium-390-candidate-home.png','chopa-genesis-mobile.jpg',390,844)]
+          images={}
+          for source,name,minw,minh in items:
+              files=list(src.rglob(source))
+              assert len(files)==1, (source, files)
+              with Image.open(files[0]) as im:
+                  assert im.width>=minw and im.height>=minh, (source, im.size)
+                  im.convert('RGB').save(out/name,quality=96,subsampling=0,optimize=True)
+                  images[name]={'width':im.width,'height':im.height,'sha256':hashlib.sha256((out/name).read_bytes()).hexdigest()}
+          record={'source_commit':'b3e3db69aa3d2da61d8ccda08885f6c55c1664dd','workflow_run':49535900538,'artifact':16877394253,'images':images}
+          (out/'genesis-portrait.json').write_text(json.dumps(record,indent=2)+'\n')
+          print(json.dumps(record,indent=2))
+          PY
+      - name: Commit only portrait assets on this staging branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add preview/assets/cases/chopa-genesis-desktop.jpg preview/assets/cases/chopa-genesis-mobile.jpg preview/assets/cases/genesis-portrait.json
+          git commit -m "Extract original Genesis desktop and mobile captures"
+          git push origin HEAD:refs/heads/assets/0.81-genesis-portrait
