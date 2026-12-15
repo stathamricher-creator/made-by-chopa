@@ -1,0 +1,46 @@
+name: 0.53 mobile WebKit A/B and pixel parity
+on:
+  push:
+    branches: ['perf/0.53-webkit']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mobile-053-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8e876f4696f9d5618f83670797f0b445538c9f85
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.57.0
+          for f in /etc/apt/sources.list.d/*; do
+            if [ -f "$f" ] && grep -q 'packages.microsoft.com' "$f"; then sudo mv "$f" "$f.disabled"; fi
+          done
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: A/B 390px first paint, all exhibits, reverse, swipe, case and fixed-pixel parity
+        run: |
+          python -m http.server 8092 >/tmp/mobile-perf.log 2>&1 &
+          python candidate/tests/mobile_webkit_053.py ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-053-${{ matrix.browser }}
+          path: mobile-perf-results/

@@ -107,7 +107,7 @@ function createBoardRenderer(gl,compile){
  }catch(e){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture);throw e}
  finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f)}
  const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise'].map(k=>[k,gl.getUniformLocation(program,k)]));
- let key='',count=0;
+ let key='',count=0,boardCapacity=0;
  function build(chapter,rise,exhibit){
   const vertices=[];
   for(const b of exhibit>=0?[meadowExhibit(exhibit,rise)]:meadowBoards(chapter,rise)){
@@ -179,7 +179,15 @@ function createBoardRenderer(gl,compile){
     }
    }
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);count=vertices.length/6;
+  const data=new Float32Array(vertices);
+  gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+  // Keep the original geometry and active range; grow storage only when needed.
+  if(data.byteLength>boardCapacity){
+   gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);boardCapacity=data.byteLength;
+  }else if(data.length){
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,data);
+  }
+  count=data.length/6;
  }
  return {draw(cam,chapter,rise,time,exhibit=-1){
   if(!(rise>.003&&chapter>=1&&chapter<=4))return 0;
@@ -208,7 +216,14 @@ export function createRenderer(canvas,groups,meshFactory){
   const buffer=(target,data)=>{const b=gl.createBuffer();resources.push(['buffer',b]);gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
   const attr=(loc,n,data)=>{buffer(gl.ARRAY_BUFFER,data);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0)};
   attr(0,3,mesh.positions);attr(1,3,mesh.normals);attr(2,2,mesh.uvs);attr(3,1,Float32Array.from(mesh.materials));
-  const instances=Float32Array.from(g.plants.flatMap(p=>[p.x,p.y,p.z,p.size,p.rotation,p.tilt,p.phase,p.age,p.color]));
+  // Same nine attributes, order and Float32 conversion, without temporary arrays.
+  const instances=new Float32Array(g.plants.length*9);
+  let offset=0;
+  for(const p of g.plants){
+   instances[offset++]=p.x;instances[offset++]=p.y;instances[offset++]=p.z;
+   instances[offset++]=p.size;instances[offset++]=p.rotation;instances[offset++]=p.tilt;
+   instances[offset++]=p.phase;instances[offset++]=p.age;instances[offset++]=p.color;
+  }
   const instanceBuffer=buffer(gl.ARRAY_BUFFER,instances);
   for(const [loc,n,offset] of [[4,4,0],[5,4,16],[6,1,32]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset);gl.vertexAttribDivisor(loc,1)}
   buffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices);gl.bindVertexArray(null);
