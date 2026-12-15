@@ -1,4 +1,4 @@
-import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture} from './field-layout.mjs';
 import {createFlowerMesh} from './botanical-mesh.mjs';
 import {createRenderer} from './field-renderer.mjs';
 export function scrollState(scroll,heroHeight,reduced=false){
@@ -126,7 +126,7 @@ function mount(){
  function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,continuous()?(botanicalGroups??=groupBotanicalField(rows)):(groups??=groupField(rows)),createFlowerMesh);warmDone=false;warmAfter=0;canvas=gpuCanvas;ctx=null;failed=false;setData('exhibitBroken','false');setData('exhibitMode',continuous()?'cinematic':'fallback');exhibitAnchors=null;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
  function paint2D(cam,t,flow,wake=0,direction=0){ctx.clearRect(0,0,canvas.width,canvas.height);const ground=ctx.createLinearGradient(0,cam.height*.46,0,cam.height);ground.addColorStop(0,'#090a1600');ground.addColorStop(.24,'#131522c0');ground.addColorStop(1,'#080e13');ctx.fillStyle=ground;ctx.fillRect(0,cam.height*.46,cam.width,cam.height*.54);let visible=0;
   for(const p of ordered){const d=flow?.energy>0?(p.z+flow.sign*p.x*.16-(3+flow.phase*26))/5.5:0,gust=flow?.energy>0?flow.energy/(1+d*d*2+d*d*d*d):0,wind=Math.sin(t*.78+p.phase+p.x*.16)*.065+Math.sin(t*.37+p.z*.27)*.025 +gust*(flow?.sign||0)*.35,dx=(p.x-cam.x)/3.8,dz=(p.z-cam.z-3.1)/3.2,near=wake>0?wake/(1+2*(dx*dx+dz*dz)):0,q=project(cam,p.x+(wind+near*Math.max(-1,Math.min(1,dx*2))*.4)*p.size,p.y+p.size*(.65+.08*gust),p.z+near*direction*.12);if(!q)continue;
-   if(continuous()&&!reduced()&&(weight>.02||ripple[3]>.01||ripple2[3]>.01)){const nx=q[0]/cam.width*2-1,ny=1-q[1]/cam.height*2,dx=nx-ix,dy=ny-iy;let push=Math.exp(-(dx*dx+dy*dy)*9)*weight;for(const w of [ripple,ripple2]){if(w[3]>0){const d=(Math.hypot((nx-w[0])*cam.aspect,ny-w[1])-w[2]*1.10)/.22;push+=Math.exp(-d*d-w[2]*.7)*w[3]}}q[0]+=Math.max(-1,Math.min(1,dx*3))*push*14;q[1]-=Math.min(1,push)*7;}
+   if(continuous()&&!reduced()&&(weight>.02||ripple[3]>.01||ripple2[3]>.01)){const nx=q[0]/cam.width*2-1,ny=1-q[1]/cam.height*2,dx=nx-ix,dy=ny-iy;let push=Math.exp(-(dx*dx+dy*dy)*9)*weight;for(const w of [ripple,ripple2]){if(w[3]>0){push+=natureWave(Math.hypot((nx-w[0])*cam.aspect,ny-w[1]),w[2],w[3])}}q[0]+=Math.max(-1,Math.min(1,dx*3))*push*14;q[1]-=Math.min(1,push)*7;}
    const z=p.size*cam.f*cam.height*.5/q[2]*1.18;if(q[0]+z<0||q[0]-z>cam.width||q[1]+z<0||q[1]-z>cam.height)continue;
    ctx.globalAlpha=1-Math.max(0,Math.min(1,(q[2]-8)/84))*.60;const img=atlas[p.color][p.species];
    if(z>18){ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(p.tilt*.65+wind);ctx.drawImage(img,-z*.5,-z*.5,z,z*1.35);ctx.restore()}else ctx.drawImage(img,q[0]-z*.5,q[1]-z*.5,z,z*1.35);visible++;
@@ -226,7 +226,7 @@ function mount(){
  function point(e,down=false){
   if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage'&&!continuous())||dialogOpen)return;
   tx=e.clientX/Math.max(1,innerWidth)*2-1;ty=1-e.clientY/Math.max(1,innerHeight)*2;
-  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'||continuous()){px=tx;py=-ty;if(down||(performance.now()-lastRipple>250&&Math.hypot(tx-lastWaveX,ty-lastWaveY)>.3))pulse(tx,ty,down?1:.72)}}
+  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'||continuous()){px=tx;py=-ty;const elapsed=performance.now()-lastRipple,distance=Math.hypot((tx-lastWaveX)*innerWidth/Math.max(1,innerHeight),ty-lastWaveY);if(down||elapsed>285&&distance>.19)pulse(tx,ty,down?1:natureGesture(distance,elapsed))}}
   schedule()
  }
  function release(){tw=0;px=py=0;schedule()}

@@ -58,9 +58,13 @@ void main(){
  float nearInfluence=0.;if(uInteraction.z>0.)nearInfluence=exp(-dot(delta,delta)*9.)*uInteraction.z*(1.-smoothstep(8.,23.,depth));
  vec2 ratio=vec2(uOptics.y/uOptics.x,1.);
  float wavefront=0.,previous=0.;
- if(uRipple.w>0.){float d1=(length((screen-uRipple.xy)*ratio)-uRipple.z*1.10)/.22;wavefront=exp(-d1*d1)*exp(-uRipple.z*.70)*uRipple.w;}
- if(uRipple2.w>0.){float d2=(length((screen-uRipple2.xy)*ratio)-uRipple2.z*1.10)/.22;previous=exp(-d2*d2)*exp(-uRipple2.z*.70)*uRipple2.w;}
- float ripple=min(1.,wavefront+previous)*(1.-smoothstep(20.,58.,depth));
+ if(uRipple.w>0.){float age=uRipple.z;float d1=(length((screen-uRipple.xy)*ratio)-age*.92)/(.16+.075*age);wavefront=exp(-d1*d1)*exp(-age*.56)*(1.-smoothstep(2.15,3.,age))*uRipple.w;}
+ if(uRipple2.w>0.){float age=uRipple2.z;float d2=(length((screen-uRipple2.xy)*ratio)-age*.92)/(.16+.075*age);previous=exp(-d2*d2)*exp(-age*.56)*(1.-smoothstep(2.15,3.,age))*uRipple2.w;}
+ float reach=1.-smoothstep(20.,58.,depth);
+ float ripple=min(1.,wavefront+previous)*reach;
+ // Independent impulse origins: the older ring never snaps to the newest touch.
+ float rippleX=(clamp((screen.x-uRipple.x)*1.6,-.8,.8)*wavefront+clamp((screen.x-uRipple2.x)*1.6,-.8,.8)*previous)*reach;
+ float rippleY=(clamp((screen.y-uRipple.y)*1.6,-.8,.8)*wavefront+clamp((screen.y-uRipple2.y)*1.6,-.8,.8)*previous)*reach;
  // A broad crest passes through the valley in world coordinates, not through UI pixels.
  float crest=3.+uSceneFlow.x*26.;
  float dFlow=(aOrigin.z+uSceneFlow.z*aOrigin.x*.16-crest)/5.5;
@@ -73,12 +77,12 @@ void main(){
   wake=uMeadowWake.x*exp(-dz*dz-dx*dx);
  }
  response=clamp(nearInfluence*.95+ripple*.80+flow*.52+wake*.40,0.,1.);
- vFlow=clamp(flow+wake*.23,0.,1.);
+ vFlow=clamp(flow+wake*.23+ripple*.16,0.,1.);
  twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
  vResponse=response;vTwist=twist;
- wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
+ wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+rippleX*.66;
  // Keep a coherent travelling crest with independent flower phases.
- side+=ripple*.24+flow*(.48+.13*proximity*local)+wake*.34*uMeadowWake.y;
+ side+=ripple*.12+rippleY*.18+flow*(.48+.13*proximity*local)+wake*.34*uMeadowWake.y;
  wind+=flow*uSceneFlow.z*(.46+.19*proximity*gust)+wake*clamp((aOrigin.x-uCamera.x)*.5,-1.,1.)*(.44+.10*local);
  vRipple=ripple;
  side+=nearInfluence*.09;
@@ -254,6 +258,8 @@ void main(){
  }
  color+=neon*vFlow*(uSprite?.28:(vType<.5?.47:.025));
  color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));
+ // The crest illuminates petal edges while leaving the white hearts intact.
+ color+=vec3(.055,.16,.29)*vRipple*(uSprite?.26:(vType<.5?.42:.06));
  if((!uSprite&&vType<.5)||(uSprite&&vUV.y>.45)){color.g+=vResponse*.13;}
  // Air perspective is world-anchored. A faint moonlit cobalt horizon
  // separates the distant banks without an opaque screen-space fog layer.
@@ -306,9 +312,13 @@ void main(){
  float nearInfluence=0.;if(uInteraction.z>0.)nearInfluence=exp(-dot(delta,delta)*9.)*uInteraction.z*(1.-smoothstep(8.,23.,depth));
  vec2 ratio=vec2(uOptics.y/uOptics.x,1.);
  float wavefront=0.,previous=0.;
- if(uRipple.w>0.){float d1=(length((screen-uRipple.xy)*ratio)-uRipple.z*1.10)/.22;wavefront=exp(-d1*d1)*exp(-uRipple.z*.70)*uRipple.w;}
- if(uRipple2.w>0.){float d2=(length((screen-uRipple2.xy)*ratio)-uRipple2.z*1.10)/.22;previous=exp(-d2*d2)*exp(-uRipple2.z*.70)*uRipple2.w;}
- float ripple=min(1.,wavefront+previous)*(1.-smoothstep(20.,58.,depth));
+ if(uRipple.w>0.){float age=uRipple.z;float d1=(length((screen-uRipple.xy)*ratio)-age*.92)/(.16+.075*age);wavefront=exp(-d1*d1)*exp(-age*.56)*(1.-smoothstep(2.15,3.,age))*uRipple.w;}
+ if(uRipple2.w>0.){float age=uRipple2.z;float d2=(length((screen-uRipple2.xy)*ratio)-age*.92)/(.16+.075*age);previous=exp(-d2*d2)*exp(-age*.56)*(1.-smoothstep(2.15,3.,age))*uRipple2.w;}
+ float reach=1.-smoothstep(20.,58.,depth);
+ float ripple=min(1.,wavefront+previous)*reach;
+ // Independent impulse origins: the older ring never snaps to the newest touch.
+ float rippleX=(clamp((screen.x-uRipple.x)*1.6,-.8,.8)*wavefront+clamp((screen.x-uRipple2.x)*1.6,-.8,.8)*previous)*reach;
+ float rippleY=(clamp((screen.y-uRipple.y)*1.6,-.8,.8)*wavefront+clamp((screen.y-uRipple2.y)*1.6,-.8,.8)*previous)*reach;
  // A broad crest passes through the valley in world coordinates, not through UI pixels.
  float crest=3.+uSceneFlow.x*26.;
  float dFlow=(aOrigin.z+uSceneFlow.z*aOrigin.x*.16-crest)/5.5;
@@ -321,12 +331,12 @@ void main(){
   wake=uMeadowWake.x*exp(-dz*dz-dx*dx);
  }
  float response=clamp(nearInfluence*.95+ripple*.80+flow*.52+wake*.40,0.,1.);
- vFlow=clamp(flow+wake*.23,0.,1.);
+ vFlow=clamp(flow+wake*.23+ripple*.16,0.,1.);
  float twist=sin(uTime*.8+aPose.z)*.10 + response*.88*sin(uTime*2.+aPose.z*.65);
  vResponse=response;vTwist=twist;
- wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+clamp(screen.x-uRipple.x,-.8,.8)*ripple*.66;
+ wind+=clamp(delta.x*2.4,-.78,.78)*nearInfluence+rippleX*.66;
  // Keep a coherent travelling crest with independent flower phases.
- side+=ripple*.24+flow*(.48+.13*proximity*local)+wake*.34*uMeadowWake.y;
+ side+=ripple*.12+rippleY*.18+flow*(.48+.13*proximity*local)+wake*.34*uMeadowWake.y;
  wind+=flow*uSceneFlow.z*(.46+.19*proximity*gust)+wake*clamp((aOrigin.x-uCamera.x)*.5,-1.,1.)*(.44+.10*local);
  vRipple=ripple;
  side+=nearInfluence*.09;

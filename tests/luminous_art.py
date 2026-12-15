@@ -40,6 +40,12 @@ with sync_playwright() as p:
                 assert page.locator('#night-sky .astral-depth ellipse').count()==2
                 assert page.locator('.studio-process-labels text').count()==4
             report.append({'stem':stem,'home':home})
+            if version=='candidate':
+                page.evaluate("""()=>window.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',clientX:innerWidth*.45,clientY:innerHeight*.72,bubbles:true}))""")
+                wait(page,"()=>{const d=document.documentElement.dataset;return Number(d.sceneRippleStrength)>.5&&Number(d.sceneInteraction)>.02}")
+                report.append({'stem':stem,'case':'nature-touch','stats':snap(page,stem+'-touch')})
+                page.evaluate("""()=>window.dispatchEvent(new PointerEvent('pointerup',{pointerType:'touch',bubbles:true}))""")
+                wait(page,"()=>Number(document.documentElement.dataset.sceneRippleStrength)===0")
             for i,key in enumerate(['account','nails','chopa']):
                 action=page.locator('[data-project='+key+']')
                 # Capture a genuine mid-unfurl frame in the same scroll route.

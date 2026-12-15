@@ -1,7 +1,7 @@
 name: Retina visual comparison
 on:
   push:
-    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach', 'cinematic/0.63-botanical-cinema', 'cinematic/0.64-spatial-light', 'cinematic/0.65-living-choreography', 'cinematic/0.66-optical-finish', 'cinematic/0.67-performance-engine', 'cinematic/0.68-instance-engine', 'cinematic/0.69-celestial-studio', 'cinematic/0.70-studio-journey', 'cinematic/0.71-optical-service', 'cinematic/0.72-starlight', 'cinematic/0.73-render-core', 'cinematic/0.74-render-foundation', 'cinematic/0.75-celestial-odyssey', 'cinematic/0.76-astral-world']
+    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach', 'cinematic/0.63-botanical-cinema', 'cinematic/0.64-spatial-light', 'cinematic/0.65-living-choreography', 'cinematic/0.66-optical-finish', 'cinematic/0.67-performance-engine', 'cinematic/0.68-instance-engine', 'cinematic/0.69-celestial-studio', 'cinematic/0.70-studio-journey', 'cinematic/0.71-optical-service', 'cinematic/0.72-starlight', 'cinematic/0.73-render-core', 'cinematic/0.74-render-foundation', 'cinematic/0.75-celestial-odyssey', 'cinematic/0.76-astral-world', 'cinematic/0.77-living-nature']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: a04ae5590d393e524aeeb7aee5946fe1e37c9773
+          ref: 67ec93cd7a920d9cb0ebbc8c8f3cd5f7f90461ba
           path: baseline
           persist-credentials: false
       - name: Verify reversible camera and framing

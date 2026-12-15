@@ -234,3 +234,7 @@ console.log('Landscape nail case and phone reveal at fixed world anchors');
 
 assert(meadowBoards(2,1).every(b=>b.width>b.height));assert(meadowBoards(2,1)[1].bottom>meadowBoards(2,1)[0].bottom+1.5);
 console.log('Landscape staggered service installations');
+
+// Two-ring interaction envelope: bounded, smooth decay and independent origins.
+{const {natureWave,natureGesture}=await import('./field-layout.mjs');assert.equal(natureWave(0,0,1),1);assert.equal(natureWave(2.76,3,1),0);assert(natureWave(2.75,2.99,1)<.001);for(let age=0;age<3;age+=.025){const centre=age*.92;const peak=natureWave(centre,age,.8);assert(peak>=0&&peak<=.8);assert(peak>=natureWave(centre+.15,age,.8));}assert(natureGesture(.5,300)>natureGesture(.2,600));assert(natureGesture(99,1)<=.86);assert(natureGesture(0,1)>=.44);}
+console.log('Living Nature interaction: bounded travelling crest, smooth expiry and speed-sensitive gesture');

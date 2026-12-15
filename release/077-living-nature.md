@@ -1,0 +1,3 @@
+# 0.77 Living Nature
+
+Issue #6. Preserve 0.76 design, plant count, mesh detail, resolution and all draw passes. Two independent gesture wave origins prevent the older ring from changing direction when a new one starts. Age-dependent wave width, gradual expiry, speed-dependent swipe intensity, and restrained optical crest response make the meadow react coherently. The CPU reference is used by the fallback and numeric tests; both GPU motion paths use matching wave equations. Browser tests capture touch response and expiry. Compare to verified 0.76; no physical FPS claim. Keep unpublished until integrated 0.80.

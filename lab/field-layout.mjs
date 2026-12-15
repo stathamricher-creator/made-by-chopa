@@ -323,3 +323,14 @@ const CASE_ANCHORS=[['account',0,215,265],['nails',1,215,265],['chopa',1,215,426
 const SERVICE_ANCHORS=[['sites',0,52,425],['motion',1,207,425]];
 export const meadowCasePoints=(camera,rise)=>meadowActionPoints(camera,1,rise,CASE_ANCHORS);
 export const meadowServicePoints=(camera,rise)=>meadowActionPoints(camera,2,rise,SERVICE_ANCHORS);
+
+// CPU reference of the two-ring response; also used by the Canvas fallback.
+export function natureWave(distance,age,strength){
+ if(!Number.isFinite(distance)||!Number.isFinite(age)||!Number.isFinite(strength)||strength<=0||age<0||age>=3)return 0;
+ const t=Math.max(0,Math.min(1,(age-2.15)/.85)),fade=1-t*t*(3-2*t),d=(distance-age*.92)/(.16+.075*age);
+ return Math.exp(-d*d-age*.56)*fade*Math.min(1,strength);
+}
+export function natureGesture(distance,elapsed){
+ const d=Math.max(0,Number.isFinite(distance)?distance:0),ms=Math.max(1,Number.isFinite(elapsed)?elapsed:1);
+ return Math.max(.44,Math.min(.86,.48+.38*Math.min(1,d*260/ms)));
+}
