@@ -31,10 +31,23 @@ void main(){
  col=mix(col,vec3(.018,.035,.085),1.-exp(-max(0.,depth-8.)*.018));
  outColor=vec4(col,1.);
 }`;
-function makeBoardAtlas(){
+function makeBoardAtlas(onChange){
  const c=document.createElement('canvas');c.width=c.height=1024;
  const g=c.getContext('2d');if(!g)throw Error('board texture unavailable');
- const names=[['01 / PORTFOLIO','МОИ РАБОТЫ','DESKTOP / MOBILE'],['01 / DETAIL','ДИЗАЙН','FORM / MOTION'],['02 / SERVICES','УСЛУГИ','WEB / INTERFACE'],['02 / SYSTEM','РЕШЕНИЯ','DESIGN / DEVELOPMENT'],['03 / PROCESS','ПРОЦЕСС','IDEA / BUILD'],['03 / SYSTEM','ЭТАПЫ','01 / 02 / 03 / 04'],['04 / CONTACT','СВЯЗЬ','MADE BY CHOPA'],['04 / STUDIO','ПРОЕКТ','LET’S CREATE']];
+ const names=[['01 / CASE 01','БУХ-ИННОВАЦИЯ','КОРПОРАТИВНЫЙ САЙТ'],['01 / CASE 02—03','ATELIER NOIR','MADE BY CHOPA'],['02 / SERVICES','УСЛУГИ','САЙТЫ / СЕРВИСЫ'],['02 / EXPERIENCE','3D И АНИМАЦИЯ','ИНТЕРАКТИВ'],['03 / PROCESS','ОТ ИДЕИ','К ДИЗАЙНУ'],['03 / DELIVERY','К РЕЛИЗУ','РАЗРАБОТКА / QA'],['04 / CONTACT','СВЯЗЬ','MADE BY CHOPA'],['04 / STUDIO','ПРОЕКТ','LET’S CREATE']];
+ const previews=[
+  {file:'account-desktop.jpg',x:22,y:145,w:212,h:135},
+  {file:'account-mobile.jpg',x:80,y:295,w:96,h:207},
+  {file:'nails-desktop.jpg',x:278,y:145,w:212,h:133},
+  {file:'chopa-cover.jpg',x:278,y:323,w:212,h:116}
+ ];
+ // Real same-origin case captures. A failed image leaves an honest label, never a fabricated chart.
+ function loadCase({file,x,y,w,h}){
+  const img=new Image();
+  img.onload=()=>{g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();onChange();};
+  img.onerror=()=>{onChange();};
+  img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;
+ }
  for(let i=0;i<8;i++){
   const ox=(i%4)*256,oy=Math.floor(i/4)*512;
   g.save();g.translate(ox,oy);g.beginPath();g.rect(0,0,256,512);g.clip();
@@ -47,13 +60,15 @@ function makeBoardAtlas(){
   g.fillStyle='#9fc8ff';g.font='600 13px Arial';g.fillText(names[i][2],22,114,212);
   g.strokeStyle='#75adff';g.lineWidth=2;
   if(i<2){
-   g.strokeRect(25,159,206,125);g.strokeRect(88,305,80,144);
-   g.beginPath();g.moveTo(38,262);g.lineTo(81,210);g.lineTo(124,231);g.lineTo(167,190);g.lineTo(218,252);g.stroke();
-   g.strokeStyle='#a6d9ff88';g.strokeRect(100,332,56,70);
+   g.fillStyle='#071223';g.fillRect(22,145,212,135);g.fillStyle='#b9daff';g.font='600 11px Arial';g.fillText('РЕАЛЬНЫЙ КАДР ПРОЕКТА',29,214,198);
+   if(i===1){g.font='bold 19px Arial';g.fillStyle='#eff6ff';g.fillText('MADE BY CHOPA',22,309,212);g.fillStyle='#071223';g.fillRect(22,323,212,116);}
+   else{g.fillStyle='#071223';g.fillRect(80,295,96,207);}
   }else if(i<4){
-   for(let j=0;j<3;j++){g.strokeRect(25,159+j*76,206,55);g.fillStyle='#80b8ff';g.fillRect(38,175+j*76,68+j*24,5);g.fillStyle='#b4ccef';g.fillRect(38,191+j*76,48+j*16,3);}
+   const labels=i===2?['01  Сайт-визитка','02  Лендинг','03  Веб-сервис']:['04  3D и анимация','05  Своя идея','Стоимость по запросу'];
+   for(let j=0;j<labels.length;j++){const y=165+j*76;g.strokeStyle='#89b9ff66';g.beginPath();g.moveTo(22,y+51);g.lineTo(234,y+51);g.stroke();g.fillStyle='#e3f0ff';g.font='bold 17px Arial';g.fillText(labels[j],22,y+25,212);}
   }else if(i<6){
-   for(let j=0;j<4;j++){const x=28+j*19,y=155+j*67;g.strokeRect(x,y,128,47);g.fillStyle='#d3eaff';g.font='bold 22px Arial';g.fillText('0'+(j+1),x+12,y+30);if(j<3){g.beginPath();g.moveTo(x+65,y+47);g.lineTo(x+84,y+67);g.stroke()}}
+   const labels=i===4?['01','Задача и идея','02','Дизайн']:['03','Разработка','04','Готовый проект'];
+   for(let j=0;j<2;j++){const y=175+j*139;g.fillStyle='#8cc6ff';g.font='bold 43px Arial';g.fillText(labels[j*2],22,y+24);g.fillStyle='#eff6ff';g.font='bold 20px Arial';g.fillText(labels[j*2+1],22,y+58,212);g.strokeStyle='#82b9ff66';g.beginPath();g.moveTo(22,y+82);g.lineTo(234,y+82);g.stroke();}
   }else{
    g.beginPath();g.arc(128,250,77,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(65,250);g.lineTo(191,250);g.moveTo(128,187);g.lineTo(128,313);g.stroke();
   }
@@ -61,11 +76,12 @@ function makeBoardAtlas(){
   for(let k=0;k<6;k++){let a=k*Math.PI/3;g.beginPath();g.ellipse(211+Math.sin(a)*11,460+Math.cos(a)*11,5.5,10,-a,0,Math.PI*2);g.fillStyle='#347bff';g.fill();g.stroke();}
   g.fillStyle='#fff';g.beginPath();g.arc(211,460,3.8,0,Math.PI*2);g.fill();g.restore();
  }
+ for(const item of previews)loadCase(item);
  return c;
 }
 function createBoardRenderer(gl,compile){
  const program=gl.createProgram(),vao=gl.createVertexArray(),vb=gl.createBuffer(),texture=gl.createTexture();
- let v,f;
+ let v,f,atlas,atlasDirty=false;
  try{
   v=compile(gl.VERTEX_SHADER,BOARD_VS);f=compile(gl.FRAGMENT_SHADER,BOARD_FS);gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -73,7 +89,7 @@ function createBoardRenderer(gl,compile){
   for(const [loc,size,offset] of [[0,3,0],[1,2,12],[2,1,20]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,24,offset);}
   gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,makeBoardAtlas())}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
+  try{atlas=makeBoardAtlas(()=>{atlasDirty=true});gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas)}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }catch(e){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture);throw e}
@@ -109,6 +125,7 @@ function createBoardRenderer(gl,compile){
   const n=Math.round(chapter),q=Math.round(rise*1000)/1000,next=n+':'+q;
   if(next!==key){build(n,q);key=next;}
   gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.atlas,0);
+  if(atlasDirty){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,atlas);atlasDirty=false}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}}
   gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);
   gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);return count/3;
  },dispose(){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture)}};
