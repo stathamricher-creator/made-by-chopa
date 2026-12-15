@@ -18,7 +18,7 @@ console.log('Reversible shot: bounded continuous lift and settled/reduced-motion
 
 assert.equal(renderTier(2,45),1);assert.equal(renderTier(1,45),0);assert.equal(renderTier(0,45),0);
 assert.equal(renderTier(0,16,2),0);assert.equal(renderTier(0,16,3),1);
-assert(mobileRenderProfile(0).scale>=.9&&mobileRenderProfile(0).interval<=33.33);
+assert(mobileRenderProfile(0).scale>=1.65&&mobileRenderProfile(0).interval<=33.33);
 assert(mobileRenderProfile(2).scale>mobileRenderProfile(1).scale);
 console.log('Bounded mobile frame governor and recovery hysteresis passed');
 
@@ -52,3 +52,5 @@ for(let i=0;i<60;i++){
 }
 assert.equal(accumulatePaintTime(.09,.06),.1);
 console.log('Paint cadence preserves reveal timing and bounded catch-up');
+
+assert.equal(mobileRenderProfile(0).scale,1.65);assert(mobileRenderProfile(1).scale>=1.85);assert(mobileRenderProfile(2).scale>=2);console.log('Retina minimum: never use the previous sub-CSS-pixel render scale');

@@ -193,11 +193,12 @@ export function groupBotanicalField(rows){
  const high=new Set(candidates.slice(8,40));
  const medium=new Set(candidates.slice(40,150));
  const low=new Set(candidates.slice(150));
+ const closeRelief=new Set(candidates.slice(150).filter(p=>score(p)>.073).slice(0,64));
  // Every potentially large close impostor receives a real mesh, not a billboard.
  const close=new Set(rows.filter(p=>p.lod===2&&p.z<11&&score(p)>.045));
  const bins=new Map();
  for(const p of rows){
-  const detail=macro.has(p)?3:high.has(p)?2:medium.has(p)?1:p.lod===1||low.has(p)||close.has(p)?0:-1;
+  const detail=macro.has(p)?3:high.has(p)?2:medium.has(p)||closeRelief.has(p)?1:p.lod===1||low.has(p)||close.has(p)?0:-1;
   const key=detail+':'+p.species;
   if(!bins.has(key))bins.set(key,{lod:detail<0?2:detail>=2?0:1,detail,species:p.species,plants:[]});
   bins.get(key).plants.push(p);
@@ -259,10 +260,16 @@ export function exhibitCamera(cam,index,approach){
  const p=exhibitEase(approach),b=meadowExhibit(index,1);
  const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
  const arc=Math.sin(Math.PI*p)**2*(index===1?-.53:.45)*(1-.32*portrait);
- const x=cam.x*(1-.64*p)+b.x*.77*p+arc,z=cam.z+[2.63,2.38,2.48][index]*p,y=cam.y-1.42*p;
- const f=cam.f*(1+.045*p),dy=b.bottom+b.height*.53-y,dz=Math.max(.4,b.z-z);
- const framedPitch=Math.atan2(dy,dz)-Math.atan((portrait>.60?.17:.21)/f);
- const shot={...cam,x,y,z,f,pitch:cam.pitch+(framedPitch-cam.pitch)*p*.50};
+ // A portrait close shot must not be a bird's-eye view of a carpet.
+ // Keep the sculpture in the upper middle while the eye returns to petal height.
+ const mobile=portrait*portrait;
+ const x=cam.x*(1-.64*p)+b.x*.77*p+arc;
+ const z=cam.z+([2.63,2.38,2.48][index]+mobile*[.48,1.42,.42][index])*p;
+ const lowY=Math.min(cam.y-1.42,b.ground+3.45);
+ const y=cam.y+(cam.y-1.42+(lowY-(cam.y-1.42))*mobile-cam.y)*p;
+ const f=cam.f*(1+(.045+.09*mobile)*p),dy=b.bottom+b.height*.53-y,dz=Math.max(.4,b.z-z);
+ const framedPitch=Math.atan2(dy,dz)-Math.atan((portrait>.60?.22:.21)/f);
+ const shot={...cam,x,y,z,f,pitch:cam.pitch+(framedPitch-cam.pitch)*p*(.50+.50*mobile)};
  if(portrait>0){
   // Include the sculpture's side arms in framing, not just its glass panel.
   const extent=b.width*[.73,.65,.76][index];let screenHalf=1;

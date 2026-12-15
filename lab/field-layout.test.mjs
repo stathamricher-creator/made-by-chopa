@@ -203,3 +203,12 @@ for(const [w,h] of [[320,568],[390,844],[1440,810],[844,390]])for(let id=0;id<3;
  assert.deepEqual(samples.map(at),samples.slice().reverse().map(at).reverse());
 }
 console.log('Exhibit camera ease: stationary endpoints, deterministic reverse and four viewport compositions');
+
+for(const [w,h] of [[320,568],[390,844],[430,932]])for(let id=0;id<3;id++){
+ const base=meadowFlight(meadowCamera(w,h,0,0,1.15,5),1.15,4);
+ const c=exhibitCamera(base,id,1),b=meadowExhibit(id,1);
+ assert(c.y<base.y-2.0,'portrait exhibit should descend towards petals');
+ const top=project(c,b.x,b.bottom+b.height,b.z),bottom=project(c,b.x,b.bottom,b.z);
+ assert(top&&bottom&&top[1]<bottom[1]&&top[1]>-h*.15&&bottom[1]<h*.87);
+}
+console.log('Portrait exhibit descends from crane height to a closer low-angle composition.');
