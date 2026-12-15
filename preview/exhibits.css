@@ -1,3 +1,4 @@
+@media (prefers-reduced-motion:no-preference){
 /* 0.53 native scroll: the work is in WebGL, the caption/control is HTML. */
 html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works>.display{max-width:12ch;margin-bottom:clamp(56px,12svh,124px)}
 html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .work-scene{display:none!important}
@@ -52,3 +53,15 @@ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=p
  content:"Кейс ↗";font:600 11px/1 system-ui
 }
 html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .round svg{display:none}
+
+/* The name follows the arrival, not the other way around. Focus reveals it
+   immediately and there is no scroll interception or delayed click. */
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{
+ opacity:var(--exhibit-caption,0);
+ translate:0 calc((1 - var(--exhibit-caption,0))*11px);
+}
+html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info:focus-within{
+ opacity:1;translate:none;
+}
+
+}

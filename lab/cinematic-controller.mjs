@@ -39,6 +39,13 @@ function mount(){
  const sections=[...document.querySelectorAll('main>section[id]')];
  const exhibitCards=[...document.querySelectorAll('#works .cards .project')];
  let exhibitAnchors=null,exhibitIntent={index:-1,lift:0,approach:0},exhibitState={chapter:0,rise:0},exhibitApproach=0;
+ let framedExhibit=-1,captionIndex=-1,captionAmount=-1;
+ function syncExhibitCaption(index,amount){
+  if(index!==captionIndex&&captionIndex>=0)exhibitCards[captionIndex]?.style.removeProperty('--exhibit-caption');
+  const q=Math.round(amount*120)/120;
+  if(index>=0&&(index!==captionIndex||q!==captionAmount))exhibitCards[index]?.style.setProperty('--exhibit-caption',String(q));
+  captionIndex=index;captionAmount=q;
+ }
  function sampleExhibits(){
   if(!continuous()||reduced()||!renderer||root.dataset.exhibitBroken==='true'){exhibitIntent={index:-1,lift:0,approach:0};return;}
   const y=window.scrollY;
@@ -122,6 +129,7 @@ function mount(){
  }
  function frame(ms){raf=0;if(document.hidden||dialogOpen||failed)return;
   const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;
+  if(still&&root.dataset.exhibitMode==='cinematic')setData('exhibitMode','fallback');
   if(!still){for(const wave of [ripple,ripple2]){wave[2]=Math.min(3,wave[2]+Math.min(.1,raw/1000));if(wave[2]>=3)wave[3]=0}time+=dt;shotClock+=Math.min(.25,raw/1000);const damp=1-Math.exp(-dt*7),gesture=1-Math.exp(-dt*4.5);progress+=(target.progress-progress)*damp;chapterPosition+=(chapterTarget-chapterPosition)*damp;scrollTravel*=Math.exp(-dt*2.7);windDirection+=(scrollDirection-windDirection)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;chapterPosition=chapterTarget;scrollTravel=0;windDirection=scrollDirection=1;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(Math.abs(chapterTarget-chapterPosition)<.0002)chapterPosition=chapterTarget;
@@ -137,10 +145,14 @@ function mount(){
   // The outgoing exhibit descends before the next world object is drawn.
   exhibitState=boardHandoff(exhibitState,exhibitIntent.index+1,exhibitIntent.lift,dt,still||!native);
   const exhibit=exhibitState.chapter-1;
-  const targetApproach=exhibit===exhibitIntent.index&&exhibit>=0?exhibitIntent.approach:0;
-  exhibitApproach+=(targetApproach-exhibitApproach)*(1-Math.exp(-dt*5.2));
-  if(exhibit<0&&exhibitApproach<.001)exhibitApproach=0;
-  if(!still&&native&&exhibit>=0)cam=exhibitCamera(cam,exhibit,exhibitApproach);
+  if(still){exhibitApproach=0;framedExhibit=-1;}
+  if(exhibit>=0&&(framedExhibit<0||exhibitApproach<.035))framedExhibit=exhibit;
+  const targetApproach=exhibit===framedExhibit&&exhibit===exhibitIntent.index&&exhibit>=0?exhibitIntent.approach:0;
+  exhibitApproach+=(targetApproach-exhibitApproach)*(1-Math.exp(-dt*(targetApproach>exhibitApproach?4.8:6.4)));
+  if(exhibit<0&&exhibitApproach<.001){exhibitApproach=0;framedExhibit=-1;}
+  if(!still&&native&&framedExhibit>=0)cam=exhibitCamera(cam,framedExhibit,exhibitApproach);
+  const caption=Math.max(0,Math.min(1,(Math.min(exhibitState.rise,exhibitApproach)-.60)/.38));
+  syncExhibitCaption(!still&&native?exhibit:-1,caption*caption*(3-2*caption));
   setData('sceneExhibit',exhibitState.rise>.003?String(exhibit):'-1');
   setData('sceneExhibitRise',exhibitState.rise.toFixed(3));setData('sceneExhibitApproach',exhibitApproach.toFixed(3));
   const flow=native?meadowFlow(chapter,scrollTravel,still,windDirection):live&&!still?worldFlow(chapter):{phase:0,energy:0,sign:1};

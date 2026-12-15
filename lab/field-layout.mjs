@@ -223,8 +223,11 @@ export function exhibitStoryboard(position,beats,viewport){
  for(let i=0;i<beats.length;i++){const d=position-beats[i];if(Math.abs(d)<Math.abs(distance)){index=i;distance=d;}}
  if(index<0||Math.abs(distance)>=limit)return {index:-1,lift:0,approach:0,distance:0};
  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
- const k=Math.abs(distance)/limit;
- return {index,lift:1-ease((k-.45)/.55),approach:1-ease(k),distance:distance/limit};
+ const signed=distance/limit,k=Math.abs(signed);
+ // Leave a hold at the center, then let the camera back away before the
+ // exhibit sinks. Reverse scrolling follows this exact same composition.
+ const approach=signed<0?1-ease((k-.20)/.80):1-ease((k-.23)/.56);
+ return {index,lift:1-ease((k-.45)/.55),approach,distance:signed};
 }
 export function meadowExhibit(index,rise){
  const id=Math.max(0,Math.min(2,index|0)),data=[
@@ -233,13 +236,28 @@ export function meadowExhibit(index,rise){
   {x:-.08,z:10.6,width:4.62,height:3.11,yaw:.065,tile:0}
  ][id];
  const lift=Math.max(0,Math.min(1,rise)),ground=cinematicHeight(data.x,data.z);
- return {...data,ground,bottom:ground+.43-(1-lift)*(data.height+.73),rise:lift};
+ const unfurl=1-lift,side=id===1?-1:1;
+ return {...data,yaw:data.yaw+side*.44*unfurl*unfurl,ground,bottom:ground+.43-unfurl*(data.height+.73),rise:lift};
 }
 export function exhibitCamera(cam,index,approach){
  if(index<0||approach<=0)return cam;
  const p=Math.max(0,Math.min(1,approach)),b=meadowExhibit(index,1);
- return {...cam,x:cam.x*(1-.64*p)+b.x*.77*p,z:cam.z+2.55*p,y:cam.y-1.42*p,
-  pitch:cam.pitch-.025*p,f:cam.f*(1+.045*p)};
+ const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
+ const arc=Math.sin(Math.PI*p)*(index===1?-.53:.45)*(1-.32*portrait);
+ const x=cam.x*(1-.64*p)+b.x*.77*p+arc,z=cam.z+[2.63,2.38,2.48][index]*p,y=cam.y-1.42*p;
+ const f=cam.f*(1+.045*p),dy=b.bottom+b.height*.53-y,dz=Math.max(.4,b.z-z);
+ const framedPitch=Math.atan2(dy,dz)-Math.atan((portrait>.60?.17:.21)/f);
+ const shot={...cam,x,y,z,f,pitch:cam.pitch+(framedPitch-cam.pitch)*p*.50};
+ if(portrait>0){
+  // Include the sculpture's side arms in framing, not just its glass panel.
+  const extent=b.width*[.73,.65,.76][index];let screenHalf=1;
+  for(const side of [-1,1])for(const yy of [b.bottom,b.bottom+b.height]){
+   const q=project(shot,b.x+side*extent,yy,b.z-.24);
+   if(q)screenHalf=Math.max(screenHalf,Math.abs(q[0]-shot.width*.5));
+  }
+  shot.f*=1-p*(1-Math.min(1,shot.width*.46/screenHalf));
+ }
+ return shot;
 }
 
 export function meadowFlight(cam,chapter,time,still=false){

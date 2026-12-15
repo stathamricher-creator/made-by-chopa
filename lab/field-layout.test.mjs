@@ -152,3 +152,20 @@ for(const [w,h] of [[1440,810],[390,844],[844,390]]){
  assert.equal(new Set(states).size,3);
 }
 console.log('Exhibits: three unique world objects, blank handoffs, reversible camera and framing');
+for(const [w,h] of [[1440,810],[390,844],[320,568]]){
+ const beat=h*1.10,marks=[beat,beat+h*1.10,beat+h*2.20];
+ assert(exhibitStoryboard(beat-.35*h,marks,h).approach<.65);
+ assert.equal(exhibitStoryboard(beat+.09*h,marks,h).approach,1);
+ const departing=exhibitStoryboard(beat+.36*h,marks,h);
+ assert(departing.approach<.25&&departing.lift>.4);
+ assert.equal(exhibitStoryboard(beat+.55*h,marks,h).index,-1);
+ for(let i=0;i<3;i++){
+  const base=meadowCamera(w,h,0,0,1.15,5),solid=meadowExhibit(i,1);
+  assert.notEqual(meadowExhibit(i,.20).yaw,solid.yaw);
+  const a=exhibitCamera(base,i,.99),b=exhibitCamera(base,i,1);
+  assert(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.06);
+  const aim=project(b,solid.x,solid.bottom+solid.height*.53,solid.z);
+  assert(aim&&aim[1]>h*.15&&aim[1]<h*.55);
+ }
+}
+console.log('Exhibit choreography: early approach, stable center hold, camera-first retreat and safe framing');
