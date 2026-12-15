@@ -65,3 +65,15 @@ html[data-motion=paused] #night-sky .studio-dust{animation:none}
 @media(prefers-reduced-motion:reduce){#night-sky .studio-dust{animation:none}}
 .service-scene .service-phone-shell{transform-box:fill-box;transform-origin:center;opacity:var(--assembly,1);transform:translateY(calc((1 - var(--assembly,1))*48px))}
 @media(prefers-reduced-motion:reduce){.service-scene .service-phone-shell{transform:none;opacity:1}}
+
+/* 0.72 Starlight: static fine star band, low-cost opacity-only twinkle. */
+#night-sky{background:radial-gradient(ellipse at 63% 82%,#426dc646 0%,#283e7920 28%,transparent 65%),radial-gradient(ellipse at 15% 34%,#54478525,transparent 55%),radial-gradient(ellipse at 91% 11%,#35588a25,transparent 44%),linear-gradient(180deg,#020410 0%,#070d236c 71%,transparent)}
+#night-sky .starlight-band{opacity:.86}
+#night-sky .sky-star-cluster{animation-timing-function:ease-in-out}
+@media(prefers-reduced-motion:no-preference){
+ html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row summary>:is(h3,p){translate:calc(var(--service-side,1)*(1 - var(--row-phase,1))*17px) calc((1 - var(--row-phase,1))*9px);opacity:calc(.48 + .52*var(--row-phase,1))}
+ html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row summary>:is(span:not(.glass-light)){translate:0 calc((1 - var(--row-phase,1))*7px)}
+ html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row summary:focus-within>*{translate:none;opacity:1}
+ html[data-navigation=continuous]:not([data-motion=paused]) #services .service-row[open] .service-visual{animation:starlight-service-enter .48s cubic-bezier(.16,.76,.25,1) both}
+ @keyframes starlight-service-enter{from{opacity:.45;transform:translate3d(0,15px,0) scale(.98)}to{opacity:1;transform:none}}
+}

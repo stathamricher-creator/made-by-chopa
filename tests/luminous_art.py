@@ -33,6 +33,7 @@ with sync_playwright() as p:
             if version=='candidate' and width<700:
                 assert home['dpr']==3 and home['scale']>=1.84,home
                 assert page.locator('#night-sky .studio-dust path').count()==44
+                assert page.locator('#night-sky .starlight-band path').count()==3
                 assert page.locator('.studio-process-labels text').count()==4
             report.append({'stem':stem,'home':home})
             for i,key in enumerate(['account','nails','chopa']):

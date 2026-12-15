@@ -1,0 +1,3 @@
+# 0.72 Starlight
+
+Landscape service installations with native landscape atlas artwork, alternating staggered spatial lift, physical action anchors; reversible service text reveals and open-panel motion. Hero gains static fine star band, layered sky and stronger close petal vein definition without extra geometry or postprocess passes. Equivalent trig and rim math reuse; cache section heights between observed layout changes to reduce forced layout. Original render scale, flower count and mesh detail retained. Candidate numerical and browser checks required before publication; iPhone FPS unverified.

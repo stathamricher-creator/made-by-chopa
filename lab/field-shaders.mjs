@@ -162,7 +162,7 @@ void main(){
   float heart=(1.-smoothstep(.085,.17,r))*flower;
   if(uBotanical&&vDepth<32.){
    // Analytic petal volume, radial veins and sculpted blue rim, only on sprites.
-   float sector=cos(a*count);
+   float sector=2.*radialCos*radialCos-1.;
    float valley=clamp(.5+.5*sector,0.,1.);
    float shape=clamp((petal-r)/max(.08,petal),0.,1.);
    float radial2=radialCos*radialCos,radial4=radial2*radial2;float fold=radial4*radial4*radial2;
@@ -177,9 +177,9 @@ void main(){
  }else{
   vec3 n=normalize(vNormal),view=normalize(vView);if(dot(n,view)<0.)n=-n;
   vec3 light=normalize(uLight);float nl=dot(n,light),diff=max(nl,0.);
-  float hemi=.5+.5*n.y;float grazing=1.-abs(dot(n,view));float rim=pow(grazing,2.5);
+  float hemi=.5+.5*n.y;float grazing=1.-abs(dot(n,view));float rim=grazing*grazing*sqrt(max(0.,grazing));
   if(vType<.5){
-   float root=smoothstep(.02,.65,vUV.x);float veins=.96+.04*cos((vUV.y-.5)*24.+vUV.x*5.);
+   float root=smoothstep(.02,.65,vUV.x);float veins=.94+.06*cos((vUV.y-.5)*24.+vUV.x*5.);
    float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
    vec3 base=mix(color*.40,color,root);
    float rootAO=1.-uOcclusion*.34*(1.-smoothstep(.06,.68,vUV.x));
@@ -215,7 +215,7 @@ void main(){
      float lip=contour*(.35+.65*edgeLight);
      float valley=fold*(1.-.55*root);
      color*=1.-close*(.19*valley+.075*(1.-root));
-     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.10,.24,.34)*ice*(.08+.10*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest)+vec3(.028,.105,.20)*contour*silk*(.20+.12*crest));
+     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+vec3(.065,.24,.39)*lip*(.36+.14*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.10,.24,.34)*ice*(.08+.10*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest)+vec3(.028,.105,.20)*contour*silk*(.20+.12*crest)+vec3(.035,.095,.17)*grain*midrib*root*.24);
     }
    }
   }else if(vType<2.5){
@@ -224,7 +224,7 @@ void main(){
    color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52)+bankTint*uNeon*zone*foreground*(.035+.045*rim);
   }else{
    float grid=cos(vUV.x*55.)*cos(vUV.y*76.);float granule=.94+.06*grid*(1.-smoothstep(.10,.36,length(fwidth(vUV))*12.));
-   color=vec3(.98,.99,1.)*(.92+.08*granule);if(uBotanical)color*=.90+.10*max(0.,dot(n,light));
+   color=vec3(.98,.99,1.)*(.90+.10*granule);if(uBotanical)color*=.90+.10*max(0.,dot(n,light));
   }
  }
  // Compose the middle distance as overlapping pools of light, not a fully
