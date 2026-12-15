@@ -29,7 +29,10 @@ void main(){
  vec3 tint=mix(vec3(.025,.13,.43),vec3(.035,.22,.52),smoothstep(-2.,3.,world.x));
  float foreground=1.-smoothstep(3.,16.,depth);
  vec3 glow=tint*(bank*.72+.28*foreground)*band*(.13+.13*broad)*amount*exp(-max(0.,depth-6.)*.04);
- vec3 col=mix(earth+glow,vec3(.009,.015,.045),fog*.88);
+ // Diffuse blue reflection under the luminous plants, graduating into
+ // the same cool aerial perspective as the flower shader.
+ vec3 air=mix(vec3(.010,.019,.048),vec3(.018,.035,.080),smoothstep(-.65,.65,world.x/max(1.,world.z)));
+ vec3 col=mix(earth+glow,air,fog*.88);
  outColor=vec4(col,1.);
 }`;
 export function createMeadow(gl,compile){

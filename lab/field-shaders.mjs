@@ -224,6 +224,13 @@ void main(){
  color+=neon*vFlow*(uSprite?.28:(vType<.5?.47:.025));
  color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));
  if((!uSprite&&vType<.5)||(uSprite&&vUV.y>.45)){color.g+=vResponse*.13;}
+ // Air perspective is world-anchored. A faint moonlit cobalt horizon
+ // separates the distant banks without an opaque screen-space fog layer.
+ if(uBotanical){
+  float air=smoothstep(18.,76.,vDepth);
+  vec3 horizon=mix(vec3(.015,.028,.072),vec3(.026,.075,.16),smoothstep(-.65,.65,vWorld.x/max(1.,vWorld.z)));
+  color=mix(color,horizon,air*.32);
+ }
  color=mix(color,vec3(.006,.018,.065),fog*.31);
  color=color/(1.+.65*max(color-vec3(.78),vec3(0.)));
  outColor=vec4(clamp(color,0.,1.),1.);
