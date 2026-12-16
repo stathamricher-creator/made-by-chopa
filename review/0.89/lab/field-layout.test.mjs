@@ -294,12 +294,12 @@ console.log('0.87: low passage, reverse route, settled framing, reduced motion a
 const border=meadowBorder();
 assert.deepEqual(border,meadowBorder());
 assert.notDeepEqual(border,meadowBorder(1));
-assert.equal(border.length,176);
+assert.equal(border.length,224);
 const extended=groupBotanicalField(plants,{border:true});
-assert.equal(extended.flatMap(g=>g.plants).length,11646);
+assert.equal(extended.flatMap(g=>g.plants).length,11694);
 const issued=new Map(extended.flatMap(g=>g.plants.map(p=>[p,g.detail])));
 for(const g of botanical)for(const p of g.plants)assert.equal(issued.get(p),g.detail);
-assert.equal(issued.size,11646);
+assert.equal(issued.size,11694);
 const lens=meadowFlight(meadowCamera(1280,720,0,0,0,0,false,true),0,0);
 let visibleBorder=0;
 for(const p of border){

@@ -111,7 +111,12 @@ void main(){
    vec3 q=p-crown;q.xz=spin*q.xz;n.xz=spin*n.xz;
    if(aMaterial<.5){
     // Radial petal flex, with its normal following the animated surface.
-    float breath=cachedBreath;
+    // Adjacent petals lag the stem by different amounts. Zero at
+    // the root, smoothly increasing toward the flexible tip.
+    float ordinal=aMaterial*32.;
+    float sail=fract(ordinal*.618+.24)*2.-1.;
+    float flutter=(.65*local+.35*wave)*sail*(.018+.016*response);
+    float breath=cachedBreath+(uArtFinish?flutter*proximity:0.);
     // Shorter inner petals open less than the main whorl. The normal
     // includes the derivative of the same height displacement.
     float u=aUV.x,flare=1.+.20*response+.025*wave;
@@ -254,6 +259,37 @@ void main(){
      // Cool light reflected by the white heart, strongest under the anthers.
      float throat=1.-smoothstep(0.,.29,u);
      color+=close*throat*mix(vec3(.20,.35,.79),vec3(.43,.64,1.),fiber)*(.49+.23*diff);
+     // A lens attached to the petal's own surface, lit from the same
+     // direction as the blades. Attenuate below a pixel to avoid sparkle.
+     float code=vType*32.;
+     float dew=fract(vPhase*.781+code*.618+uSpecies*.131);
+     vec2 surface=vUV*vec2(.42,.24);
+     vec2 ddx=dFdx(surface),ddy=dFdy(surface);
+     if(dew>.56&&vDepth<8.){
+      float a=fract(5.71*dew+.21*vPhase);
+      float b=fract(3.13*dew+vPhase*.67);
+      vec2 center=vec2(.39+.38*a,.26+.48*b)*vec2(.42,.24);
+      float radius=.009+.010*fract(17.37*dew+code*.71);
+      vec2 p=(surface-center)/radius;
+      float rr=dot(p,p);
+      float px=max(length(ddx),length(ddy))/radius;
+      if(rr<2.6&&px<1.12){
+       float visibility=(1.-smoothstep(.42,1.12,px))*(1.-smoothstep(5.,8.,vDepth));
+       vec2 gradient=vec2(dot(p,ddx),dot(p,ddy));
+       vec2 lens=gradient*sqrt(rr/max(dot(gradient,gradient),.000000001));
+       float edge=clamp(.65*px,.055,.49);
+       float mask=1.-smoothstep(1.-edge,1.+edge,rr);
+       vec2 key=normalize(vec2(light.x-.18,light.y+.10));
+       float face=dot(lens,key);
+       float shadow=(1.-smoothstep(.54,1.43,length(lens+key*.28)))*.57;
+       float glint=1.-smoothstep(.03,.24+.19*px,length(lens-key*.42));
+       float arc=smoothstep(.22,.91,-face)*(1.-smoothstep(.64,1.,rr));
+       vec3 refracted=color*(.63+.48*clamp(-face,0.,1.));
+       vec3 glass=refracted+vec3(.18,.47,.68)*arc+vec3(.17,.33,.52)*rr*rr;
+       glass+=vec3(.80,.94,1.)*glint*(.82+.18*lunar);
+       color=mix(color,mix(color*(1.-shadow),glass,mask),visibility);
+      }
+     }
     }
    }else{
     // Simpler material for the legacy document and stage views.
@@ -263,10 +299,19 @@ void main(){
     color+=vec3(.025,.25,.58)*uNeon*(edge*.65+tip*.32);
    }
   }else if(vType<2.5){
-   vec3 base=vType<1.5?vec3(.016,.052,.11):vec3(.019,.12,.19);
-   float vein=vType>1.5?exp(-abs(vUV.y-.5)*26.)*.075:0.;
-   color=base*(.38+.58*diff+.16*hemi+.21*max(-nl,0.))+vec3(vein*.29,vein,vein*.83);
-   color+=vec3(.013,.079,.12)*rim+bankTint*uNeon*zone*foreground*(.035+.045*rim);
+   float u=vUV.x,side=abs(2.*vUV.y-1.);
+   float keel=1.-smoothstep(.0,.13,side);
+   float lip=smoothstep(.70,1.,side);
+   vec3 tint=mix(vec3(.026,.10,.31),vec3(.024,.225,.33),.5+.5*sin(vPhase));
+   vec3 base=vType<1.5?vec3(.027,.075,.142):tint*(.48+.65*u);
+   color=base*(.46+.47*diff+.18*hemi+.21*max(-nl,0.));
+   if(vType>1.5){
+    float lamina=.67+.33*cos(side*10.-u*3.);
+    color*=.80+.20*lamina;
+    color+=vec3(.028,.13,.19)*(keel*.56+lip*.52+rim*.88)*(.26+.74*u);
+    color+=vec3(.026,.076,.25)*uNeon*crest*u;
+   }
+   color+=vec3(.012,.065,.132)*rim+bankTint*uNeon*zone*foreground*(.044+.061*rim);
   }else{
    // A pearl pistil, curved translucent filaments, and luminous pollen.
    float u=vUV.x;
@@ -326,6 +371,9 @@ void main(){
   float air=smoothstep(9.,62.,vDepth);
   vec3 horizon=mix(vec3(.103,.146,.315),vec3(.050,.179,.37),smoothstep(-.65,.65,vWorld.x/max(1.,vWorld.z)));
   color=mix(color,horizon,air*.78);
+  // A low band of blue hour haze hangs over the middle ridge.
+  float veil=smoothstep(13.,42.,vDepth)*(1.-smoothstep(42.,86.,vDepth));
+  color+=vec3(.023,.043,.095)*veil*(.80+.13*sin(vWorld.z*.19+sin(vWorld.x*.21)*1.6));
  }
  color=mix(color,vec3(.006,.018,.065),fog*.31);
  color=color/(1.+.65*max(color-vec3(.78),vec3(0.)));

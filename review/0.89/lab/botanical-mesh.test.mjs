@@ -5,6 +5,8 @@ function verifyMesh(mesh){
   ok(n>0&&n<65536,"vertex count");
   ok(mesh.normals.length===n*3&&mesh.uvs.length===n*2&&mesh.materials.length===n,"attribute sizes");
   ok(mesh.indices.length%3===0,"index count");
+  ok(mesh.surfaceCode.length===n&&mesh.surfaceCode.every((x,i)=>mesh.materials[i]===0
+    ? x>=0&&x<.5&&Number.isInteger(32*x) : x===mesh.materials[i]),"petal id encoding");
   const classes=new Set(mesh.materials);ok(classes.size===4&&[0,1,2,3].every(x=>classes.has(x)),"materials");
   ok(mesh.positions.every(Number.isFinite)&&mesh.normals.every(Number.isFinite)&&mesh.uvs.every(Number.isFinite),"finite");
   ok(mesh.uvs.every(x=>x>=0&&x<=1),"uv");
@@ -52,6 +54,7 @@ for(let species=0;species<6;species++)for(let level=0;level<4;level++){
  if(!pistil||pollen!==stamens*[0,12,20,42][level]||stalk!==stamens*[0,0,12,30][level])throw Error('pollen topology');
  for(let i=0;i<indices.length;i+=3){
   const a=indices[i],b=indices[i+1],c=indices[i+2];
+  if(mesh.surfaceCode[a]!==mesh.surfaceCode[b]||mesh.surfaceCode[a]!==mesh.surfaceCode[c])throw Error('interpolated petal id');
   if(materials[a]!==materials[b]||materials[a]!==materials[c])throw Error('interpolated material');
  }
 }

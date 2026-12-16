@@ -221,6 +221,23 @@ export function meadowBorder(seed=6519){
     lod:0,color:Math.floor(3.2*r()**2.5)});
   }
  }
+ // Interleave shorter blooms between the original rows. Choose the most
+ // open of a few deterministic sites, keeping every existing root in place.
+ for(let i=0;i<48;i++){
+  let x,z,best=-1;
+  for(let n=0;n<12;n++){
+   const a=-.52+(r()-.5)*2.65,b=.97+1.41*r();
+   let gap=Infinity;
+   for(const p of rows){
+    const dx=p.x-a,dz=p.z-b;
+    gap=Math.min(gap,dx*dx+dz*dz);
+   }
+   if(gap>best){best=gap;x=a;z=b;}
+  }
+  rows.push({x,y:cinematicHeight(x,z),z,size:.223+.105*r(),phase:r()*TAU,
+   species:Math.floor(r()*6),rotation:r()*TAU,tilt:(r()-.5)*.49,
+   age:.73+.19*r(),lod:0,color:Math.floor(3.9*r()**1.8)});
+ }
  return rows;
 }
 

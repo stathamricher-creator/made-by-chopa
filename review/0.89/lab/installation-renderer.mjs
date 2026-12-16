@@ -1,6 +1,6 @@
-import {installationMesh,FLOATS_PER_VERTEX} from './installation-mesh.mjs';
+import {installationMesh,FLOATS_PER_VERTEX} from './installation-mesh.mjs?v=0892';
 import {INSTALLATION_VERTEX,INSTALLATION_FRAGMENT} from './installation-shaders.mjs';
-import {exhibitEase,meadowExhibit,galleryArt} from './field-layout.mjs';
+import {exhibitEase,meadowExhibit,galleryArt} from './field-layout.mjs?v=0892';
 
 const CAPTURES=[
   ['account-desktop.jpg','account-mobile.jpg'],

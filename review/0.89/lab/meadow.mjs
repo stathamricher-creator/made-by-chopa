@@ -1,6 +1,6 @@
 // A continuous world-space meadow surface. Indexed static geometry and procedural
 // material; no texture download, no CPU work per frame. The plant roots use the same height.
-import {cinematicHeight} from './field-layout.mjs';
+import {cinematicHeight} from './field-layout.mjs?v=0892';
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -23,7 +23,7 @@ void main(){
  float diffuse=.34+.66*max(dot(n,normalize(vec3(-.6,.8,-.25))),0.);
  float broad=noise(xz*.31),grainFade=smoothstep(.15,.55,length(fwidth(xz)));
  float grain=.5;if(grainFade<1.)grain=mix(noise(xz*4.3),.5,grainFade);
- vec3 earth=mix(vec3(.013,.029,.064),vec3(.018,.085,.155),broad*.70+grain*.30)*diffuse;
+ vec3 earth=mix(vec3(.017,.041,.105),vec3(.029,.125,.253),broad*.70+grain*.30)*diffuse;
  float bank=smoothstep(.12,.67,abs(world.x)/max(1.,world.z));
  float band=.66+.34*sin(world.z*.24-world.x*.18-time*.72);
  vec3 tint=mix(vec3(.045,.12,.46),vec3(.025,.23,.52),smoothstep(-2.,3.,world.x));
@@ -37,7 +37,9 @@ void main(){
  float spill=0.;if(exhibitLight.w>0.)spill=exhibitLight.w/(1.+dot(delta,delta)*.72);
  // Ground reflection traced by the same travelling light as the petals.
  vec3 col=mix(earth+glow*(.47+.73*basin)+vec3(.015,.065,.15)*spill,air,fog*.91);
- col+=vec3(.009,.027,.059)*foreground*grain*(1.-broad);
+ col+=vec3(.014,.047,.124)*foreground*grain*(1.-broad);
+ float veil=smoothstep(13.,42.,depth)*(1.-smoothstep(42.,86.,depth));
+ col+=vec3(.023,.043,.095)*veil*(.67+.26*basin);
  outColor=vec4(col,1.);
 }`;
 export function createMeadow(gl,compile){
