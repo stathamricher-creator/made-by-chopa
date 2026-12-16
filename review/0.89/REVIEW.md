@@ -1,6 +1,6 @@
-# 0.89.7 Botanical Evolution
+# 0.89.8 Botanical Evolution
 
-Source 85194a592e4dafa487dc835acf1aa53d404aacba on cinematic/0.89-botanical-evolution.
+Source 7665b6108ae44ed9779e73d407017dd16ba60dff on cinematic/0.89-botanical-evolution.
 
 The first screen extends beneath the floating browser controls on portrait iOS. The opening camera passes over 11,694 plants. The nearest leaves, rolling petal tips and water droplets share the existing flower draw calls.
 
@@ -13,3 +13,5 @@ Touch light follows both plant waves. Mobile reading mode limits background pain
 0.89.7 adds an in-page capture of the first frame beneath the live field, a portrait WebKit layout that accounts for the toolbar on initial load, and a reduced-motion still. A 393 × 852 simulation with a 698 px viewport kept flowers visible even when the last 154 px of the canvas were deliberately clipped. This simulation does not establish physical Safari behavior.
 
 Case studies now have separate desktop and phone views. Briefs can be copied or saved as plain text and stay in memory while the page is open.
+
+0.89.8 anchors the opening picture and live canvas together. After the first draw, only the strip under the browser controls can show the still. In a simulated 393 × 654 window, both layers stayed aligned from the top through the work section and back. The lunar disc uses a procedural surface generated at build time. The existing petal shader projects the light through curved petals and adds a reflection to dew. No additional WebGL pass is required.

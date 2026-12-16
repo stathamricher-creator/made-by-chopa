@@ -1,5 +1,5 @@
 // Field Lab: shared GLSL ES 3.00 shaders and instanced WebGL2 renderer.
-import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs?v=0892';
+import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs?v=0898';
 import {createInstallationRenderer} from './installation-renderer.mjs?v=0893';
 import {motionEnvelope,localEnvelope,plantEnvelopes,planeSupports} from './field-frustum.mjs?v=0892';
 import {createPollen} from './pollen.mjs';
@@ -241,7 +241,7 @@ export function createRenderer(canvas,groups,meshFactory){
  const v=shader(gl.VERTEX_SHADER,VERTEX),f=shader(gl.FRAGMENT_SHADER,FRAGMENT),prog=gl.createProgram();
  gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);gl.deleteShader(v);gl.deleteShader(f);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
- gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uCameraTrig','uCullNorm','uTime','uSprite','uSpecies','uLight','uSpill','uExhibitLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uPassage','uMeadowWake','uCull','uBotanical','uArtFinish','uCachedMotion'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+ gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uCameraTrig','uCullNorm','uTime','uSprite','uSpecies','uLight','uMoon','uSpill','uExhibitLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uPassage','uMeadowWake','uCull','uBotanical','uArtFinish','uCachedMotion'].map(k=>[k,gl.getUniformLocation(prog,k)]));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
  const terrainLast=new URLSearchParams(location.search).get('terrainLast')!=='0';
  const resources=[],batch=[],geometryBuffers=new WeakMap();let allocatedBuffers=0,cullScans=0,instanceUploads=0;
@@ -532,6 +532,12 @@ export function createRenderer(canvas,groups,meshFactory){
   if(accent)gl.uniform3f(u.uSpill,.38*accent[0]*accent[0],.46*accent[1]*accent[1],.40*accent[2]*accent[2]);
   else gl.uniform3f(u.uSpill,.035,.16,.34);
   const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform4f(u.uExhibitLight,...exhibitLight);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);gl.uniform1f(u.uNeon,neon);
+  // Unproject the lunar disc into the same camera as the petals. Correct
+  // for the part of the drawing buffer underneath a floating browser bar.
+  const lunarX=.44/ox,lunarY=(optics.moonY??.61)/oy;
+  const invLength=1/Math.hypot(lunarX,lunarY,1);
+  gl.uniform4f(u.uMoon,lunarX*invLength,(lunarY*cc+ss)*invLength,
+   (cc-lunarY*ss)*invLength,optics.artFinish&&optics.botanical?(optics.moonLight??1):0);
   let lastMotion=-1,lastSprite=-1,lastSpecies=-1;
   for(const b of batch){const a=b.active,n=b.visibleCount;if(!n)continue;gl.bindVertexArray(a.vao);const motion=motionProgram&&a.motionVao?1:0,sprite=a.sprite?1:0;if(motion!==lastMotion){gl.uniform1i(u.uCachedMotion,motion);lastMotion=motion;}if(sprite!==lastSprite){gl.uniform1i(u.uSprite,sprite);lastSprite=sprite;}if(a.species!==lastSpecies){gl.uniform1f(u.uSpecies,a.species);lastSpecies=a.species;}gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
   gl.bindVertexArray(null);

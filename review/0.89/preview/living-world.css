@@ -132,8 +132,8 @@ html[data-motion=paused] .celestial-panorama{transform:none!important}
  html[data-navigation=continuous] #home .hero-content p{margin:8px auto 0;font-size:13px}
 }
 
-/* A real document layer under the animated canvas. WebKit can crop fixed
-   layers at the floating toolbar. Ordinary page content still paints there. */
+/* The first frame always shares the canvas's coordinate system. A scrolling
+   poster would rise through the transparent sky on the way to #works. */
 #garden-layer{display:contents}
 #garden-floor{display:none}
 html[data-navigation=continuous]{
@@ -144,7 +144,7 @@ html[data-navigation=continuous]{
  html[data-navigation=continuous]{--garden-screen:100lvh}
 }
 html[data-navigation=continuous] #garden-floor{
- display:block;position:absolute;inset:0 auto auto 0;
+ display:block;position:fixed;inset:0 auto auto 0;
  width:100%;height:var(--garden-screen);z-index:0;pointer-events:none;overflow:hidden;
  background:linear-gradient(180deg,transparent 52%,#102b61 80%,#0b2357)
 }
@@ -156,9 +156,9 @@ html[data-navigation=continuous] #garden-floor{
 }
 html[data-navigation=continuous] .veil{bottom:auto;height:var(--garden-screen)}
 html[data-navigation=continuous]:is([data-renderer=webgl2],[data-renderer=canvas2d]) #garden-floor{
- /* The top is transparent so a moving horizon can never reveal two fields. */
- -webkit-mask-image:linear-gradient(transparent 62%,black 74%);
- mask-image:linear-gradient(transparent 62%,black 74%)
+ /* Once the first frame is ready only keep the strip under the toolbar. */
+ clip-path:inset(100% 0 0);
+ clip-path:inset(max(0px,100svh - 2px) 0 0)
 }
 html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
  position:fixed;inset:0 auto auto 0;width:100%;height:var(--garden-screen)!important;
@@ -176,7 +176,7 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
    height:var(--garden-screen);margin-bottom:calc(0px - var(--garden-screen));
    width:100%;pointer-events:none
   }
-  html[data-navigation=continuous] #garden-layer :is(#garden,#garden-fallback){
+  html[data-navigation=continuous] #garden-layer :is(#garden,#garden-fallback,#garden-floor){
    position:absolute!important;inset:0!important;height:100%!important
   }
   html[data-navigation=continuous] #home{
@@ -187,4 +187,29 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
  @media (display-mode:standalone){
   html[data-navigation=continuous]{--garden-screen:100vh}
  }
+}
+
+/* The disc sits behind the meadow and in front of the distant stars.
+   Its centre is also the origin of the secondary light in field-renderer. */
+html[data-navigation=continuous] #night-sky::after{
+ content:"";position:absolute;left:72%;top:19.5svh;
+ width:clamp(168px,min(53vw,30svh),420px);aspect-ratio:1;
+ transform:translate(-50%,-50%);pointer-events:none;
+ background:
+  url('./assets/moon.webp') center/19% auto no-repeat,
+  radial-gradient(circle closest-side at 53% 47%,#d7efff85 4%,#aacfff54 16%,#729bf735 31%,#427bfa15 59%,transparent 100%);
+ opacity:calc(1 - var(--hero-depart,0))
+}
+html[data-navigation=continuous] .celestial-panorama::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse 32% 14% at 70% 81%,#437dfc42,transparent),
+            radial-gradient(ellipse 35% 36% at 74% 33%,#679efd26,transparent),
+            radial-gradient(ellipse 35% 17% at 8% 77%,#7549d426,transparent);
+ opacity:calc(1 - var(--hero-depart,0))
+}
+@media(max-height:680px){
+ html[data-navigation=continuous] #night-sky::after{top:max(19.5svh,calc(92px + env(safe-area-inset-top,0px)))}
+}
+@media(max-height:535px){
+ html[data-navigation=continuous] #night-sky::after{display:none}
 }
