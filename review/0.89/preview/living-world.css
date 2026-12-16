@@ -189,15 +189,15 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
  }
 }
 
-/* The disc sits behind the meadow and in front of the distant stars.
-   Its centre is also the origin of the secondary light in field-renderer. */
+/* Keep the moon aligned to the field's secondary light. The tinted NASA
+   relief is baked, so no geometry or shader work is added on scroll. */
 html[data-navigation=continuous] #night-sky .lunar-disc{
  position:absolute;left:72%;top:19.5svh;
- width:clamp(168px,min(53vw,30svh),420px);aspect-ratio:1;
+ width:clamp(210px,min(64vw,42svh),465px);aspect-ratio:1;
  transform:translate(-50%,-50%);pointer-events:none;
  background:
-  url('./assets/moon.webp') center/19% auto no-repeat,
-  radial-gradient(circle closest-side at 53% 47%,#d7efff85 4%,#aacfff54 16%,#729bf735 31%,#427bfa15 59%,transparent 100%);
+  url('./assets/lunar-relief.webp') center/48% auto no-repeat,
+  radial-gradient(circle closest-side at 55% 45%,#bedcff40 14%,#83a9e72d 32%,#4f80e727 48%,#4466e015 67%,transparent 100%);
  opacity:calc(1 - var(--hero-depart,0))
 }
 html[data-navigation=continuous] .celestial-panorama::after{
@@ -214,11 +214,11 @@ html[data-navigation=continuous] .celestial-panorama::after{
  html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
 }
 
-/* The pivot sits at the centre of the 19% disc. Only the glint moves. */
+/* The highlight pivots around the disc and runs along its lit rim. */
 @media(prefers-reduced-motion:no-preference) and (min-height:536px){
  html[data-navigation=continuous]:not([data-motion=paused]) .lunar-disc::after{
-  content:"";position:absolute;width:24%;height:24%;left:38%;top:28.7%;
-  transform-origin:50% 88.75%;opacity:0;
+  content:"";position:absolute;width:14%;height:14%;left:43%;top:19.4%;
+  transform-origin:50% 218.57%;opacity:0;
   background:
    radial-gradient(ellipse 50% 2.7%,white,transparent),
    radial-gradient(ellipse 2.7% 41%,white,transparent),
@@ -228,7 +228,14 @@ html[data-navigation=continuous] .celestial-panorama::after{
  @keyframes lunar-glint{
   0%,16%,100%{opacity:0}
   0%{transform:rotate(8deg)}
-  8%{opacity:1}
-  16%,100%{transform:rotate(85deg)}
+  8%{opacity:.68}
+  16%,100%{transform:rotate(69deg)}
+ }
+}
+
+/* Wide compositions leave an extra line of sky above the hero lettering. */
+@media(min-width:900px) and (min-height:681px){
+ html[data-navigation=continuous] #night-sky .lunar-disc{
+  top:15svh;width:clamp(210px,35svh,465px)
  }
 }
