@@ -189,17 +189,31 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
  }
 }
 
-/* Keep the moon aligned to the field's secondary light. The tinted NASA
-   relief is baked, so no geometry or shader work is added on scroll. */
+/* Lunar Terminator: true-height offline frames, compositor-only flyby.
+   The meadow keeps the page's single live WebGL context. */
+html:not([data-navigation=continuous]) #night-sky .lunar-disc{display:none}
 html[data-navigation=continuous] #night-sky .lunar-disc{
- position:absolute;left:72%;top:18.9svh;
+ position:absolute;left:71.5%;top:18.8svh;
  width:clamp(210px,min(64vw,42svh),465px);aspect-ratio:1;
- transform:translate(-50%,-50%) var(--lunar-drift,translate(0,0));pointer-events:none;
- background:
-  radial-gradient(ellipse 32% 38% at 63% 41%,#6588fd48 3%,#3e63e429 47%,transparent 100%),
-  radial-gradient(ellipse 49% 24% at 57% 59%,#485fc329 6%,#5262da16 56%,transparent 100%);
- opacity:calc(1 - var(--hero-depart,0))
+ pointer-events:none;isolation:isolate;
+ transform:translate(calc(-50% - 24px * var(--hero-depart,0)),calc(-50% - 17px * var(--hero-depart,0)));
+ opacity:calc(1 - var(--hero-depart,0));
+ background:radial-gradient(ellipse 42% 34% at 36% 35%,#7091d536 4%,#6189d62b 39%,#3b5ea61e 57%,transparent 100%),
+            radial-gradient(ellipse 49% 26% at 41% 52%,#626eee16 5%,#4767b919 60%,transparent 100%)
 }
+html[data-navigation=continuous] #night-sky .lunar-face{
+ position:absolute;display:block;inset:15%;width:70%;height:70%;pointer-events:none
+}
+html[data-navigation=continuous] #night-sky .lunar-face--pass{
+ z-index:1;opacity:clamp(0,calc(var(--hero-depart,0) * 1.65),1)
+}
+html[data-navigation=continuous] #night-sky .lunar-disc::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+ background:radial-gradient(ellipse 41% 8% at 51% 60%,#557ead29,transparent),
+            radial-gradient(ellipse 36% 3% at 62% 64%,#6b8ebd24,transparent);
+ transform:rotate(-13deg);opacity:.66
+}
+html[data-navigation=continuous][data-lunar-out=true] #night-sky .lunar-disc{visibility:hidden}
 html[data-navigation=continuous] .celestial-panorama::after{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse 32% 14% at 70% 81%,#437dfc42,transparent),
@@ -207,51 +221,27 @@ html[data-navigation=continuous] .celestial-panorama::after{
             radial-gradient(ellipse 35% 17% at 8% 77%,#7549d426,transparent);
  opacity:calc(1 - var(--hero-depart,0))
 }
+@media(min-width:900px) and (min-height:681px){
+ html[data-navigation=continuous] #night-sky .lunar-disc{top:13.6svh;width:clamp(210px,35svh,465px)}
+}
 @media(max-height:680px){
- html[data-navigation=continuous] #night-sky .lunar-disc{top:max(18.9svh,calc(92px + env(safe-area-inset-top,0px)))}
+ html[data-navigation=continuous] #night-sky .lunar-disc{top:max(18.8svh,calc(92px + env(safe-area-inset-top,0px)))}
+}
+@media(max-height:600px){
+ html[data-navigation=continuous] #night-sky .lunar-face{inset:20%;width:60%;height:60%}
 }
 @media(max-height:535px){
  html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
 }
-
-/* The static surface is always available, including no WebGL and
-   reduced motion. Install the live sphere only after its first draw. */
-html[data-navigation=continuous] #night-sky .lunar-disc::after,
-html[data-navigation=continuous] #night-sky .lunar-orb{
- position:absolute;inset:18%;width:64%;height:64%;pointer-events:none
-}
-html[data-navigation=continuous] #night-sky .lunar-disc::after{
- content:"";background:url('./assets/astral-lunar-relief.webp') center/contain no-repeat;z-index:0
-}
-html[data-navigation=continuous] #night-sky .lunar-orb{
- z-index:1;display:block;visibility:hidden
-}
-html[data-navigation=continuous] #night-sky .lunar-disc[data-lunar-live=true]::after{visibility:hidden}
-html[data-navigation=continuous] #night-sky .lunar-disc[data-lunar-live=true] .lunar-orb{visibility:visible}
-/* A wisp of sky crosses the lower rim: the sphere sits inside the
-   existing nebula rather than looking pasted above the star field. */
-html[data-navigation=continuous] #night-sky .lunar-disc::before{
- content:"";position:absolute;inset:0;pointer-events:none;
- background:radial-gradient(ellipse 43% 10% at 53% 63%,#365fbb29,transparent);
- transform:rotate(-13deg);opacity:.52;z-index:2
-}
 @media(prefers-reduced-motion:no-preference) and (min-height:536px){
- html[data-navigation=continuous]:not([data-motion=paused]) #night-sky .lunar-disc::before{
-  animation:lunar-haze 16s ease-in-out infinite alternate
+ html[data-navigation=continuous]:not([data-motion=paused]):not([data-lunar-out=true]) #night-sky .lunar-disc::before{
+  animation:lunar-front-veil 14s ease-in-out infinite alternate
  }
- @keyframes lunar-haze{
-  from{transform:translateX(-1.5%) rotate(-13deg);opacity:.42}
-  to{transform:translateX(1.5%) rotate(-13deg);opacity:.69}
- }
-}
-
-/* Wide compositions leave an extra line of sky above the hero lettering. */
-@media(min-width:900px) and (min-height:681px){
- html[data-navigation=continuous] #night-sky .lunar-disc{
-  top:13.6svh;width:clamp(210px,35svh,465px)
+ @keyframes lunar-front-veil{
+  from{transform:translateX(-1.6%) rotate(-13deg);opacity:.49}
+  to{transform:translateX(1.6%) rotate(-13deg);opacity:.78}
  }
 }
-
-@media (max-height:600px){
- html[data-navigation=continuous] #night-sky .lunar-disc::after, html[data-navigation=continuous] #night-sky .lunar-orb{inset:23%;width:54%;height:54%}
+@media(prefers-reduced-motion:reduce){
+ html[data-navigation=continuous] #night-sky .lunar-face--pass{display:none}
 }

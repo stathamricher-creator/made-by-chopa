@@ -74,6 +74,7 @@ const choreograph=()=>{
    const yScroll=window.scrollY;
    const depart=still||!hero?0:ease(yScroll/Math.max(1,measuredHeight(hero)*.64));
    write(root,'--hero-depart',depart.toFixed(4));
+   state(root,'lunarOut',String(still?yScroll>measuredHeight(hero)*1.12:depart>=.999));
    const retreat=still?0:ease(yScroll/Math.max(1,measuredHeight(hero)*.9||h));write(root,'--meadow-recede',retreat.toFixed(4));state(root,'meadowRecede',retreat.toFixed(4));
    // Reversible chapter optics follow native scroll, not a second render loop.
    for(const chapter of chapters){

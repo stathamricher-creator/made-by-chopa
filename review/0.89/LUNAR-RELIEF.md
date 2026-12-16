@@ -21,3 +21,9 @@ Replaces the interim analytic projection with an indexed, depth-tested sphere: t
 ## Crater Light · 0.89.14
 
 The 384 × 164 indexed grid doubles the longitude resolution and has 125,952 triangles before stripping pole degeneracies. Displaced hollow basins and rims use LOLA elevations; the 2048 × 1024 slope map uses mipmaps so details hold without texture shimmer. Broad and ridge-only highlights are evaluated on the rotating terrain. Display-clock rendering replaces the fixed ~30 Hz gate, and time-based damping smooths both scroll and pointer motion independently of frame rate. Geometry measurements are taken on resize, not every frame.
+
+## Lunar Terminator · 0.89.15
+
+Art reset: the frontal saturated blue orb is replaced with an obliquely lit silver-blue landscape. Two orthographic views are ray-traced offline against the displaced LOLA height shell. Rays trace real terrain occlusion, so massif ridges catch light while crater floors fall into shade. A restrained foreground veil connects it to the existing sky.
+
+The front-page WebGL orb module, working buffers and its independent frame loop are no longer loaded. The old files remain in review history for reproducibility. The flyby uses the existing hero scroll signal for transforms and two close baked viewpoints; it is not a runtime 3D sphere. The second view is not fetched for reduced-motion users. The lunar layer is hidden and the veil animation is stopped beyond the hero. The meadow geometry and quality settings are unchanged.
