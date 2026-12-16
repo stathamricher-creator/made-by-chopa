@@ -2,7 +2,7 @@
 import json,re
 from pathlib import Path
 from html.parser import HTMLParser
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 root=Path(__file__).resolve().parents[1]
 html=(root/'preview/index.html').read_text()
 app=(root/'preview/interface.js').read_text()
@@ -15,15 +15,38 @@ for m in manifest:
     for name in m['images'].values():
         assert (root/'preview/assets/cases'/name).stat().st_size>5000
 class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.preloads=[]
+        self.entries=[]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         assert not any(k.startswith('on') for k in a), (tag,a)
-        if tag=='script': assert a.get('src','').startswith(('./','../')),a
+        if tag=='script':
+            assert a.get('src','').startswith(('./','../')),a
+            if a.get('type')=='module':
+                self.entries.append(urljoin('/preview/',a['src']))
+        if tag=='link' and a.get('rel')=='modulepreload':
+            self.preloads.append(urljoin('/preview/',a['href']))
         if a.get('target')=='_blank': assert {'noopener','noreferrer'}.issubset(set(a.get('rel','').split())),a
         if tag in ('script','link','img') and (a.get('src') or a.get('href')):
             url=a.get('src') or a.get('href')
             assert not url.startswith(('http:','https:','//')),url
-Page().feed(html)
+page=Page()
+page.feed(html)
+# Keep cache keys on resource hints and imports in sync across patch releases.
+pending=page.entries.copy()
+used=set()
+while pending:
+    url=pending.pop()
+    if url in used:
+        continue
+    used.add(url)
+    module=(root/urlparse(url).path.lstrip('/')).read_text()
+    pending.extend(urljoin(url,src) for src in re.findall(r"from ['\"]([.][^'\"]+)['\"]",module))
+assert not set(page.preloads)-used, 'unused module preload'
+assert len(page.preloads)==len(set(page.preloads)), 'duplicate module preload'
+
 for directive in ["script-src 'self'","object-src 'none'","form-action 'none'","base-uri 'none'","connect-src 'self'"]:
     assert directive in html,directive
 assert 'navigator.clipboard.writeText(txt)' in app
