@@ -1,6 +1,6 @@
 import {createCinematicField,directedCamera,livingCamera,meadowCamera,passage,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture,studioChapter,studioLensWeight,atmosphereLens} from './field-layout.mjs?v=0892';
 import {createFlowerMesh} from './botanical-mesh.mjs?v=0892';
-import {createRenderer} from './field-renderer.mjs?v=0892';
+import {createRenderer} from './field-renderer.mjs?v=0893';
 export function scrollState(scroll,heroHeight,reduced=false){
  const h=Math.max(1,heroHeight||1),p=Math.max(0,Math.min(1,scroll/(h*.92))),smooth=p*p*(3-2*p);
  return {progress:reduced?0:p,opacity:1-.83*smooth};
@@ -118,8 +118,8 @@ function mount(){
  }))}
  function schedule(){if(!raf&&!document.hidden&&!dialogOpen&&!failed)raf=requestAnimationFrame(frame)}
  function warmCases(ms,chapter,travel){
-  if(warmDone||warmPending||!renderer||chapter>.08||travel>.025||weight>.03||shotClock<4.2||ms<warmAfter||typeof window.requestIdleCallback!=='function')return;
-  const activeRenderer=renderer;warmPending=true;window.requestIdleCallback(deadline=>{warmPending=false;warmAfter=performance.now()+240;if(renderer!==activeRenderer||document.hidden||dialogOpen||chapterPosition>.08||scrollTravel>.025||weight>.03||deadline.timeRemaining()<6)return;warmDone=activeRenderer.warmCases();});
+  if(warmDone||warmPending||!renderer||navigator.connection?.saveData||chapter>.08||travel>.025||weight>.03||shotClock<4.2||ms<warmAfter||typeof window.requestIdleCallback!=='function')return;
+  const activeRenderer=renderer;warmPending=true;window.requestIdleCallback(deadline=>{warmPending=false;warmAfter=performance.now()+240;if(renderer!==activeRenderer||document.hidden||dialogOpen||chapterPosition>.08||scrollTravel>.025||weight>.03||deadline.timeRemaining()<6)return;warmDone=activeRenderer.warmCases(1);});
  }
  // The browser may report a shorter visual viewport above its floating
  // toolbar. Use the actual CSS rectangle for projection, input and backing

@@ -92,13 +92,25 @@ export function createInstallationRenderer(gl,compile){
     return t;
   }
   const blank=texture(null);
-  const screens=CAPTURES.map(names=>names.map(name=>{
-    const image=new Image(),record={image,texture:null,failed:false};
-    image.decoding='async';
-    image.onerror=()=>{record.failed=true};
-    image.src=new URL('../preview/assets/cases/'+name,import.meta.url).href;
-    return record;
-  }));
+  // The hero only warms the first pair. Studio sculptures have no screens.
+  // Other pairs retain the original pixels and upload when their case is shown.
+  const screens=new Map();
+  const prefetch=!globalThis.navigator?.connection?.saveData;
+  function requestScreens(id,priority='low'){
+    if(!CAPTURES[id])return null;
+    if(!screens.has(id)){
+      const pair=CAPTURES[id].map(name=>{
+        const image=new Image(),record={image,texture:null,failed:false};
+        image.decoding='async';
+        image.fetchPriority=priority;
+        image.onerror=()=>{record.failed=true};
+        image.src=new URL('../preview/assets/cases/'+name,import.meta.url).href;
+        return record;
+      });
+      screens.set(id,pair);
+    }
+    return screens.get(id);
+  }
   function upload(item){
     if(item.texture||!item.image.complete||!item.image.naturalWidth)return;
     item.texture=texture(item.image);
@@ -121,10 +133,12 @@ export function createInstallationRenderer(gl,compile){
     meshes.set(id,mesh);
     return mesh;
   }
-  function warmOne(){
+  // Still build one object at a time in idle slots. Preparing the shapes
+  // does not require the other case images or their GPU textures.
+  function warmOne(screenLimit=CAPTURES.length){
     for(let i=0;i<12;i++){
       if(!meshes.has(i)){geometry(i);return false}
-      if(i<3)for(const item of screens[i]){
+      if(i<screenLimit&&i<CAPTURES.length)for(const item of requestScreens(i)){
         if(!item.texture&&!item.failed){upload(item);return false}
       }
     }
@@ -132,12 +146,15 @@ export function createInstallationRenderer(gl,compile){
   }
   function draw(cam,id,rise,time){
     const obj=geometry(id),pose=installationPose(cam,id,rise,time,cube);
-    const images=screens[id];
+    const images=requestScreens(id,'auto');
     if(images)for(const item of images){
       if(item.failed)throw Error('Case image missing');
+      if(item.image?.fetchPriority==='low')item.image.fetchPriority='auto';
       upload(item);
     }
     ready=!images||images.every(x=>x.texture);
+    // Wait until this case is actually visible before starting its successor.
+    if(prefetch&&images&&ready&&rise>.48)requestScreens(id+1);
     gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,images?.[1].texture||blank);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,images?.[0].texture||blank);
@@ -157,14 +174,14 @@ export function createInstallationRenderer(gl,compile){
   function dispose(){
     gl.deleteProgram(program);
     gl.deleteTexture(blank);
-    for(const pair of screens)for(const item of pair){
+    for(const pair of screens.values())for(const item of pair){
       if(item.texture)gl.deleteTexture(item.texture);
       if(item.image)item.image.onerror=null;
     }
     for(const {vao,ib,vb} of meshes.values()){
       gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteBuffer(ib);
     }
-    meshes.clear();
+    screens.clear();meshes.clear();
   }
   return {draw,dispose,warmOne,get ready(){return ready},get builds(){return meshes.size}};
 }
