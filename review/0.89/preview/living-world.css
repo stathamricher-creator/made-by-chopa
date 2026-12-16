@@ -132,25 +132,59 @@ html[data-motion=paused] .celestial-panorama{transform:none!important}
  html[data-navigation=continuous] #home .hero-content p{margin:8px auto 0;font-size:13px}
 }
 
-/* The floating Safari toolbar is outside the short fixed-position viewport.
-   Keep the drawing surface tall while the browser controls expand or collapse.
-   Safe-area padding belongs to the content and must not crop the flowers. */
+/* A real document layer under the animated canvas. WebKit can crop fixed
+   layers at the floating toolbar. Ordinary page content still paints there. */
+#garden-layer{display:contents}
+#garden-floor{display:none}
+html[data-navigation=continuous]{
+ --garden-screen:100vh;
+ background-color:#06132e
+}
+@supports(height:100lvh){
+ html[data-navigation=continuous]{--garden-screen:100lvh}
+}
+html[data-navigation=continuous] #garden-floor{
+ display:block;position:absolute;inset:0 auto auto 0;
+ width:100%;height:var(--garden-screen);z-index:0;pointer-events:none;overflow:hidden;
+ background:linear-gradient(180deg,transparent 52%,#102b61 80%,#0b2357)
+}
+#garden-floor img{display:block;width:100%;height:100%;object-fit:fill}
+/* The portrait capture includes 154px of flowers below a 698px view.
+   Crop that area on screens with a smaller toolbar, keeping the skyline still. */
+@media (orientation:portrait){
+ #garden-floor img{height:max(100%,122svh)}
+}
+html[data-navigation=continuous] .veil{bottom:auto;height:var(--garden-screen)}
+html[data-navigation=continuous]:is([data-renderer=webgl2],[data-renderer=canvas2d]) #garden-floor{
+ /* The top is transparent so a moving horizon can never reveal two fields. */
+ -webkit-mask-image:linear-gradient(transparent 62%,black 74%);
+ mask-image:linear-gradient(transparent 62%,black 74%)
+}
 html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
- position:fixed;inset:0 auto auto 0;width:100%;height:100vh!important;height:100lvh!important;
+ position:fixed;inset:0 auto auto 0;width:100%;height:var(--garden-screen)!important;
  display:block;pointer-events:none
 }
-@supports (-webkit-touch-callout:none) and (height:100lvh){
- @media (pointer:coarse) and (orientation:portrait) and (display-mode:browser){
+@supports (-webkit-touch-callout:none){
+ @media (max-width:767px) and (orientation:portrait){
+  /* Use the physical portrait height before the address bar has settled.
+     Bound the extra area for split windows and embedded browsers. */
   html[data-navigation=continuous]{
-   --garden-extra:max(96px,calc(64px + env(safe-area-inset-bottom,0px)));
-   --garden-screen:max(100lvh,calc(100svh + var(--garden-extra)))
+   --garden-screen:max(100vh,min(calc(100svh + 180px),var(--portrait-height,calc(100svh + 120px))))
   }
-  html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
-   height:var(--garden-screen)!important
+  html[data-navigation=continuous] #garden-layer{
+   display:block;position:-webkit-sticky;position:sticky;top:0;z-index:0;
+   height:var(--garden-screen);margin-bottom:calc(0px - var(--garden-screen));
+   width:100%;pointer-events:none
+  }
+  html[data-navigation=continuous] #garden-layer :is(#garden,#garden-fallback){
+   position:absolute!important;inset:0!important;height:100%!important
   }
   html[data-navigation=continuous] #home{
    min-height:var(--garden-screen);
    padding-bottom:calc(40px + var(--garden-screen) - 100svh)
   }
+ }
+ @media (display-mode:standalone){
+  html[data-navigation=continuous]{--garden-screen:100vh}
  }
 }

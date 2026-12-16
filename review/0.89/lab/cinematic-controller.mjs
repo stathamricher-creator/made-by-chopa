@@ -57,8 +57,10 @@ function mount(){
  const root=document.documentElement,gpuCanvas=document.querySelector('#garden'),poster=document.querySelector('#garden-poster'),hero=document.querySelector('.hero');
  if(!gpuCanvas||!poster||!hero)return;
  const media=matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>media.matches||root.dataset.motion==='paused';
- const rows=createCinematicField(),modal=document.querySelector('#modal');let groups,botanicalGroups,ordered,dialogOpen=Boolean(modal?.open);
+ const modal=document.querySelector('#modal');let rows,groups,botanicalGroups,ordered,dialogOpen=Boolean(modal?.open);
  const continuous=()=>root.dataset.navigation==='continuous';
+ const stillField=document.querySelector('#garden-floor img');
+ stillField?.addEventListener('load',()=>{if(reduced()&&continuous())schedule()});
  const sky=document.querySelector('#night-sky .celestial-panorama');
  // Reuse the artwork in the sky's own coordinate system, including SVG slice.
  // A click is dispatched after a tap, so dragging the page doesn't launch it.
@@ -222,14 +224,28 @@ function mount(){
   placeSceneControls(null,boardState,false);
   if(raf)cancelAnimationFrame(raf);raf=0;
   try{renderer?.dispose()}catch{}renderer=null;gpuCanvas.style.visibility='hidden';
-  ordered??=[...rows].sort((a,b)=>b.z-a.z);
   if(!fallbackCanvas){fallbackCanvas=gpuCanvas.cloneNode(false);fallbackCanvas.id='garden-fallback';fallbackCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;visibility:visible';gpuCanvas.after(fallbackCanvas)}
   canvas=fallbackCanvas;poster.classList.remove('live');root.dataset.renderer='boot';
-  try{ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');atlas=atlas||makeAtlas();if(!atlas[0][0].getContext('2d'))throw Error('Atlas unavailable')}catch{failed=true;root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable')}catch{failed=true;root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   failed=false;canvas.style.visibility='visible';quality=1;frames=[];last=null;resize();schedule()
  }
- function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,continuous()?(botanicalGroups??=groupBotanicalField(rows,{border:true})):(groups??=groupField(rows)),createFlowerMesh);warmDone=false;warmAfter=0;canvas=gpuCanvas;ctx=null;failed=false;setData('exhibitBroken','false');setData('exhibitMode',continuous()?'cinematic':'fallback');exhibitAnchors=null;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
- function paint2D(cam,t,flow,wake=0,direction=0){ctx.clearRect(0,0,canvas.width,canvas.height);const ground=ctx.createLinearGradient(0,cam.height*.46,0,cam.height);ground.addColorStop(0,'#090a1600');ground.addColorStop(.24,'#131522c0');ground.addColorStop(1,'#080e13');ctx.fillStyle=ground;ctx.fillRect(0,cam.height*.46,cam.width,cam.height*.54);let visible=0;
+ function initGPU(){if(reduced())return false;try{rows??=createCinematicField();renderer=createRenderer(gpuCanvas,continuous()?(botanicalGroups??=groupBotanicalField(rows,{border:true})):(groups??=groupField(rows)),createFlowerMesh);warmDone=false;warmAfter=0;canvas=gpuCanvas;ctx=null;failed=false;setData('exhibitBroken','false');setData('exhibitMode',continuous()?'cinematic':'fallback');exhibitAnchors=null;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
+ function paint2D(cam,t,flow,wake=0,direction=0){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Preserve the actual petals and illumination in reduced-motion mode.
+  if(continuous()&&reduced()&&stillField?.naturalWidth){
+   const height=stillField.clientHeight*canvas.height/gardenHeight;
+   ctx.drawImage(stillField,0,0,canvas.width,Math.max(canvas.height,height));
+   return 1;
+  }
+  // Only the animated Canvas fallback needs sorted plants and flower sprites.
+  if(!ordered){
+   rows??=createCinematicField();
+   ordered=[...rows].sort((a,b)=>b.z-a.z);
+   atlas=makeAtlas();
+   if(!atlas[0][0].getContext('2d'))throw Error('Atlas unavailable');
+  }
+  const ground=ctx.createLinearGradient(0,cam.height*.46,0,cam.height);ground.addColorStop(0,'#090a1600');ground.addColorStop(.24,'#131522c0');ground.addColorStop(1,'#080e13');ctx.fillStyle=ground;ctx.fillRect(0,cam.height*.46,cam.width,cam.height*.54);let visible=0;
   for(const p of ordered){const d=flow?.energy>0?(p.z+flow.sign*p.x*.16-(3+flow.phase*26))/5.5:0,gust=flow?.energy>0?flow.energy/(1+d*d*2+d*d*d*d):0,wind=Math.sin(t*.78+p.phase+p.x*.16)*.065+Math.sin(t*.37+p.z*.27)*.025 +gust*(flow?.sign||0)*.35,dx=(p.x-cam.x)/3.8,dz=(p.z-cam.z-3.1)/3.2,near=wake>0?wake/(1+2*(dx*dx+dz*dz)):0,q=project(cam,p.x+(wind+near*Math.max(-1,Math.min(1,dx*2))*.4)*p.size,p.y+p.size*(.65+.08*gust),p.z+near*direction*.12);if(!q)continue;
    if(continuous()&&!reduced()&&(weight>.02||ripple[3]>.01||ripple2[3]>.01)){const nx=q[0]/cam.width*2-1,ny=1-q[1]/cam.height*2,dx=nx-ix,dy=ny-iy;let push=Math.exp(-(dx*dx+dy*dy)*9)*weight;for(const w of [ripple,ripple2]){if(w[3]>0){push+=natureWave(Math.hypot((nx-w[0])*cam.aspect,ny-w[1]),w[2],w[3])}}q[0]+=Math.max(-1,Math.min(1,dx*3))*push*14;q[1]-=Math.min(1,push)*7;}
    const z=p.size*cam.f*cam.height*.5/q[2]*1.18;if(q[0]+z<0||q[0]-z>cam.width||q[1]+z<0||q[1]-z>cam.height)continue;
