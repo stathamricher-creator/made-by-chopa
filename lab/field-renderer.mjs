@@ -321,6 +321,18 @@ export function createRenderer(canvas,groups,meshFactory){
  precision highp float;in vec2 uv;out vec4 outColor;
  uniform sampler2D scene,halo,depthMap;uniform float strength,contact,glowTint,exposure;uniform bool economy;
  uniform vec2 pixelSize;uniform float focal;
+ uniform vec4 waveA,waveB;
+ // Use the bending shader's NDC metric. The crest travels at .92 units/s
+ // even on the extended iOS surface. No pass or texture for the light.
+ float moonWave(vec4 wave){
+  if(wave.w<=0.)return 0.;
+  vec2 q=(uv*2.-1.-wave.xy)*vec2(pixelSize.y/pixelSize.x,1.);
+  float d=length(q)-wave.z;
+  float width=.021+.035*wave.z;
+  float edge=1.-smoothstep(0.,width,abs(d));
+  float trail=1.-smoothstep(0.,width*4.,abs(d+width*.75));
+  return wave.w*(edge*.052+trail*.060);
+ }
  // Screen-space contact occlusion: only nearby geometry in front of this
  // fragment contributes, not distant silhouettes or transparent sky.
  float eyeDepth(vec2 p){float z=texture(depthMap,p).r;return .2*120./(120.-z*119.8);}
@@ -339,6 +351,11 @@ export function createRenderer(canvas,groups,meshFactory){
   return min(.65,v*(economy?.25:.125))*(1.-smoothstep(15.,30.,d));
  }
  void main(){vec4 c=texture(scene,uv);vec3 g=strength>0.?texture(halo,uv).rgb*strength:vec3(0.);g=mix(g,vec3(dot(g,vec3(.2126,.7152,.0722))),.035*glowTint);g*=mix(vec3(1.),vec3(.56,.83,1.15),glowTint);
+ if(waveA.w>0.||waveB.w>0.){
+  float energy=moonWave(waveA)+moonWave(waveB);
+  // Pick up light on the already lit petal edges, leaving shadows intact.
+  g+=vec3(.31,.78,1.)*energy*(.65+1.6*c.b);
+ }
  float a=c.a+(1.-c.a)*clamp(max(g.r,max(g.g,g.b))*1.65,0.,1.);
  float shade=c.a>.99&&contact>0.?occlusion(uv)*contact:0.;
  vec3 lit=c.rgb*(1.-shade*vec3(.87,.92,1.));
@@ -363,7 +380,7 @@ export function createRenderer(canvas,groups,meshFactory){
   const divisor=compact?3:2;
   freePost();post={w,h,compact,bw:Math.max(1,Math.ceil(w/divisor)),bh:Math.max(1,Math.ceil(h/divisor)),targets:[]};
   try{
-   if(!opticalPrograms){const blurProgram=postProgram(blur);try{const compProgram=postProgram(composite);opticalPrograms={blur:blurProgram,comp:compProgram,vao:gl.createVertexArray()};opticalPrograms.bu=Object.fromEntries(['source','stepUV','extract'].map(k=>[k,gl.getUniformLocation(blurProgram,k)]));opticalPrograms.cu=Object.fromEntries(['scene','halo','strength','depthMap','contact','pixelSize','focal','glowTint','exposure','economy'].map(k=>[k,gl.getUniformLocation(compProgram,k)]));}catch(e){gl.deleteProgram(blurProgram);throw e}}
+   if(!opticalPrograms){const blurProgram=postProgram(blur);try{const compProgram=postProgram(composite);opticalPrograms={blur:blurProgram,comp:compProgram,vao:gl.createVertexArray()};opticalPrograms.bu=Object.fromEntries(['source','stepUV','extract'].map(k=>[k,gl.getUniformLocation(blurProgram,k)]));opticalPrograms.cu=Object.fromEntries(['scene','halo','strength','depthMap','contact','pixelSize','focal','glowTint','exposure','economy','waveA','waveB'].map(k=>[k,gl.getUniformLocation(compProgram,k)]));}catch(e){gl.deleteProgram(blurProgram);throw e}}
    Object.assign(post,opticalPrograms);
    function target(tw,th,depth){
     const t={tex:gl.createTexture(),fbo:gl.createFramebuffer()};post.targets.push(t);
@@ -387,6 +404,11 @@ export function createRenderer(canvas,groups,meshFactory){
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);return true;
   }catch{freePost();postFailed=true;gl.getError();return false}
  }
+ function waveUniform(location,wave){
+  if(!wave||!wave[3]||wave[2]>=3){gl.uniform4f(location,0,0,0,0);return}
+  const age=wave[2],fade=Math.max(0,(age-2.15)/.85);
+  gl.uniform4f(location,wave[0],wave[1],age*.92,wave[3]*Math.exp(-age*.56)*(1-fade*fade*(3-2*fade)));
+ }
  function finishPost(strength,contact,cam,neon,optics){
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(post.vao);gl.useProgram(post.blur);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(post.bu.source,0);
   gl.viewport(0,0,post.bw,post.bh);
@@ -396,6 +418,8 @@ export function createRenderer(canvas,groups,meshFactory){
   gl.bindTexture(gl.TEXTURE_2D,post.scene.tex);gl.uniform1i(post.cu.scene,0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,post.b.tex);gl.uniform1i(post.cu.halo,1);gl.uniform1f(post.cu.strength,strength);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,post.depth);gl.uniform1i(post.cu.depthMap,2);
+  waveUniform(post.cu.waveA,optics.artFinish&&optics.ripple);
+  waveUniform(post.cu.waveB,optics.artFinish&&optics.ripple2);
   gl.uniform1f(post.cu.contact,contact);gl.uniform1f(post.cu.glowTint,neon);gl.uniform2f(post.cu.pixelSize,1/post.w,1/post.h);gl.uniform1f(post.cu.focal,cam.f*post.h*.5);gl.uniform1f(post.cu.exposure,optics.exposure??1);gl.uniform1i(post.cu.economy,optics.economy===true?1:0);
   gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);
  }

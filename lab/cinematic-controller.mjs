@@ -1,6 +1,6 @@
 import {createCinematicField,directedCamera,livingCamera,meadowCamera,passage,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture,studioChapter,studioLensWeight,atmosphereLens} from './field-layout.mjs?v=0892';
 import {createFlowerMesh} from './botanical-mesh.mjs?v=0892';
-import {createRenderer} from './field-renderer.mjs?v=0893';
+import {createRenderer} from './field-renderer.mjs?v=0894';
 export function scrollState(scroll,heroHeight,reduced=false){
  const h=Math.max(1,heroHeight||1),p=Math.max(0,Math.min(1,scroll/(h*.92))),smooth=p*p*(3-2*p);
  return {progress:reduced?0:p,opacity:1-.83*smooth};
@@ -18,6 +18,15 @@ export function documentChapter(y,anchors,viewport=0){if(!anchors.length)return 
 export function meadowLighting(chapter){const n=Math.max(0,Math.min(4,chapter)),k=Math.min(3,Math.floor(n)),u=n-k,t=u*u*(3-2*u),levels=[1,.79,.76,.76,.82];return levels[k]+(levels[k+1]-levels[k])*t}
 export function mobileRenderProfile(tier){return [{scale:1.65,interval:31,economy:true},{scale:1.85,interval:15,economy:true},{scale:2.05,interval:0,economy:false}][Math.max(0,Math.min(2,tier|0))]}
 export function renderTier(tier,p95,goodWindows=0){return p95>38?Math.max(0,tier-1):p95<(tier===0?36:19)&&goodWindows>=3?Math.min(2,tier+1):tier}
+// Retain the Retina floor. Require two slow windows before backing off
+// from the highest tier and three fast windows before restoring it.
+export function phoneTier(tier,p95,good,slow){
+ if(p95>38&&slow<2)return tier;
+ return Math.max(1,renderTier(tier,p95,good));
+}
+export function readingInterval(phone,idle,restMs){
+ return phone&&idle&&restMs>2000?32:0;
+}
 export function accumulatePaintTime(pending,dt){return Math.min(.10,Math.max(0,pending)+Math.max(0,dt));}
 // The document view stops painting below the opening section. Keep its
 // easing symmetric when returning to the top, even on a slow renderer.
@@ -98,12 +107,13 @@ function mount(){
    }
   }
  }
+ const veil=document.querySelector('.veil')||root;
  const traces=[...document.querySelectorAll('#meadow-traces path')];let traceAt=-Infinity;
  let ix=0,iy=0,weight=0,tx=0,ty=0,tw=0,shotClock=0,chapterPosition=0,chapterTarget=0,scrollTravel=0,scrollDirection=1,windDirection=1,lastScroll=window.scrollY,lastScrollAt=performance.now();
  let ripple=[0,0,3,0],ripple2=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,lastPaintGPU=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  let boardState={chapter:0,rise:0},pendingPaintTime=0,processProgress=0;
- let shownMode='',anchorCache=null,pendingSize=null,warmPending=false,warmDone=false,warmAfter=0;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?1:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0;
+ let shownMode='',anchorCache=null,pendingSize=null,warmPending=false,warmDone=false,warmAfter=0;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?1:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0,slowWindows=0;
  function show(mode){if(shownMode===mode&&root.dataset.renderer===mode)return;shownMode=mode;root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value)}
  function setData(key,value){if(root.dataset[key]!==value)root.dataset[key]=value}
@@ -175,8 +185,9 @@ function mount(){
   // In settled secondary chapters the background stays alive at a bounded paint cadence.
   const idleStage=live&&chapter>.85&&travel<.025&&Math.abs(chapterTarget-chapterPosition)<.01&&weight<.03&&ripple[3]===0&&ripple2[3]===0;
   const profile=mobileRenderProfile(tier);
-  // Continuous 3D motion follows the display clock; never intentionally skip every other frame.
-  const interval=native?0:idleStage?32:0;
+  // Keep the hero, gestures and camera handoffs at display cadence.
+  const reading=idleStage&&tw===0&&Math.abs(exhibitApproach-exhibitIntent.approach)<.01&&Math.abs(studioApproach-studioIntent.approach)<.01;
+  const interval=native?readingInterval(phone,reading,performance.now()-lastScrollAt):idleStage?32:0;
   if(renderer&&!still&&!pendingSize&&ms-lastPaintGPU<interval){schedule();return}lastPaintGPU=ms;
   // Changing a canvas dimension clears its pixels; only do it inside the same paint.
   if(pendingSize){const [w,h]=pendingSize;pendingSize=null;canvas.width=w;canvas.height=h;}
@@ -255,9 +266,13 @@ function mount(){
   setStyle(canvas,'transform',!live&&shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none');
   setData('sceneLift',(native?0:shot.lift).toFixed(3));
   setStyle(root,'--field-lift',(native?0:shot.lift).toFixed(3));
-  if(native){setData('scenePosition',chapter.toFixed(4));setData('sceneFlow',flow.energy.toFixed(3));setData('sceneWake',wake.toFixed(3));setData('sceneWindDirection',windDirection.toFixed(3));setData('sceneRailDepth',(still?0:meadowRail(chapter).z).toFixed(3));const cover=Math.max(0,Math.min(1,chapter));setData('sceneFieldCover',(still?0:cover).toFixed(3));if(traces.length&&ms-traceAt>66){traceAt=ms;const visible=still?0:Math.min(1,Math.max(0,(chapter-.25)/.65));setStyle(root,'--terrain-trace',visible.toFixed(3));if(visible>0&&exhibitState.rise<=.003)for(let i=0;i<traces.length;i++){const d=meadowTrace(cam,i);if(traces[i].getAttribute('d')!==d)traces[i].setAttribute('d',d);}}setStyle(root,'--meadow-light',opacity.toFixed(3));setStyle(root,'--world-flow',flow.energy.toFixed(3));}
+  if(native){setData('scenePosition',chapter.toFixed(4));setData('sceneFlow',flow.energy.toFixed(3));setData('sceneWake',wake.toFixed(3));setData('sceneWindDirection',windDirection.toFixed(3));setData('sceneRailDepth',(still?0:meadowRail(chapter).z).toFixed(3));const cover=Math.max(0,Math.min(1,chapter));setData('sceneFieldCover',(still?0:cover).toFixed(3));if(traces.length&&ms-traceAt>66&&(!useStudio||!traces[0].hasAttribute('d'))){traceAt=ms;const visible=still?0:Math.min(1,Math.max(0,(chapter-.25)/.65));setStyle(root,'--terrain-trace',visible.toFixed(3));if(visible>0&&exhibitState.rise<=.003)for(let i=0;i<traces.length;i++){const d=meadowTrace(cam,i);if(traces[i].getAttribute('d')!==d)traces[i].setAttribute('d',d);}}setStyle(poster,'--meadow-light',opacity.toFixed(3));setStyle(veil,'--world-flow',flow.energy.toFixed(3));}
   setData('sceneFlight',native&&!still?(time%24).toFixed(3):'0');setData('sceneShot',Math.min(1,shotClock/4.2).toFixed(3));setData('sceneCamera',[cam.x,cam.y,cam.z,cam.pitch].map(n=>n.toFixed(3)).join(','));
-  setStyle(canvas,'filter',gpuExposure?'none':'brightness('+opacity.toFixed(3)+')');setStyle(root,'--touch-x',((ix+1)*50).toFixed(1)+'%');setStyle(root,'--touch-y',((1-iy)*50).toFixed(1)+'%');setStyle(root,'--touch-glow',(still?0:weight*.13).toFixed(3));setData('sceneRippleAge',ripple[2].toFixed(3));setData('sceneRippleStrength',(still?0:ripple[3]).toFixed(3));setStyle(root,'--wave-x',((ripple[0]+1)*50).toFixed(1)+'%');setStyle(root,'--wave-y',((1-ripple[1])*50).toFixed(1)+'%');setStyle(root,'--wave-radius',(ripple[2]*43).toFixed(2)+'%');setStyle(root,'--wave-energy',(still?0:ripple[3]*Math.exp(-ripple[2]*1.3)*.10).toFixed(3));setData('sceneInteraction',weight.toFixed(3));setData('sceneProgress',progress.toFixed(3));setData('sceneQuality',(native&&phone?profile.scale:quality).toFixed(2));setData('sceneRenderScale',(canvas.width/Math.max(1,innerWidth)).toFixed(2));setData('scenePaints',String(++painted));
+  setStyle(canvas,'filter',gpuExposure?'none':'brightness('+opacity.toFixed(3)+')');
+  if(!native||!phone){setStyle(veil,'--touch-x',((ix+1)*50).toFixed(1)+'%');setStyle(veil,'--touch-y',((1-iy)*50).toFixed(1)+'%');setStyle(veil,'--touch-glow',(still?0:weight*.13).toFixed(3));}
+  setData('sceneRippleAge',ripple[2].toFixed(3));setData('sceneRippleStrength',(still?0:ripple[3]).toFixed(3));
+  if(!native||!gpuExposure){setStyle(veil,'--wave-x',((ripple[0]+1)*50).toFixed(1)+'%');setStyle(veil,'--wave-y',((1-ripple[1])*50).toFixed(1)+'%');setStyle(veil,'--wave-radius',(ripple[2]*43).toFixed(2)+'%');setStyle(veil,'--wave-energy',(still?0:ripple[3]*Math.exp(-ripple[2]*1.3)*.10).toFixed(3));}
+  setData('sceneInteraction',weight.toFixed(3));setData('sceneProgress',progress.toFixed(3));setData('sceneQuality',(native&&phone?profile.scale:quality).toFixed(2));setData('sceneRenderScale',(canvas.width/Math.max(1,innerWidth)).toFixed(2));setData('scenePaints',String(++painted));
   if(renderer&&!still&&!native&&progress<.95&&raw>0&&raw<1000){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%45===0&&frames.length>=40){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality&&(!native||travel<.08)){quality=next;frames=[];resize()}}}
   // Measure actual rendered-frame cadence, not skipped rAF callbacks.
   if(renderer&&native&&!still){
@@ -265,8 +280,8 @@ function mount(){
    if(delta>0&&delta<1000&&!idleStage){drawTimes.push(delta);if(drawTimes.length>=24){
     const sorted=drawTimes.slice().sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],median=sorted[Math.floor(sorted.length/2)];
     setData('sceneFrameP95',p95.toFixed(1));setData('sceneRenderedFPS',(1000/median).toFixed(1));
-    goodWindows=p95<(tier===0?36:19)?goodWindows+1:0;drawTimes=[];
-    if(phone&&shotClock>5.4&&now-lastTierAt>9000){const next=Math.max(tier,renderTier(tier,p95,goodWindows));if(next!==tier&&travel<.08&&Math.abs(exhibitApproach-targetApproach)<.035&&Math.abs(studioApproach-studioTarget)<.035){tier=next;lastTierAt=now;lastDrawAt=0;goodWindows=0;resize()}}
+    goodWindows=p95<19?goodWindows+1:0;slowWindows=p95>38?slowWindows+1:0;drawTimes=[];
+    if(phone&&shotClock>5.4&&now-lastTierAt>9000){const next=phoneTier(tier,p95,goodWindows,slowWindows);if(next!==tier&&travel<.08&&Math.abs(exhibitApproach-targetApproach)<.035&&Math.abs(studioApproach-studioTarget)<.035){tier=next;lastTierAt=now;lastDrawAt=0;goodWindows=slowWindows=0;resize()}}
    }}
    setData('sceneTier',String(tier));
   }
@@ -289,7 +304,7 @@ function mount(){
  function point(e,down=false){
   if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage'&&!continuous())||dialogOpen)return;
   tx=e.clientX/Math.max(1,gardenWidth)*2-1;ty=1-e.clientY/Math.max(1,gardenHeight)*2;
-  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'||continuous()){px=tx;py=-ty;const elapsed=performance.now()-lastRipple,distance=Math.hypot((tx-lastWaveX)*innerWidth/Math.max(1,innerHeight),ty-lastWaveY);if(down||elapsed>285&&distance>.19)pulse(tx,ty,down?1:natureGesture(distance,elapsed))}}
+  if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'||continuous()){px=tx;py=-ty;const elapsed=performance.now()-lastRipple,distance=Math.hypot((tx-lastWaveX)*gardenWidth/Math.max(1,gardenHeight),ty-lastWaveY);if(down||elapsed>285&&distance>.19)pulse(tx,ty,down?1:natureGesture(distance,elapsed))}}
   schedule()
  }
  function release(){tw=0;px=py=0;schedule()}
@@ -302,11 +317,11 @@ function mount(){
  window.addEventListener('touchend',release,{passive:true});window.addEventListener('touchcancel',release,{passive:true});
  document.addEventListener('pointerleave',release,{passive:true});
  if(modal)new MutationObserver(()=>{
-  const next=modal.open;if(next===dialogOpen)return;dialogOpen=next;last=null;lastDrawAt=0;drawTimes=[];
+  const next=modal.open;if(next===dialogOpen)return;dialogOpen=next;last=null;lastDrawAt=0;goodWindows=slowWindows=0;drawTimes=[];
   if(next){if(raf)cancelAnimationFrame(raf);raf=0;tw=0;px=py=0;setData('sceneActive','false');}
   else {invalidateLayout();resize();}
  }).observe(modal,{attributes:true,attributeFilter:['open']});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null;lastDrawAt=0;drawTimes=[]}else{onScroll();resize()}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null;lastDrawAt=0;goodWindows=slowWindows=0;drawTimes=[]}else{onScroll();resize()}});
  function motionChange(){last=null;exhibitAnchors=null;if(reduced()){setData('exhibitMode','fallback');placeSceneControls(null,boardState,false);tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0];ripple2=[0,0,3,0]}if(!reduced()&&renderer&&root.dataset.exhibitBroken!=='true')setData('exhibitMode',continuous()?'cinematic':'fallback');onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});

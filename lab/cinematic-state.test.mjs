@@ -70,3 +70,15 @@ for(const ms of [20,100,250,500]){
  assert(Math.abs(forward+reverse-1)<1e-12);assert(reverse<.04);
 }
 console.log('Document easing is independent of frame duration up to the catch-up bound');
+
+import {phoneTier,readingInterval} from './cinematic-controller.mjs';
+assert.equal(phoneTier(2,52,0,1),2);
+assert.equal(phoneTier(2,52,0,2),1);
+assert.equal(phoneTier(1,52,0,5),1);
+assert.equal(phoneTier(1,16,2,0),1);
+assert.equal(phoneTier(1,16,3,0),2);
+assert.equal(readingInterval(true,true,1999),0);
+assert.equal(readingInterval(true,true,2200),32);
+assert.equal(readingInterval(true,false,3000),0);
+assert.equal(readingInterval(false,true,3000),0);
+console.log('Retina recovery, sustained pressure and idle reading cadence passed');
