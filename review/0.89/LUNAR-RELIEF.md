@@ -17,3 +17,7 @@ A bounded WebGL sphere replaces the painted appearance when motion is enabled. I
 ## Lunar Atlas · 0.89.13
 
 Replaces the interim analytic projection with an indexed, depth-tested sphere: the 192 × 96 grid uses actual LOLA elevations at its vertices (36,864 triangles, including the pole caps), with a separate texture for fine slopes and surface reflectance. Rendering uses native WebGL without a second 3D framework. The low camera flyby changes the visible longitude and the moon's position independently of its light. Hero scroll accelerates the flyby; the crater light and dusk side stay anchored to the relief, without particle flares. The same image still covers reduced motion, no WebGL, load errors and lost context.
+
+## Crater Light · 0.89.14
+
+The 384 × 164 indexed grid doubles the longitude resolution and has 125,952 triangles before stripping pole degeneracies. Displaced hollow basins and rims use LOLA elevations; the 2048 × 1024 slope map uses mipmaps so details hold without texture shimmer. Broad and ridge-only highlights are evaluated on the rotating terrain. Display-clock rendering replaces the fixed ~30 Hz gate, and time-based damping smooths both scroll and pointer motion independently of frame rate. Geometry measurements are taken on resize, not every frame.

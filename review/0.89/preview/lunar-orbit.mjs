@@ -76,7 +76,14 @@
      float rim=exp(-z*10.)*smoothstep(.20,.80,incidence);
      vec3 rimLight=rim*vec3(.074,.21,.38);
      float blueBounce=pow(max(0.,dot(n,normalize(vec3(-.25,-.85,.25)))),3.);
-     vec3 color=earthshine+light+rimLight+blueBounce*vec3(.008,.025,.070);
+     // Broad, uneven reflections tighten where illuminated crater rims face
+     // the viewer. Dark floors do not take a highlight.
+     vec3 halfway=normalize(uSun+vec3(0.,0.,1.));
+     float litRidge=smoothstep(.025,.185,lambert-max(incidence,0.));
+     float scattered=pow(max(0.,dot(bump,halfway)),21.)*key;
+     float ridgeLit=litRidge*penumbra*smoothstep(.12,.58,lambert);
+     vec3 gleam=vec3(.41,.65,.94)*(scattered*.095+ridgeLit*.17);
+     vec3 color=earthshine+light+rimLight+gleam+blueBounce*vec3(.008,.025,.070);
      gl_FragColor=vec4(clamp(color,0.,1.),smoothstep(0.,.055,z));
    }
  `);
@@ -89,7 +96,7 @@
  const view=gl.getUniformLocation(program,'uView'),sun=gl.getUniformLocation(program,'uSun');
  let elementCount=0;
  function setMesh(payload){
-   const w=192,h=96,row=w+1,num=(h+1)*row;
+   const w=384,h=164,row=w+1,num=(h+1)*row;
    if(payload.byteLength!==num*2)throw new Error('Invalid lunar elevation grid');
    const heights=new DataView(payload);
    const verts=new Float32Array(num*3),ids=new Uint16Array(w*h*6);
@@ -97,7 +104,7 @@
      const lat=Math.PI*(.5-j/h),cl=Math.cos(lat),sl=Math.sin(lat);
      for(let i=0;i<=w;i++){
        const at=j*row+i,lng=Math.PI*(i/w*2-1);
-       const rad=1+3.1*heights.getInt16(at*2,true)/1737400;
+       const rad=1+3.45*heights.getInt16(at*2,true)/1737400;
        verts[at*3]=rad*cl*Math.sin(lng);verts[at*3+1]=rad*sl;verts[at*3+2]=rad*cl*Math.cos(lng);
      }
    }
@@ -109,40 +116,49 @@
    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ids,gl.STATIC_DRAW);
    gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);
-   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
+   gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
    elementCount=ids.length;
  }
  const texture=gl.createTexture();
  const photo=new Image();
  let ready=false,lost=false,frame=0,last=0;
- let tx=0,ty=0;
+ let tx=0,ty=0,px=0,py=0,progress=0,clock=0,scroll=window.scrollY,heroH=innerHeight,viewH=innerHeight,diameter=0;
  const hero=document.querySelector('#home');
+ function measure(){
+   viewH=innerHeight;
+   heroH=hero?.offsetHeight||viewH;
+   diameter=mount.getBoundingClientRect().width;
+   if(ready&&diameter>0){
+     const display=canvas.getBoundingClientRect().width;
+     const res=Math.min(520,Math.max(164,Math.round(display*Math.min(devicePixelRatio||1,3))));
+     if(res!==canvas.width||res!==canvas.height){
+       canvas.width=res;canvas.height=res;gl.viewport(0,0,res,res);
+     }
+   }
+ }
  function allowed(){
    return ready&&!lost&&!document.hidden&&!pref.matches&&!short.matches&&root.dataset.motion!=='paused'&&
-     window.scrollY<Math.max(300,(hero?.offsetHeight||innerHeight)*.74)&&mount.getBoundingClientRect().width>0;
+     scroll<Math.max(300,heroH*.74)&&diameter>0;
  }
  function draw(now){
-   frame=0;
-   if(!allowed())return;
-   if(!last||now-last>=32){
-     last=now;
-     const w=canvas.getBoundingClientRect().width;
-     const res=Math.min(480,Math.max(160,Math.round(w*Math.min(devicePixelRatio||1,3))));
-     if(res!==canvas.width||res!==canvas.height){canvas.width=res;canvas.height=res;gl.viewport(0,0,res,res);}
-     const d=Math.min(1,window.scrollY/Math.max(320,innerHeight));
-     const clock=now*.001;
-     const approach=1-Math.pow(1-Math.min(1,d*1.78),2);
-     const driftX=Math.sin(clock*.34)*2.1-approach*18;
-     const driftY=Math.cos(clock*.26)*1.3-approach*15;
-     mount.style.setProperty('--lunar-drift',`translate(${driftX.toFixed(2)}px,${driftY.toFixed(2)}px)`);
-     gl.uniform2f(view,-.24+Math.sin(clock*.39)*.081+tx*.081+approach*.46,.118+Math.sin(clock*.24)*.042+ty*.038-approach*.12);
-     const x=.81+Math.sin(clock*.36)*.063,y=.43+Math.cos(clock*.27)*.11,z=.46;
-     const l=Math.hypot(x,y,z);
-     gl.uniform3f(sun,x/l,y/l,z/l);
-     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-     gl.drawElements(gl.TRIANGLES,elementCount,gl.UNSIGNED_SHORT,0);
-     mount.dataset.lunarLive='true';
-   }
+   frame=0;if(!allowed())return;
+   const dt=last?Math.min(.045,(now-last)/1000):1/60;
+   last=now;clock+=dt;
+   const damp=1-Math.exp(-dt*9.2);
+   const target=Math.min(1,scroll/Math.max(320,viewH));
+   px+=(tx-px)*damp;py+=(ty-py)*damp;progress+=(target-progress)*damp;
+   const d=Math.min(1,progress*1.72);
+   const approach=d*d*(3-2*d);
+   const driftX=Math.sin(clock*.34)*2.1-approach*18;
+   const driftY=Math.cos(clock*.26)*1.3-approach*15;
+   mount.style.setProperty('--lunar-drift',`translate(${driftX.toFixed(2)}px,${driftY.toFixed(2)}px)`);
+   gl.uniform2f(view,-.24+Math.sin(clock*.39)*.081+px*.081+approach*.46,.118+Math.sin(clock*.24)*.042+py*.038-approach*.12);
+   const x=.81+Math.sin(clock*.36)*.063,y=.43+Math.cos(clock*.27)*.11,z=.46;
+   const l=Math.hypot(x,y,z);
+   gl.uniform3f(sun,x/l,y/l,z/l);
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.drawElements(gl.TRIANGLES,elementCount,gl.UNSIGNED_SHORT,0);
+   if(mount.dataset.lunarLive!=='true')mount.dataset.lunarLive='true';
    frame=requestAnimationFrame(draw);
  }
  function sync(){
@@ -162,18 +178,19 @@
    tx=ev.clientX/Math.max(1,innerWidth)*2-1;
    ty=ev.clientY/Math.max(1,innerHeight)*2-1;
  },{passive:true});
- window.addEventListener('scroll',sync,{passive:true});
- window.addEventListener('resize',sync,{passive:true});
+ window.addEventListener('scroll',()=>{scroll=window.scrollY;sync();},{passive:true});
+ window.addEventListener('resize',()=>{measure();sync();},{passive:true});
+ if('ResizeObserver' in window){const ro=new ResizeObserver(()=>{measure();sync();});ro.observe(mount);if(hero)ro.observe(hero);}
  document.addEventListener('visibilitychange',sync);
  pref.addEventListener?.('change',sync);
  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-motion']});
  const source=()=>new Promise((resolve,reject)=>{
    photo.onload=()=>resolve(photo);photo.onerror=reject;
-   photo.src=new URL('./assets/lunar-surface.jpg',import.meta.url).href;
+   photo.src=new URL('./assets/lunar-surface-hd.jpg',import.meta.url).href;
  });
  const start=async()=>{
    try{
-     const [im,mesh]=await Promise.all([source(),fetch(new URL('./assets/lunar-mesh.bin',import.meta.url)).then(r=>{
+     const [im,mesh]=await Promise.all([source(),fetch(new URL('./assets/lunar-mesh-hd.bin',import.meta.url)).then(r=>{
        if(!r.ok)throw Error('Missing lunar geometry');
        return r.arrayBuffer();
      })]);
@@ -184,11 +201,12 @@
      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+     gl.generateMipmap(gl.TEXTURE_2D);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
      gl.uniform1i(gl.getUniformLocation(program,'uSurface'),0);
      if(gl.getError()!==gl.NO_ERROR)return;
-     mount.append(canvas);ready=true;sync();
+     mount.append(canvas);ready=true;measure();sync();
    }catch{/* The static image remains visible. */}
  };
  if('requestIdleCallback' in window)window.requestIdleCallback(start,{timeout:1700});

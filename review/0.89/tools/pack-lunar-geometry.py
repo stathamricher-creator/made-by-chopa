@@ -2,7 +2,7 @@
 import sys
 import numpy as np
 from PIL import Image
-w,h=192,96
+w,h=384,164
 im=Image.open(sys.argv[1]).convert('F').resize((w,h+1),Image.Resampling.LANCZOS)
 meters=(np.asarray(im)-20000)*.5
 meters[0]=meters[0].mean()
