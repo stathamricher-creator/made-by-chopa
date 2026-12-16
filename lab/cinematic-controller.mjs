@@ -64,12 +64,24 @@ function mount(){
  // A click is dispatched after a tap, so dragging the page doesn't launch it.
  const stars=sky?.parentElement.querySelector('svg');
  let meteor=null;
- function clearMeteor(){meteor?.cancel();meteor=null}
+ const glints=[];
+ function clearMeteor(){
+  meteor?.cancel();meteor=null;
+  for(const light of glints)light.getAnimations().forEach(a=>a.cancel());
+ }
  if(stars&&typeof stars.animate==='function'){
   const trail=document.createElementNS(stars.namespaceURI,'use');
   trail.setAttribute('href','#sky-comet-shape');
   trail.setAttribute('opacity','0');
-  stars.append(trail);
+  // Reuse a small set of silver points across launches.
+  for(let i=0;i<9;i++){
+   const light=document.createElementNS(stars.namespaceURI,'path');
+   light.setAttribute('d',i%3===1?'M0 -6 Q.6 -.6 4 0 Q.6 .6 0 6 Q-.6 .6 -4 0 Q-.6 -.6 0 -6Z':'M0 -1.35 L1.15 0 0 1.35 -1.15 0Z');
+   light.setAttribute('fill',i%2?'#f4fcff':'#a2dbff');
+   light.setAttribute('opacity','0');
+   glints.push(light);
+  }
+  stars.append(...glints,trail);
   window.addEventListener('click',e=>{
    if(!continuous()||reduced()||modal?.open||window.scrollY>8||e.button!==0||
       e.clientY>innerHeight*.38||!hero.contains(e.target)||
@@ -81,12 +93,29 @@ function mount(){
    const scale=Math.min(1,innerWidth/460)/matrix.a;
    const pose=(t,length)=>'translate('+(start.x+t*dx/matrix.a)+'px,'+(start.y+t*dy/matrix.d)+'px) scale('+(mirror*scale*length)+','+scale*length+')';
    clearMeteor();
+   const timing={duration:940,easing:'cubic-bezier(.22,.48,.44,1)'};
    meteor=trail.animate([
     {transform:pose(0,.14),opacity:0},
     {transform:pose(.1,.55),opacity:1,offset:.12},
     {transform:pose(.64,1),opacity:.98,offset:.63},
     {transform:pose(1,.32),opacity:0}
-   ],{duration:940,easing:'cubic-bezier(.22,.48,.44,1)'});
+   ],timing);
+   glints.forEach((light,i)=>{
+    const t=.14+i*.067;
+    const spread=(i%2?1:-1)*(17+(i*7)%23);
+    const spark=(age,size)=>{
+     const x=start.x+dx*(t+age*.085)/matrix.a;
+     const y=start.y+dy*(t+age*.085)/matrix.d+spread*scale*age;
+     return 'translate('+x+'px,'+y+'px) scale('+scale*size+')';
+    };
+    light.animate([
+     {offset:0,transform:spark(0,0),opacity:0},
+     {offset:t,transform:spark(0,0),opacity:0},
+     {offset:t+.085,transform:spark(.44,2.1),opacity:1},
+     {offset:t+.31,transform:spark(1,.42),opacity:0},
+     {offset:1,transform:spark(1,0),opacity:0}
+    ],timing);
+   });
   });
   document.addEventListener('visibilitychange',clearMeteor);
   window.addEventListener('scene-motion-change',clearMeteor);
