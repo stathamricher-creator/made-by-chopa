@@ -192,9 +192,9 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
 /* Keep the moon aligned to the field's secondary light. The tinted NASA
    relief is baked, so no geometry or shader work is added on scroll. */
 html[data-navigation=continuous] #night-sky .lunar-disc{
- position:absolute;left:72%;top:19.5svh;
+ position:absolute;left:72%;top:18.9svh;
  width:clamp(210px,min(64vw,42svh),465px);aspect-ratio:1;
- transform:translate(-50%,-50%);pointer-events:none;
+ transform:translate(-50%,-50%) var(--lunar-drift,translate(0,0));pointer-events:none;
  background:
   radial-gradient(ellipse 32% 38% at 63% 41%,#6588fd48 3%,#3e63e429 47%,transparent 100%),
   radial-gradient(ellipse 49% 24% at 57% 59%,#485fc329 6%,#5262da16 56%,transparent 100%);
@@ -208,7 +208,7 @@ html[data-navigation=continuous] .celestial-panorama::after{
  opacity:calc(1 - var(--hero-depart,0))
 }
 @media(max-height:680px){
- html[data-navigation=continuous] #night-sky .lunar-disc{top:max(19.5svh,calc(92px + env(safe-area-inset-top,0px)))}
+ html[data-navigation=continuous] #night-sky .lunar-disc{top:max(18.9svh,calc(92px + env(safe-area-inset-top,0px)))}
 }
 @media(max-height:535px){
  html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
@@ -218,7 +218,7 @@ html[data-navigation=continuous] .celestial-panorama::after{
    reduced motion. Install the live sphere only after its first draw. */
 html[data-navigation=continuous] #night-sky .lunar-disc::after,
 html[data-navigation=continuous] #night-sky .lunar-orb{
- position:absolute;inset:26%;width:48%;height:48%;pointer-events:none
+ position:absolute;inset:18%;width:64%;height:64%;pointer-events:none
 }
 html[data-navigation=continuous] #night-sky .lunar-disc::after{
  content:"";background:url('./assets/astral-lunar-relief.webp') center/contain no-repeat;z-index:0
@@ -248,6 +248,10 @@ html[data-navigation=continuous] #night-sky .lunar-disc::before{
 /* Wide compositions leave an extra line of sky above the hero lettering. */
 @media(min-width:900px) and (min-height:681px){
  html[data-navigation=continuous] #night-sky .lunar-disc{
-  top:15svh;width:clamp(210px,35svh,465px)
+  top:13.6svh;width:clamp(210px,35svh,465px)
  }
+}
+
+@media (max-height:600px){
+ html[data-navigation=continuous] #night-sky .lunar-disc::after, html[data-navigation=continuous] #night-sky .lunar-orb{inset:23%;width:54%;height:54%}
 }
