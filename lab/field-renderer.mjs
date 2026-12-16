@@ -1,10 +1,10 @@
 // Field Lab: shared GLSL ES 3.00 shaders and instanced WebGL2 renderer.
-import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs';
-import {createInstallationRenderer} from './installation-renderer.mjs';
-import {motionEnvelope,localEnvelope,plantEnvelopes,planeSupports} from './field-frustum.mjs';
+import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs?v=0892';
+import {createInstallationRenderer} from './installation-renderer.mjs?v=0892';
+import {motionEnvelope,localEnvelope,plantEnvelopes,planeSupports} from './field-frustum.mjs?v=0892';
 import {createPollen} from './pollen.mjs';
-import {createMeadow} from './meadow.mjs';
-import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,studioAssembly} from './field-layout.mjs';
+import {createMeadow} from './meadow.mjs?v=0892';
+import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,studioAssembly} from './field-layout.mjs?v=0892';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */
@@ -269,7 +269,7 @@ export function createRenderer(canvas,groups,meshFactory){
  function build(g,mesh,sprite){
   const vao=gl.createVertexArray();resources.push(['vao',vao]);gl.bindVertexArray(vao);
   const buffer=(target,data)=>{const b=gl.createBuffer();resources.push(['buffer',b]);allocatedBuffers++;gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
-  let geom=geometryBuffers.get(mesh);if(!geom){geom={attrs:[mesh.positions,mesh.normals,mesh.uvs,Float32Array.from(mesh.materials)].map(data=>buffer(gl.ARRAY_BUFFER,data)),index:buffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices)};geometryBuffers.set(mesh,geom);}
+  let geom=geometryBuffers.get(mesh);if(!geom){geom={attrs:[mesh.positions,mesh.normals,mesh.uvs,mesh.surfaceCode??Float32Array.from(mesh.materials)].map(data=>buffer(gl.ARRAY_BUFFER,data)),index:buffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices)};geometryBuffers.set(mesh,geom);}
   for(const [loc,n] of [[0,3],[1,3],[2,2],[3,1]]){gl.bindBuffer(gl.ARRAY_BUFFER,geom.attrs[loc]);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0);}
   // Identical attribute values and order, no temporary array per plant.
   const instances=new Float32Array(g.plants.length*9);let offset=0;

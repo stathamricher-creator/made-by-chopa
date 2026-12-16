@@ -38,18 +38,31 @@ export function createFlowerMesh(species=0,detail=2){
   const p=stemCenter(u),a=v*TAU,r=.026*(1-.64*u);
   return [p[0]+r*Math.cos(a),p[1],p[2]+r*Math.sin(a)];
  },false,true);
- for(let k=0;k<3;k++){
-  const height=.25+k*.18,root=stemCenter(height),angle=k*2.38+species*.43,ln=.27+.041*k;
+ // Stem leaves and a basal rosette. They share the original instance,
+ // depth buffer, wind field and draw call. Four low blades fill the gaps
+ // between neighbouring crowns without lifting the foreground silhouette.
+ const leaves=detail>0?7:5;
+ for(let k=0;k<leaves;k++){
+  const basal=k>=3,variant=k+species*1.7;
+  const height=basal?.084+(k-3)*.035:.24+k*.18;
+  const root=stemCenter(height),angle=k*2.39996+species*.43;
+  const length=basal?.515+.072*Math.sin(variant*3):.35+.042*k;
+  const width=basal?.133+.026*Math.cos(variant):.106;
   const c=Math.cos(angle),s=Math.sin(angle);
-  surface(detail===0?2:5*detail,detail===0?1:4*detail,2,(u,v)=>{
-   const q=2*v-1,span=.090*Math.pow(Math.sin(Math.PI*(.013+.974*u)),.85),r=ln*u;
-   const side=q*span+.028*Math.sin(Math.PI*u+k)*u;
-   const y=.16*u+.064*Math.sin(u*Math.PI)-.038*q*q*u+.034*q*u*Math.cos(k+species);
+  const nu=basal?(detail>0?4:2):(detail===0?2:5*detail);
+  const nv=basal?(detail>0?2:1):(detail===0?1:4*detail);
+  surface(nu,nv,2,(u,v)=>{
+   const q=2*v-1,f=Math.sin(Math.PI*u);
+   const span=width*(.022+f**.77)*(1.-.33*u);
+   const r=length*u,side=q*span+.063*Math.sin(variant)*f*u;
+   const lift=basal?.29+.12*Math.sin(variant*2.1):.16;
+   const y=lift*u+(basal?.146:.077)*f-.061*q*q*f+.052*q*f*Math.cos(variant+.65*u);
    return [root[0]+r*c-side*s,root[1]+y,root[2]+r*s+side*c];
   },true);
  }
  const center=stemCenter(1),innerPetals=detail>0&&innerScale?petals:0;
  const macro=detail>=2?1:0;
+ const petalStarts=[];
  function corolla(k,inner){
   const turn=k*2.37+species,hand=Math.sin(k*2.7+species*1.6);
   const a=(k+(inner?.47:0))*TAU/petals+.16*species+.082*Math.sin(turn);
@@ -59,6 +72,7 @@ export function createFlowerMesh(species=0,detail=2){
   const w=width*(1+.10*Math.cos(k*2.1+species))*(inner?.63:1);
   const nu=inner?[0,3,6,11][detail]:[4,5,11,21][detail];
   const nv=inner?[0,2,4,7][detail]:[2,3,7,12][detail];
+  petalStarts.push(mat.length);
   surface(nu,nv,0,(u,v)=>{
    const q=2*v-1,edge=q*q,f=Math.sin(Math.PI*u),u2=u*u,u4=u2*u2;
    // Broad lobes, heart-shaped notches, narrow blades, bells, fans and stars.
@@ -84,6 +98,7 @@ export function createFlowerMesh(species=0,detail=2){
  for(let k=0;k<petals;k++)corolla(k,false);
  for(let k=0;k<innerPetals;k++)corolla(k,true);
 
+ petalStarts.push(mat.length);
  // Material 3 uses three disjoint U bands so pistil, filament and pollen
  // can share the same animated crown and draw call. V is the azimuth.
  surface(detail===0?2:5*detail,detail===0?6:8*detail,3,(u,v)=>{
@@ -136,6 +151,10 @@ export function createFlowerMesh(species=0,detail=2){
   if(m>1e-12){norm[i]/=m;norm[i+1]/=m;norm[i+2]/=m}
   else {norm[i]=0;norm[i+1]=1;norm[i+2]=0}
  }
- return {positions:Float32Array.from(pos),normals:Float32Array.from(norm),uvs:Float32Array.from(uv),
+ // Reuse the material attribute for a constant petal number in [0,.5).
+ // Other material classes and the public mesh format remain unchanged.
+ const surfaceCode=Float32Array.from(mat);
+ for(let k=0;k+1<petalStarts.length;k++)surfaceCode.fill(k/32,petalStarts[k],petalStarts[k+1]);
+ return {surfaceCode,positions:Float32Array.from(pos),normals:Float32Array.from(norm),uvs:Float32Array.from(uv),
   materials:Uint8Array.from(mat),indices:Uint16Array.from(ind),species,detail,petals,innerPetals,stamens};
 }

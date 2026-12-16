@@ -103,7 +103,7 @@ export function plantEnvelopes(mesh,plants,sprite){
     for(let i=0;i<boxes.length;i++){
       const box=boxes[i],[wind,side,response,breath]=LIMITS[i];
       const radius=Math.max(fixed,Math.abs(bend)+radial*(1.09+.23*response))+.002;
-      const height=Math.max(base,crown+breath)*age+.002;
+      const height=Math.max(base,crown+breath+.036)*age+.002;
       const h=Math.min(Math.hypot(height,radius),
         Math.max(0,up[1]*height)+radius*Math.sqrt(Math.max(0,1-up[1]*up[1])));
       const flex=h*h*(1+.125*h);

@@ -71,6 +71,15 @@ with sync_playwright() as p:
                 assert page.locator('[data-studio-slot="0"] .studio-slot-action').get_attribute('href')=='#studio-service-1'
                 page.locator('[data-studio-slot="0"] .studio-slot-action').click(timeout=60000)
                 wait(page,"()=>document.getElementById('studio-service-1').open&&location.hash==='#studio-service-1'")
+                # The hash changes before native smooth scrolling has landed.
+                # Let the service reach the viewport before testing the next jump.
+                wait(page,"""async ()=>{
+                    const row=document.getElementById('studio-service-1');
+                    const top=row.getBoundingClientRect().top;
+                    if(top<0||top>=innerHeight*.6)return false;
+                    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+                    return Math.abs(row.getBoundingClientRect().top-top)<1;
+                }""")
                 page.locator('#studio-service-1').evaluate("e=>e.open=false")
                 page.locator('[data-studio-slot="7"]').evaluate("e=>{const r=e.getBoundingClientRect();scrollBy({top:r.top+r.height*.5-innerHeight*.47,behavior:'instant'})}")
                 wait(page,"()=>{const d=document.documentElement.dataset;return d.sceneBoardChapter==='3'&&d.sceneStudio==='7'&&Number(d.sceneBoardRise)>.9&&Number(d.sceneStudioApproach)>.85&&Number(d.sceneBoardTriangles)>0&&d.sceneExhibitTexture==='true'}")
