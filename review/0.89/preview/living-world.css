@@ -196,9 +196,8 @@ html[data-navigation=continuous] #night-sky .lunar-disc{
  width:clamp(210px,min(64vw,42svh),465px);aspect-ratio:1;
  transform:translate(-50%,-50%);pointer-events:none;
  background:
-  url('./assets/astral-lunar-relief.webp') center/48% auto no-repeat,
-  radial-gradient(ellipse 42% 34% at 63% 39%,#70adff31 2%,#477aff20 56%,transparent 100%),
-  radial-gradient(ellipse 48% 41% at 52% 56%,#5b61ef19 4%,#3368e414 58%,transparent 100%);
+  radial-gradient(ellipse 32% 38% at 63% 41%,#6588fd48 3%,#3e63e429 47%,transparent 100%),
+  radial-gradient(ellipse 49% 24% at 57% 59%,#485fc329 6%,#5262da16 56%,transparent 100%);
  opacity:calc(1 - var(--hero-depart,0))
 }
 html[data-navigation=continuous] .celestial-panorama::after{
@@ -215,12 +214,26 @@ html[data-navigation=continuous] .celestial-panorama::after{
  html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
 }
 
+/* The static surface is always available, including no WebGL and
+   reduced motion. Install the live sphere only after its first draw. */
+html[data-navigation=continuous] #night-sky .lunar-disc::after,
+html[data-navigation=continuous] #night-sky .lunar-orb{
+ position:absolute;inset:26%;width:48%;height:48%;pointer-events:none
+}
+html[data-navigation=continuous] #night-sky .lunar-disc::after{
+ content:"";background:url('./assets/astral-lunar-relief.webp') center/contain no-repeat;z-index:0
+}
+html[data-navigation=continuous] #night-sky .lunar-orb{
+ z-index:1;display:block;visibility:hidden
+}
+html[data-navigation=continuous] #night-sky .lunar-disc[data-lunar-live=true]::after{visibility:hidden}
+html[data-navigation=continuous] #night-sky .lunar-disc[data-lunar-live=true] .lunar-orb{visibility:visible}
 /* A wisp of sky crosses the lower rim: the sphere sits inside the
    existing nebula rather than looking pasted above the star field. */
 html[data-navigation=continuous] #night-sky .lunar-disc::before{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse 43% 10% at 53% 63%,#365fbb29,transparent);
- transform:rotate(-13deg);opacity:.52
+ transform:rotate(-13deg);opacity:.52;z-index:2
 }
 @media(prefers-reduced-motion:no-preference) and (min-height:536px){
  html[data-navigation=continuous]:not([data-motion=paused]) #night-sky .lunar-disc::before{
