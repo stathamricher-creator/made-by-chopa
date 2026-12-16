@@ -6,3 +6,5 @@
 - Review is intentionally noindex,nofollow. Do not remove that restriction or add final canonical URLs until the production address and release are approved. Social preview URL is the isolated 0.30 review path; crawler behavior requires live verification.
 
 - 0.84: accounting and nails editorial plates use both existing manifest-pinned captures, without cropping or replacing the source JPEGs. New compositions are not new source captures. Genesis provenance unchanged.
+
+- 0.89. The original 2688×1152 galaxy.webp is generated offline from seeded noise and star profiles by tools/celestial-panorama.mjs. No remote or third-party source imagery. The social metadata uses the versioned review route. Case media and font provenance are unchanged.

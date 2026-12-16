@@ -10,7 +10,7 @@ SETUP = """async ([root,solo])=>{
  const path=root+'/lab/';
  const [layout,mesh,renderer]=await Promise.all(['field-layout','botanical-mesh','field-renderer'].map(x=>import(path+x+'.mjs')));
  const canvas=document.createElement('canvas');
- const field=solo?[]:layout.groupBotanicalField(layout.createCinematicField());
+ const field=solo?[]:layout.groupBotanicalField(layout.createCinematicField(),{border:true});
  const r=renderer.createRenderer(canvas,field,mesh.createFlowerMesh);
  const gl=canvas.getContext('webgl2');
  for(let i=0;i<80;i++){

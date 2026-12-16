@@ -23,7 +23,7 @@ void main(){
  float diffuse=.34+.66*max(dot(n,normalize(vec3(-.6,.8,-.25))),0.);
  float broad=noise(xz*.31),grainFade=smoothstep(.15,.55,length(fwidth(xz)));
  float grain=.5;if(grainFade<1.)grain=mix(noise(xz*4.3),.5,grainFade);
- vec3 earth=mix(vec3(.013,.019,.032),vec3(.018,.038,.086),broad*.70+grain*.30)*diffuse;
+ vec3 earth=mix(vec3(.013,.029,.064),vec3(.018,.085,.155),broad*.70+grain*.30)*diffuse;
  float bank=smoothstep(.12,.67,abs(world.x)/max(1.,world.z));
  float band=.66+.34*sin(world.z*.24-world.x*.18-time*.72);
  vec3 tint=mix(vec3(.045,.12,.46),vec3(.025,.23,.52),smoothstep(-2.,3.,world.x));
@@ -31,11 +31,13 @@ void main(){
  vec3 glow=tint*(bank*.65+.35*foreground)*band*(.13+.15*broad)*amount*exp(-max(0.,depth-6.)*.04);
  // Diffuse blue reflection under the luminous plants, graduating into
  // the same cool aerial perspective as the flower shader.
- vec3 air=mix(vec3(.014,.022,.058),vec3(.018,.039,.087),smoothstep(-.65,.65,world.x/max(1.,world.z)));
+ vec3 air=mix(vec3(.075,.111,.253),vec3(.035,.138,.294),smoothstep(-.65,.65,world.x/max(1.,world.z)));
  float basin=.5+.5*sin(world.z*.19+sin(world.x*.21)*1.6);
  vec2 delta=xz-exhibitLight.xz;
  float spill=0.;if(exhibitLight.w>0.)spill=exhibitLight.w/(1.+dot(delta,delta)*.72);
- vec3 col=mix(earth+glow*(.37+.63*basin)+vec3(.015,.065,.15)*spill,air,fog*.88);
+ // Ground reflection traced by the same travelling light as the petals.
+ vec3 col=mix(earth+glow*(.47+.73*basin)+vec3(.015,.065,.15)*spill,air,fog*.91);
+ col+=vec3(.009,.027,.059)*foreground*grain*(1.-broad);
  outColor=vec4(col,1.);
 }`;
 export function createMeadow(gl,compile){

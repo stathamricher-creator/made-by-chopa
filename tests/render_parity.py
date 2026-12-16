@@ -12,7 +12,7 @@ with sync_playwright() as p:
         const prefix='/'+version+'/lab/';
         const [layout,mesh,renderer]=await Promise.all(['field-layout.mjs','botanical-mesh.mjs','field-renderer.mjs'].map(x=>import(prefix+x)));
         const canvas=document.createElement('canvas');canvas.width=360;canvas.height=640;
-        const r=renderer.createRenderer(canvas,layout.groupBotanicalField(layout.createCinematicField()),mesh.createFlowerMesh);
+        const r=renderer.createRenderer(canvas,layout.groupBotanicalField(layout.createCinematicField(),{border:true}),mesh.createFlowerMesh);
         const gl=canvas.getContext('webgl2');
         return {layout,canvas,r,gl};
       };

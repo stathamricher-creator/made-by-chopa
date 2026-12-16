@@ -1,4 +1,4 @@
-import {createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowServicePoints,exhibitStoryboard,meadowExhibit,exhibitCamera,exhibitEase,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
+import {meadowBorder,createField,createCinematicField,directedCamera,livingCamera,meadowCamera,meadowRail,meadowFlow,meadowTrace,meadowBoards,meadowCasePoints,meadowServicePoints,exhibitStoryboard,meadowExhibit,exhibitCamera,exhibitEase,meadowFlight,cinematicHeight,cameraFor,project,groupField,groupBotanicalField} from './field-layout.mjs';
 import assert from 'node:assert/strict';
 for(const density of [.25,1,2]){const rows=createField(2048,density);assert.deepEqual(rows,createField(2048,density));assert.equal(groupField(rows).flatMap(g=>g.plants).length,rows.length);for(const r of rows){assert(Object.values(r).every(Number.isFinite));assert(r.z>=3.3&&r.z<86&&r.species>=0&&r.species<6);for(const [w,h] of [[1440,810],[390,844],[1920,1080],[844,390]])for(const t of [0,.25,.5,.75,1])assert(project(cameraFor(w,h,0,0,t),r.x,r.y+r.size,r.z).every(Number.isFinite));}}
 console.log('field layout tests passed: 3 densities, 4 viewport sizes, 5 timeline positions');
@@ -288,3 +288,25 @@ console.log('Living Atmosphere: continuous signed key-light handoff');
  assert.equal(passage(1,1).z,meadowExhibit(0,1).z);
 }
 console.log('0.87: low passage, reverse route, settled framing, reduced motion and spill envelope');
+
+// The low front row is additive. Inspect identity, detail, world-space
+// positions, seed reproducibility and finite projections at the opening.
+const border=meadowBorder();
+assert.deepEqual(border,meadowBorder());
+assert.notDeepEqual(border,meadowBorder(1));
+assert.equal(border.length,176);
+const extended=groupBotanicalField(plants,{border:true});
+assert.equal(extended.flatMap(g=>g.plants).length,11646);
+const issued=new Map(extended.flatMap(g=>g.plants.map(p=>[p,g.detail])));
+for(const g of botanical)for(const p of g.plants)assert.equal(issued.get(p),g.detail);
+assert.equal(issued.size,11646);
+const lens=meadowFlight(meadowCamera(1280,720,0,0,0,0,false,true),0,0);
+let visibleBorder=0;
+for(const p of border){
+ assert.equal(p.y,cinematicHeight(p.x,p.z));
+ assert(p.z>0&&p.z<2.5&&p.size>0&&p.size<.5);
+ const screen=project(lens,p.x,p.y+p.size*.86,p.z);
+ if(screen&&screen[0]>0&&screen[0]<1280&&screen[1]>540&&screen[1]<720)visibleBorder++;
+}
+assert(visibleBorder>35);
+console.log('Opening border supplements all original plants without changing their detail',visibleBorder);

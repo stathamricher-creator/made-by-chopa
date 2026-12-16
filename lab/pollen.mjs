@@ -8,7 +8,7 @@ void main(){
  float phase=seed.w*6.283185;
  // A slow, individually phased drift. The rare near motes have a broader
  // orbit; the far ones remain pinpoints. Still one depth-tested point batch.
- float firefly=smoothstep(.86,.98,seed.w);
+ float firefly=smoothstep(.83,.98,seed.w);
  float breeze=sin(time*.31-seed.z*.11);
  float spiral=phase+time*(.21+.11*seed.w);
  vec3 p=seed.xyz+vec3(sin(time*.42+phase)*(.55+.35*firefly)+.24*breeze,sin(time*.68+phase*2.)*(.33+.25*firefly)+.14*breeze,cos(time*.24+phase)*.48+.16*firefly*sin(spiral));
@@ -16,21 +16,21 @@ void main(){
  if(wake.x>0.){float dz=(p.z-camera.z-4.)/5.;float dx=(p.x-camera.x)/5.;float w=wake.x*exp(-dz*dz-dx*dx);p+=vec3(clamp(dx,-1.,1.)*w*.65,w*.25,-wake.y*w*.72);}
  vec3 d=p-camera;float c=cos(pitch),s=sin(pitch),y=d.y*c-d.z*s,z=d.y*s+d.z*c;
  gl_Position=vec4(d.x*optics.x,y*optics.y,((120.2)/(119.8))*z-48./119.8,z);
- gl_PointSize=clamp(height*(.032+.025*seed.w+.012*firefly)/max(z,.2),2.,20.);
+ gl_PointSize=clamp(height*(.037+.029*seed.w+.025*firefly)/max(z,.2),2.25,28.);
  float pulse=.5+.5*sin(time*(.55+.48*seed.w)+phase);
  vSpark=firefly*pow(pulse,3.)*(.78+.22*breeze*breeze);
- vAlpha=amount*(.18+.48*pulse*pulse+.20*vSpark)*(1.-smoothstep(17.,48.,z))*smoothstep(.35,2.,z);
+ vAlpha=amount*(.28+.57*pulse*pulse+.34*vSpark)*(1.-smoothstep(17.,48.,z))*smoothstep(.35,2.,z);
  vHue=seed.w;
 }`;
 const FS=`#version 300 es
 precision highp float;in float vAlpha,vHue,vSpark;out vec4 outColor;
 void main(){
  float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;
- float halo=exp(-r*r*6.)*(1.-smoothstep(.62,1.,r));
- float core=exp(-r*r*30.);
- vec3 tint=mix(vec3(.14,.41,1.),vec3(.72,.93,1.),vHue);
+ float halo=exp(-r*r*4.3)*(1.-smoothstep(.62,1.,r));
+ float core=exp(-r*r*26.);
+ vec3 tint=mix(vec3(.14,.41,1.),vec3(.84,.93,1.),vHue);
  // Saturated blue fringe and a tiny almost-white centre: not a flat dot.
- float a=min(.80,vAlpha*(halo*.50+core*.75+vSpark*core*.30));
+ float a=min(.93,vAlpha*(halo*.53+core*.88+vSpark*core*.39));
  vec3 col=mix(tint,vec3(.96,.98,1.),core*(.44+.36*vSpark));
  outColor=vec4(col*a,a);
 }`;

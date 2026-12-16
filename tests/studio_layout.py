@@ -6,6 +6,14 @@ from playwright.sync_api import sync_playwright
 checks="""()=>{
  const root=document.documentElement;
  const stats={width:innerWidth,height:innerHeight,slots:[],cases:[]};
+ for(const a of document.querySelector('#home').getAnimations({subtree:true})){
+  if(Number.isFinite(a.effect.getComputedTiming().endTime))a.finish()
+ }
+ const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+ const title=rect('#home h1'),eyebrow=rect('#home .eyebrow'),subtitle=rect('#home p');
+ const heading=document.querySelector('#home h1');
+ stats.hero={clearance:eyebrow.top-rect('#header').bottom,baseline:subtitle.bottom/innerHeight,
+  start:title.left,end:title.right,height:title.height,excess:heading.scrollWidth-heading.clientWidth};
  function scope(row,ref){
   if(row.classList.contains('project'))ref.style.setProperty('--exhibit-caption','1');
   const rr=row.getBoundingClientRect(),c=ref.getBoundingClientRect(),action=ref.querySelector('.open-project,.studio-slot-action');
@@ -40,6 +48,10 @@ def main(url,output):
             page.set_viewport_size(dict(width=w,height=h))
             result=page.evaluate(checks)
             results.append(result)
+            hero=result['hero']
+            if (hero['clearance']<0 or hero['baseline']>.72 or hero['start']<0 or hero['end']>w+1
+                or hero['excess']>2 or hero['height']<18):
+                issues.append([w,h,'hero',hero])
             assert len(result['slots'])==9 and len(result['cases'])==3,result
             if result['overflow']:issues.append([w,h,'document wider than viewport'])
             for item in result['slots']+result['cases']:
@@ -53,5 +65,5 @@ def main(url,output):
         if issues:
             for issue in issues:print(issue)
             raise AssertionError(f'{len(issues)} issues')
-        print('13 layouts, 156 captions and labeled targets passed')
+        print('13 hero layouts, 156 captions and labeled targets passed')
 if __name__=='__main__':main(*sys.argv[1:])

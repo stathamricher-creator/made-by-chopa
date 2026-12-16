@@ -112,10 +112,18 @@ void main(){
    if(aMaterial<.5){
     // Radial petal flex, with its normal following the animated surface.
     float breath=cachedBreath;
-    float u=aUV.x,flare=1.+.23*response+.024*wave;
+    // Shorter inner petals open less than the main whorl. The normal
+    // includes the derivative of the same height displacement.
+    float u=aUV.x,flare=1.+.20*response+.025*wave;
+    if(uArtFinish)u=min(u,max(0.,length(q.xz)-.02)*2.6);
     vec2 radial=q.xz/max(length(q.xz),.04);
     q.xz*=flare;q.y+=u*u*breath;
     n.xz=n.xz/flare-radial*(2.*u*breath/.42)*n.y;
+   }else if(uArtFinish&&aUV.x>.49){
+    // The stems of the stamens flex at their base, following the corona.
+    float extension=smoothstep(.51,.73,aUV.x);
+    q.xz*=1.+extension*(.23*response+.09*wave);
+    q.y+=extension*cachedBreath*.05;
    }
    p=crown+q;
   }
@@ -201,57 +209,78 @@ void main(){
   vec3 light=normalize(uLight);float nl=dot(n,light),diff=max(nl,0.);
   float hemi=.5+.5*n.y;float grazing=1.-abs(dot(n,view));float rim=grazing*grazing*sqrt(max(0.,grazing));
   if(vType<.5){
-   float root=smoothstep(.02,.65,vUV.x);float veins=.94+.06*cos((vUV.y-.5)*24.+vUV.x*5.);
-   float transmitted=max(-nl,0.)*(.30+.24*root)*uTransmission;
-   vec3 base=mix(color*.40,color,root);
-   float rootAO=1.-uOcclusion*.43*(1.-smoothstep(.06,.68,vUV.x));
-   float channel=.5+.5*cos((vUV.y-.5)*27.+vUV.x*6.);float channel2=channel*channel;float channel4=channel2*channel2;float channels=channel4*channel4*smoothstep(.15,.45,vUV.x)*(1.-smoothstep(.8,1.,vUV.x));
-   float edgeLight=grazing*grazing*grazing;
-   float contour=smoothstep(.72,.99,abs(vUV.y*2.-1.))*smoothstep(.08,.35,vUV.x);
-   float tip=smoothstep(.76,1.,vUV.x);
-   if(uBotanical){base*=.78+.22*cos((vUV.y-.5)*3.14159);}
-   color=base*veins*(.58+.27*diff+.12*hemi+transmitted)*rootAO+color*rim*.065+neon*uNeon*pulse*(.13+.21*root+.24*rim)+bankTint*uNeon*zone*foreground*(.11+.17*edgeLight+.075*channels)+vec3(.025,.25,.58)*uNeon*(contour*.65+tip*.32+channels*.23);
-   if(uBotanical&&vDepth<22.){
-    // A restrained satin material: broad curved relief plus a fine vein.
-    // Avoid the previous stack of overlapping high-frequency specular lobes.
+   float u=vUV.x,q=2.*vUV.y-1.,across=abs(q);
+   float outer=smoothstep(.02,.68,u);
+   float edge=smoothstep(.81,1.,across)*smoothstep(.10,.36,u);
+   float tip=smoothstep(.76,1.,u);
+   float thin=max(edge,tip);
+   float through=max(-nl,0.)*(.30+.24*outer)*uTransmission;
+   float ao=1.-uOcclusion*.43*(1.-smoothstep(.06,.68,u));
+   float hemiLight=.56+.31*diff+.13*hemi+through;
+   if(uArtFinish&&uBotanical){
+    // Wavelength-dependent scatter in the thin lip and a blue-violet
+    // shadow body. Specular silk changes with the actual curved normal.
     float close=1.-smoothstep(8.,22.,vDepth);
-    float across=abs(vUV.y*2.-1.);
-    float midrib=exp(-across*22.)*smoothstep(.10,.30,vUV.x)*(1.-smoothstep(.80,1.,vUV.x));
-    float spec=max(0.,dot(n,normalize(light+view)));
-    float spec2=spec*spec,spec4=spec2*spec2,spec8=spec4*spec4;float satin=spec8*spec4*spec2;
-    float grain=.5+.5*cos(across*19.+vUV.x*8.);
-    float fold=smoothstep(.22,.96,across);
-    color*=1.-close*(.25*fold+.12*(1.-root));
-    color+=close*(mix(vec3(.045,.13,.31),vec3(.09,.23,.42),vAge)*satin*.34+vec3(.065,.19,.42)*midrib*.24);
-    color+=close*vec3(.065,.19,.40)*contour*(.18+.10*grain)+close*vec3(.012,.036,.065)*midrib*(1.-fold);
-    color+=close*vec3(.035,.12,.28)*transmitted*.24;
-    if(uArtFinish){
-     // A broad silk reflection follows the petal curvature, with deeper folds
-     // and a colder tip. Reuse root, midrib, grain and satin already computed.
-     float silk=(1.-fold)*satin*(.65+.35*grain);
-     float ice=spec8*spec8;
-     float facet=midrib*(1.-fold)*(.55+.45*grain);
-     float ribLight=midrib*(.32+.68*crest);
-     // Cobalt velvet body, ice-blue illuminated lip, and a narrow radial ridge.
-     // Use the existing normal, grain and rim; no added texture or geometry cost.
-     float lip=contour*(.35+.65*edgeLight);vec3 spectralLip=mix(vec3(.14,.28,.56),vec3(.055,.35,.55),bankSide);
-     // Backlit thin tips transition from cobalt to cyan. Keep the centre
-     // of the petal darker so the highlighted edges remain legible.
-     float thin=tip*.62+contour*.38;
-     float through=thin*(.24+.76*transmitted)*(.68+.32*grain);
-     color+=close*(vec3(.055,.37,.44)*through+vec3(.09,.28,.24)*channels*root*(.25+.75*satin));
-     float valley=fold*(1.-.55*root);
-     color*=1.-close*(.25*valley+.10*(1.-root));
-     color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+spectralLip*lip*(.50+.18*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.19,.36,.48)*ice*(.15+.15*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest)+vec3(.028,.105,.20)*contour*silk*(.20+.12*crest)+vec3(.035,.095,.17)*grain*midrib*root*.24);
+    float seed=.5+.5*sin(vPhase*1.79+uSpecies);
+    float lunar=.5+.5*nl;
+    vec3 pearl=mix(vec3(.27,.61,1.),vec3(.45,.44,.95),seed);
+    vec3 body=mix(color,neon,.17);
+    vec3 shadow=mix(vec3(.018,.032,.18),vec3(.085,.044,.23),seed);
+    float thickness=smoothstep(.04,.74,across)*(.70-.45*tip);
+    vec3 tissue=mix(shadow,body,.18+.82*outer);
+    float fold=1.-.49*thickness;
+    color=tissue*(.81*hemiLight+.27*lunar)*mix(.80,1.,ao)*fold;
+    color+=neon*uNeon*pulse*(.09+.13*outer+.24*rim);
+    color+=bankTint*uNeon*zone*foreground*(.075+.13*rim);
+    float scatter=thin*(.19+.27*through+.12*lunar+.21*rim);
+    color+=mix(pearl,vec3(.18,.79,1.),lunar*.76)*scatter;
+    if(vDepth<22.){
+     // The central vein and its fine branches fade at their Nyquist limit.
+     // Modulate the velvet reflection with fluting instead of painting lines.
+     float span=max(fwidth(q),.004);
+     float keel=(1.-smoothstep(0.,.042+span,across))*smoothstep(.05,.36,u)*(1.-tip);
+     float vein=across*(14.+6.*u)-u*2.4+sin(u*4.+vPhase)*.68;
+     float fiber=.5+.5*cos(vein);
+     float feather=fiber*fiber*fiber;
+     float relief=smoothstep(.04,.30,u)*(1.-smoothstep(.80,1.,u))*(1.-smoothstep(.036,.16,span));
+     float filament=.5+.5*cos(vein*2.7+u*2.);
+     float silk=max(0.,dot(n,normalize(light+view)));
+     float s2=silk*silk,s4=s2*s2,s8=s4*s4,s16=s8*s8;
+     float sheen=(.12*s8+.22*s16+.12*s16*s16)*(.68+.32*fiber);
+     vec3 thread=mix(pearl,vec3(.24,.85,1.),.26+.54*lunar);
+     color*=1.-close*relief*(.13*(1.-fiber)+.048*(1.-filament));
+     color+=close*relief*thread*(keel*.18+feather*(.022+.08*sheen)+filament*.014);
+     color+=close*(pearl*sheen+thread*rim*(.19+.24*thin)+vec3(.04,.24,.57)*through*(.34+.42*tip));
+     // Cool light reflected by the white heart, strongest under the anthers.
+     float throat=1.-smoothstep(0.,.29,u);
+     color+=close*throat*mix(vec3(.20,.35,.79),vec3(.43,.64,1.),fiber)*(.49+.23*diff);
     }
+   }else{
+    // Simpler material for the legacy document and stage views.
+    float veins=.94+.06*cos((vUV.y-.5)*24.+u*5.);
+    color*=mix(.40,1.,outer)*veins*hemiLight*ao;
+    color+=neon*uNeon*pulse*(.13+.21*outer+.24*rim)+bankTint*uNeon*zone*foreground*(.11+.17*rim);
+    color+=vec3(.025,.25,.58)*uNeon*(edge*.65+tip*.32);
    }
   }else if(vType<2.5){
-   vec3 base=vType<1.5?vec3(.012,.035,.105):vec3(.023,.08,.23);
-   float vein=vType>1.5?exp(-abs(vUV.y-.5)*28.)*.09:0.;
-   color=base*(.32+.54*diff+.14*hemi+.17*max(-nl,0.))+vec3(vein*.36,vein,vein*.52)+bankTint*uNeon*zone*foreground*(.035+.045*rim);
+   vec3 base=vType<1.5?vec3(.016,.052,.11):vec3(.019,.12,.19);
+   float vein=vType>1.5?exp(-abs(vUV.y-.5)*26.)*.075:0.;
+   color=base*(.38+.58*diff+.16*hemi+.21*max(-nl,0.))+vec3(vein*.29,vein,vein*.83);
+   color+=vec3(.013,.079,.12)*rim+bankTint*uNeon*zone*foreground*(.035+.045*rim);
   }else{
-   float grid=cos(vUV.x*55.)*cos(vUV.y*76.);float granule=.94+.06*grid*(1.-smoothstep(.10,.36,length(fwidth(vUV))*12.));
-   color=vec3(.98,.99,1.)*(.90+.10*granule);if(uBotanical)color*=.90+.10*max(0.,dot(n,light));
+   // A pearl pistil, curved translucent filaments, and luminous pollen.
+   float u=vUV.x;
+   float facing=.22+.78*diff;
+   if(u<.5){
+    float cell=.5+.5*cos(vUV.y*56.5487+sin(u*35.)*.7)*cos(u*39.);
+    float textureWeight=1.-smoothstep(.07,.20,length(fwidth(vUV)));
+    float grain=mix(.92,.78+.22*cell,textureWeight);
+    color=mix(vec3(.34,.48,.84),vec3(1.,.98,.93),facing)*grain+vec3(.13,.12,.16)*(1.-u*2.);
+   }else if(u<.76){
+    color=mix(vec3(.30,.47,.92),vec3(.94,.99,1.),smoothstep(.51,.73,u))*(.75+.25*facing);
+   }else{
+    color=mix(vec3(.62,.75,1.),vec3(1.,.97,.88),facing)+vec3(.10,.14,.18)*rim;
+   }
   }
  }
  // Compose the middle distance as overlapping pools of light, not a fully
@@ -277,17 +306,26 @@ void main(){
   float facing=uSprite?.65:.30+.70*abs(dot(normalize(vNormal),d*inversesqrt(max(dist,.01))));
   color+=uSpill*pool*facing*(uSprite?.62:(vType<.5?1.:.34));
  }
- color+=(neon+vec3(.066,.25,.16)*vFlow)*vFlow*(uSprite?.28:(vType<.5?.47:.025));
- color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));
- // The crest illuminates petal edges while leaving the white hearts intact.
- color+=vec3(.055,.16,.29)*vRipple*(uSprite?.26:(vType<.5?.42:.06));
- if((!uSprite&&vType<.5)||(uSprite&&vUV.y>.45)){color.g+=vResponse*.13;}
- // Air perspective is world-anchored. A faint moonlit cobalt horizon
- // separates the distant banks without an opaque screen-space fog layer.
+ // The travelling pulse catches the lip first. Saturate the colder blues
+ // gradually so the surface relief remains legible even under two gestures.
+ if(uBotanical&&uArtFinish&&!uSprite&&vType<.5){
+  float shimmer=max(smoothstep(.72,1.,vUV.x),smoothstep(.72,1.,abs(2.*vUV.y-1.)));
+  float energy=.68*vResponse+.42*vFlow+.26*vRipple;
+  vec3 radiance=mix(neon,vec3(.34,.79,1.),.18+.48*shimmer);
+  color+=radiance*energy*(.46+.56*shimmer)*(1.-.52*min(color,vec3(1.)));
+  color.g+=energy*(.067+.034*shimmer);
+ }else{
+  color+=(neon+vec3(.066,.25,.16)*vFlow)*vFlow*(uSprite?.28:(vType<.5?.47:.025));
+  color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));
+  color+=vec3(.055,.16,.29)*vRipple*(uSprite?.26:(vType<.5?.42:.06));
+  if((!uSprite&&vType<.5)||(uSprite&&vUV.y>.45))color.g+=vResponse*.13;
+ }
+ // Blue hour. Light scatters at the same depth in the meadow and on
+ // the plants above it. Keep the sky transparent for the celestial plane.
  if(uBotanical){
-  float air=smoothstep(18.,76.,vDepth);
-  vec3 horizon=mix(vec3(.015,.028,.072),vec3(.026,.075,.16),smoothstep(-.65,.65,vWorld.x/max(1.,vWorld.z)));
-  color=mix(color,horizon,air*.43);
+  float air=smoothstep(9.,62.,vDepth);
+  vec3 horizon=mix(vec3(.103,.146,.315),vec3(.050,.179,.37),smoothstep(-.65,.65,vWorld.x/max(1.,vWorld.z)));
+  color=mix(color,horizon,air*.78);
  }
  color=mix(color,vec3(.006,.018,.065),fog*.31);
  color=color/(1.+.65*max(color-vec3(.78),vec3(0.)));

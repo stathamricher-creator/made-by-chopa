@@ -27,3 +27,32 @@ function runTests(create,verify){
   return results;
 }
 console.table(runTests(createFlowerMesh,verifyMesh));
+
+// Preserve the full tessellation of the predecessor. Check all six shapes at
+// each tier, including the newly modelled pistil, anthers and secondary whorl.
+for(let species=0;species<6;species++)for(let level=0;level<4;level++){
+ const mesh=createFlowerMesh(species,level);
+ const {materials,uvs,indices,petals,innerPetals,stamens}=mesh;
+ const floor=[134,446,1794,4704][level]+(petals-5)*[16,30,154,504][level];
+ if(indices.length/3<floor)throw Error('geometry regression');
+ const corolla=[0,2,4,7][level];
+ const expected=level>0&&[0,2,3,5].includes(species)?petals:0;
+ if(innerPetals!==expected)throw Error('secondary whorl');
+ const base=(1+[4,5,11,21][level])*(1+[2,3,7,12][level])*petals;
+ const inner=(1+[0,3,6,11][level])*(1+corolla)*expected;
+ if(materials.filter(x=>x===0).length!==base+inner)throw Error('petal topology');
+ if((level===0)!==(stamens===0)||level>=2&&stamens<2*petals)throw Error('missing stamens');
+ let pistil=0,stalk=0,pollen=0;
+ for(let i=0;i<materials.length;i++)if(materials[i]===3){
+  const u=uvs[i*2];
+  if(u<.5)pistil++;
+  else if(u<.76)stalk++;
+  else pollen++;
+ }
+ if(!pistil||pollen!==stamens*[0,12,20,42][level]||stalk!==stamens*[0,0,12,30][level])throw Error('pollen topology');
+ for(let i=0;i<indices.length;i+=3){
+  const a=indices[i],b=indices[i+1],c=indices[i+2];
+  if(materials[a]!==materials[b]||materials[a]!==materials[c])throw Error('interpolated material');
+ }
+}
+console.log('All 24 botanical meshes preserve prior detail and coherent material groups');

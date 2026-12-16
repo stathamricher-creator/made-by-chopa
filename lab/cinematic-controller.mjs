@@ -44,6 +44,7 @@ function mount(){
  const media=matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>media.matches||root.dataset.motion==='paused';
  const rows=createCinematicField(),modal=document.querySelector('#modal');let groups,botanicalGroups,ordered,dialogOpen=Boolean(modal?.open);
  const continuous=()=>root.dataset.navigation==='continuous';
+ const sky=document.querySelector('#night-sky .celestial-panorama');
  const sections=[...document.querySelectorAll('main>section[id]')];
  const exhibitCards=[...document.querySelectorAll('#works .cards .project')];
  let exhibitAnchors=null,exhibitIntent={index:-1,lift:0,approach:0},exhibitState={chapter:0,rise:0},exhibitApproach=0;
@@ -132,7 +133,7 @@ function mount(){
   try{ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');atlas=atlas||makeAtlas();if(!atlas[0][0].getContext('2d'))throw Error('Atlas unavailable')}catch{failed=true;root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   failed=false;canvas.style.visibility='visible';quality=1;frames=[];last=null;resize();schedule()
  }
- function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,continuous()?(botanicalGroups??=groupBotanicalField(rows)):(groups??=groupField(rows)),createFlowerMesh);warmDone=false;warmAfter=0;canvas=gpuCanvas;ctx=null;failed=false;setData('exhibitBroken','false');setData('exhibitMode',continuous()?'cinematic':'fallback');exhibitAnchors=null;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
+ function initGPU(){if(reduced())return false;try{renderer=createRenderer(gpuCanvas,continuous()?(botanicalGroups??=groupBotanicalField(rows,{border:true})):(groups??=groupField(rows)),createFlowerMesh);warmDone=false;warmAfter=0;canvas=gpuCanvas;ctx=null;failed=false;setData('exhibitBroken','false');setData('exhibitMode',continuous()?'cinematic':'fallback');exhibitAnchors=null;quality=1;frames=[];last=null;resize();return true}catch{renderer=null;return false}}
  function paint2D(cam,t,flow,wake=0,direction=0){ctx.clearRect(0,0,canvas.width,canvas.height);const ground=ctx.createLinearGradient(0,cam.height*.46,0,cam.height);ground.addColorStop(0,'#090a1600');ground.addColorStop(.24,'#131522c0');ground.addColorStop(1,'#080e13');ctx.fillStyle=ground;ctx.fillRect(0,cam.height*.46,cam.width,cam.height*.54);let visible=0;
   for(const p of ordered){const d=flow?.energy>0?(p.z+flow.sign*p.x*.16-(3+flow.phase*26))/5.5:0,gust=flow?.energy>0?flow.energy/(1+d*d*2+d*d*d*d):0,wind=Math.sin(t*.78+p.phase+p.x*.16)*.065+Math.sin(t*.37+p.z*.27)*.025 +gust*(flow?.sign||0)*.35,dx=(p.x-cam.x)/3.8,dz=(p.z-cam.z-3.1)/3.2,near=wake>0?wake/(1+2*(dx*dx+dz*dz)):0,q=project(cam,p.x+(wind+near*Math.max(-1,Math.min(1,dx*2))*.4)*p.size,p.y+p.size*(.65+.08*gust),p.z+near*direction*.12);if(!q)continue;
    if(continuous()&&!reduced()&&(weight>.02||ripple[3]>.01||ripple2[3]>.01)){const nx=q[0]/cam.width*2-1,ny=1-q[1]/cam.height*2,dx=nx-ix,dy=ny-iy;let push=Math.exp(-(dx*dx+dy*dy)*9)*weight;for(const w of [ripple,ripple2]){if(w[3]>0){push+=natureWave(Math.hypot((nx-w[0])*cam.aspect,ny-w[1]),w[2],w[3])}}q[0]+=Math.max(-1,Math.min(1,dx*3))*push*14;q[1]-=Math.min(1,push)*7;}
@@ -180,6 +181,13 @@ function mount(){
   const studioLens=studioLensWeight(studioApproach,exhibitApproach);
   if(!still&&native&&framedStudio>=0&&studioLens>0)cam=exhibitCamera(cam,framedStudio+3,studioLens);
   cam.cssHeight=innerHeight;
+  if(sky&&native){
+   // A distant plane responds just a few pixels to the same optical path.
+   // Change the transform locally rather than a variable on the whole page.
+   const x=Math.max(-14,Math.min(14,-cam.x*5.2));
+   const y=Math.max(-10,Math.min(10,cam.pitch*72+(cam.y-1.82)*1.8));
+   setStyle(sky,'transform',still?'none':'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)');
+  }
   const studioVisible=studioState.rise>.003&&studio>=0;
   setData('sceneStudio',studioVisible?String(studio):'-1');
   setData('sceneStudioApproach',studioApproach.toFixed(3));

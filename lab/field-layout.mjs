@@ -199,10 +199,35 @@ export function meadowFlow(chapter,travel=0,still=false,direction=1){
  return {...f,sign:f.sign*dir,energy:still?0:f.energy*(.19+.78*speed)};
 }
 
+// The opening lens starts behind the first authored row. A separate low
+// border fills that short strip, without moving or reclassifying the original
+// 11,470 plants. The row spacing is irregular with no screen-space anchors.
+export function meadowBorder(seed=6519){
+ const TAU=2*Math.PI;
+ let state=seed>>>0;
+ const r=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ const rows=[];
+ for(let i=0;i<8;i++){
+  const count=15+2*i;
+  for(let j=0;j<count;j++){
+   const z=.42+(.18+r()*.64+i)*.258;
+   const x=-.62+((j+.08+r()*.84)/count-.5)*(3.58+1.98*z);
+   const patch=.5+.5*Math.sin(2.4*x+z*2.7+.5*Math.cos(x*3.1));
+   const species=Math.floor(r()*6);
+   const size=(.26+.175*r())*(.82+patch*.24);
+   const phase=r()*TAU;
+   rows.push({x,y:cinematicHeight(x,z),z,size,phase,species,
+    rotation:r()*TAU,tilt:(r()-.5)*.62,age:.80+.16*r(),
+    lod:0,color:Math.floor(3.2*r()**2.5)});
+  }
+ }
+ return rows;
+}
+
 // Static projected-size LOD: reserve full 3D detail for the nearest,
 // most visible blossoms and upgrade previously flat close impostors.
 // No plant is removed or relocated. Stable IDs mean no LOD popping on scroll.
-export function groupBotanicalField(rows){
+export function groupBotanicalField(rows,{border=false}={}){
  // Worst-case apparent size across the opening camera and both screen orientations.
  const score=p=>p.size/Math.max(.9,p.z-.35)/(1+.35*Math.abs(p.x)/Math.max(1,p.z));
  const near=rows.filter(p=>p.lod===0).sort((a,b)=>score(b)-score(a));
@@ -216,12 +241,15 @@ export function groupBotanicalField(rows){
  // Every potentially large close impostor receives a real mesh, not a billboard.
  const close=new Set(rows.filter(p=>p.lod===2&&p.z<11&&score(p)>.045));
  const bins=new Map();
- for(const p of rows){
-  const detail=macro.has(p)?3:high.has(p)?2:medium.has(p)||closeRelief.has(p)?1:p.lod===1||low.has(p)||close.has(p)?0:-1;
+ function assign(p,detail){
   const key=detail+':'+p.species;
   if(!bins.has(key))bins.set(key,{lod:detail<0?2:detail>=2?0:1,detail,species:p.species,plants:[]});
   bins.get(key).plants.push(p);
  }
+ for(const p of rows){
+  assign(p,macro.has(p)?3:high.has(p)?2:medium.has(p)||closeRelief.has(p)?1:p.lod===1||low.has(p)||close.has(p)?0:-1);
+ }
+ if(border)for(const p of meadowBorder())assign(p,1);
  // Opaque foreground first to reduce overdraw. Keep every instance.
  return [...bins.values()].sort((a,b)=>b.detail-a.detail||a.species-b.species);
 }
