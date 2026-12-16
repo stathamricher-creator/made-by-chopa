@@ -198,8 +198,8 @@ html[data-navigation=continuous] #night-sky .lunar-disc{
  pointer-events:none;isolation:isolate;
  transform:translate(calc(-50% - 24px * var(--hero-depart,0)),calc(-50% - 17px * var(--hero-depart,0)));
  opacity:calc(1 - var(--hero-depart,0));
- background:radial-gradient(ellipse 42% 34% at 36% 35%,#7091d536 4%,#6189d62b 39%,#3b5ea61e 57%,transparent 100%),
-            radial-gradient(ellipse 49% 26% at 41% 52%,#626eee16 5%,#4767b919 60%,transparent 100%)
+ background:radial-gradient(ellipse 42% 34% at 36% 35%,#5088df2b 4%,#436fcb21 39%,#3458a61b 57%,transparent 100%),
+            radial-gradient(ellipse 49% 26% at 41% 52%,#6659d414 5%,#435eb61a 60%,transparent 100%)
 }
 html[data-navigation=continuous] #night-sky .lunar-face{
  position:absolute;display:block;inset:15%;width:70%;height:70%;pointer-events:none
@@ -209,8 +209,8 @@ html[data-navigation=continuous] #night-sky .lunar-face--pass{
 }
 html[data-navigation=continuous] #night-sky .lunar-disc::before{
  content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
- background:radial-gradient(ellipse 41% 8% at 51% 60%,#557ead29,transparent),
-            radial-gradient(ellipse 36% 3% at 62% 64%,#6b8ebd24,transparent);
+ background:radial-gradient(ellipse 41% 8% at 51% 60%,#4f7bd221,transparent),
+            radial-gradient(ellipse 36% 3% at 62% 64%,#5d76bb1f,transparent);
  transform:rotate(-13deg);opacity:.66
 }
 html[data-navigation=continuous][data-lunar-out=true] #night-sky .lunar-disc{visibility:hidden}

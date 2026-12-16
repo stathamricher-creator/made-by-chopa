@@ -27,3 +27,7 @@ The 384 × 164 indexed grid doubles the longitude resolution and has 125,952 tri
 Art reset: the frontal saturated blue orb is replaced with an obliquely lit silver-blue landscape. Two orthographic views are ray-traced offline against the displaced LOLA height shell. Rays trace real terrain occlusion, so massif ridges catch light while crater floors fall into shade. A restrained foreground veil connects it to the existing sky.
 
 The front-page WebGL orb module, working buffers and its independent frame loop are no longer loaded. The old files remain in review history for reproducibility. The flyby uses the existing hero scroll signal for transforms and two close baked viewpoints; it is not a runtime 3D sphere. The second view is not fetched for reduced-motion users. The lunar layer is hidden and the veil animation is stopped beyond the hero. The meadow geometry and quality settings are unchanged.
+
+## Midnight Light · 0.89.16
+
+Color and light only. The camera, apparent size, height shell, shadow casting and timing match 0.89.15. Frost-blue direct light is restrained; cooler cobalt midtones and indigo fill are matched to the sky and flower highlights. A quieter halo keeps the moon from becoming a white spotlight or an oversaturated blue orb. Both camera poses are baked in the same color grade. No additional runtime resources or rendering pass.

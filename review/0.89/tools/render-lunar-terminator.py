@@ -30,6 +30,7 @@ cli.add_argument('output')
 cli.add_argument('--yaw',type=float,default=-10)
 cli.add_argument('--size',type=int,default=1250)
 cli.add_argument('--sun',type=float,default=.24)
+cli.add_argument('--palette',choices=['silver','midnight'],default='silver')
 o=cli.parse_args()
 albedo=np.asarray(Image.open(o.albedo).convert('L'),dtype='float32')/255
 height=((np.asarray(Image.open(o.elevation),dtype='float32')-20000)*.0005/1737.4)*2.65
@@ -89,6 +90,19 @@ shadowColor=np.array([.025,.046,.091],dtype='float32')+smooth(-.95,.57,n[:,1])[:
 surface=shadowColor*(.53+.85*tone[:,None])+litColor*((.34+.87*tone)*key)[:,None]+ridge[:,None]*np.array([.10,.145,.16],dtype='float32')
 bounce=(1-np.clip(n[:,2],0,1))**5*smooth(.0,.84,cos0)
 surface+=bounce[:,None]*np.array([.035,.068,.123],dtype='float32')
+if o.palette=='midnight':
+    # Match the scene's blue petals without tinting lunar greys to neon.
+    # Three independent light contributions preserve rock chroma and shape.
+    cold=np.array([.435,.626,.908],dtype='float32')
+    frost=np.array([.180,.146,.069],dtype='float32')
+    grazing=(.20+.84*tone)*key
+    reflected=(1-smooth(.10,.45,key))*smooth(-.92,.17,-n[:,1])
+    night=np.array([.023,.042,.083],dtype='float32')+.020*smooth(-.3,.84,n[:,1])[:,None]
+    earth=night*(.66+.77*tone[:,None])+reflected[:,None]*np.array([.013,.028,.065],dtype='float32')
+    beam=(cold+smooth(.31,.98,key)[:,None]*frost)*grazing[:,None]
+    icy_ridge=ridge[:,None]*np.array([.090,.148,.209],dtype='float32')
+    soft_limb=bounce[:,None]*np.array([.020,.044,.086],dtype='float32')
+    surface=earth+beam+icy_ridge+soft_limb
 image=np.zeros((S,S,4),dtype=np.uint8)
 flat=np.flatnonzero(candidate)[valid]
 image.reshape(-1,4)[flat,:3]=np.uint8(np.clip(surface,0,1)*255+.5)
