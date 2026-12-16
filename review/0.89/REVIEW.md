@@ -15,5 +15,3 @@ Touch light follows both plant waves. Mobile reading mode limits background pain
 Case studies now have separate desktop and phone views. Briefs can be copied or saved as plain text and stay in memory while the page is open.
 
 0.89.8 anchors the opening picture and live canvas together. After the first draw, only the strip under the browser controls can show the still. In a simulated 393 × 654 window, both layers stayed aligned from the top through the work section and back. The lunar disc uses a procedural surface generated at build time. The existing petal shader projects the light through curved petals and adds a reflection to dew. No additional WebGL pass is required.
-
-The active review now omits the Moon, its localized halo, glint and directional fill. The star field, comets and botanical motion remain. Lunar experiments are preserved in separate branches.
