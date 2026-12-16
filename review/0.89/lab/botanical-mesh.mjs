@@ -1,0 +1,141 @@
+// Indexed parametric flowers, one shared geometry per species and detail tier.
+// A plant is transformed by the field shader. Petals, pistil and stamens share
+// one crown pivot. Continuous cross-sections use averaged normals at their seam.
+const TAU=Math.PI*2;
+const PROFILES=[
+ // count, length, width, curl, cup, blade, taper, notch, lip, inner scale
+ [5,.39,.151,.15,.19,.73, .03,.015, .048,.57],
+ [6,.41,.136,.115,.14,.56,.14,.044, .028,0],
+ [5,.44,.096,.19,.22,1.05,-.08,.005,-.018,.71],
+ [7,.35,.117,.16,.16,.72,.055,.014, .062,.64],
+ [6,.40,.158,.105,.11,.52,.15,.030, .035,0],
+ [8,.36,.086,.19,.18,.94,-.07,.006,-.025,.58]
+];
+export function createFlowerMesh(species=0,detail=2){
+ if(!Number.isInteger(species)||species<0||species>5)throw new RangeError("species 0..5");
+ if(!Number.isInteger(detail)||detail<0||detail>3)throw new RangeError("detail 0..3");
+ const [petals,length,width,curl,cup,blade,taper,notch,lip,innerScale]=PROFILES[species];
+ const pos=[],uv=[],mat=[],ind=[],seams=[];
+ const h=.96+.035*Math.sin(species*2.7),bend=.09*Math.sin(species*1.3+.5);
+ const surface=(nu,nv,material,fn,flip=false,closed=false,from=0,to=1)=>{
+  const start=pos.length/3;
+  for(let i=0;i<=nu;i++){
+   const first=start+i*(nv+1),t=i/nu;
+   // More longitudinal samples where the edge is turning fastest.
+   const u=material===0&&nu>4?.5-.5*Math.cos(Math.PI*t):t;
+   if(closed)seams.push(first,first+nv);
+   for(let j=0;j<=nv;j++){
+    const v=j/nv,p=fn(u,v);pos.push(p[0],p[1],p[2]);uv.push(from+(to-from)*u,v);mat.push(material);
+   }
+  }
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+   const a=start+i*(nv+1)+j,b=a+nv+1,c=b+1,d=a+1;
+   if(flip)ind.push(a,c,b,a,d,c);else ind.push(a,b,c,a,c,d);
+  }
+ };
+ const stemCenter=t=>[bend*t*t,h*t,.035*Math.sin(t*Math.PI)*Math.sin(species+1)];
+ surface(detail===0?3:8*detail,detail===0?3:5+detail,1,(u,v)=>{
+  const p=stemCenter(u),a=v*TAU,r=.026*(1-.64*u);
+  return [p[0]+r*Math.cos(a),p[1],p[2]+r*Math.sin(a)];
+ },false,true);
+ for(let k=0;k<3;k++){
+  const height=.25+k*.18,root=stemCenter(height),angle=k*2.38+species*.43,ln=.27+.041*k;
+  const c=Math.cos(angle),s=Math.sin(angle);
+  surface(detail===0?2:5*detail,detail===0?1:4*detail,2,(u,v)=>{
+   const q=2*v-1,span=.090*Math.pow(Math.sin(Math.PI*(.013+.974*u)),.85),r=ln*u;
+   const side=q*span+.028*Math.sin(Math.PI*u+k)*u;
+   const y=.16*u+.064*Math.sin(u*Math.PI)-.038*q*q*u+.034*q*u*Math.cos(k+species);
+   return [root[0]+r*c-side*s,root[1]+y,root[2]+r*s+side*c];
+  },true);
+ }
+ const center=stemCenter(1),innerPetals=detail>0&&innerScale?petals:0;
+ const macro=detail>=2?1:0;
+ function corolla(k,inner){
+  const turn=k*2.37+species,hand=Math.sin(k*2.7+species*1.6);
+  const a=(k+(inner?.47:0))*TAU/petals+.16*species+.082*Math.sin(turn);
+  const c=Math.cos(a),s=Math.sin(a);
+  const scale=inner?innerScale:1;
+  const l=length*(1+.10*Math.sin(k*4.3+species))*scale;
+  const w=width*(1+.10*Math.cos(k*2.1+species))*(inner?.63:1);
+  const nu=inner?[0,3,6,11][detail]:[4,5,11,21][detail];
+  const nv=inner?[0,2,4,7][detail]:[2,3,7,12][detail];
+  surface(nu,nv,0,(u,v)=>{
+   const q=2*v-1,edge=q*q,f=Math.sin(Math.PI*u),u2=u*u,u4=u2*u2;
+   // Broad lobes, heart-shaped notches, narrow blades, bells, fans and stars.
+   const span=w*(.010+.990*Math.sin(Math.PI*(.016+.982*u))**blade)*(1+taper*(u-.5)*2);
+   const vein=q-hand*.10*f;
+   const keel=Math.exp(-vein*vein*12.);
+   const roll=1.-u4*u4;
+   const split=notch*u4*u2*(1.-edge*roll)*scale;
+   const scallop=Math.sin(q*5+k*1.7+u*3)*u4*roll;
+   const r=.026+u*l-split+macro*.007*scallop*scale;
+   const side=q*span*(1+.065*Math.sin(u*6+k)+macro*.044*edge*Math.sin(u*14+k*2.1))
+     +(.032*hand+.018*q)*f*scale;
+   // A corrugated midrib flows towards a thin, gently rolled edge. Stagger
+   // adjacent roots in height to avoid an unnaturally planar whorl.
+   const bowl=cup*u2+curl*(.26*f+.42*u4)+lip*u2*u;
+   const fluting=f*(.035*keel+edge*(.050+.031*Math.cos(turn))+.014*q*Math.sin(k+u*5));
+   const torsion=.020*q*u*roll*Math.sin(k+u*3)+.018*f*hand+.014*Math.sin(turn*1.4)*u2;
+   const lace=macro*(.013*edge*f*Math.sin(u*14+k)+.010*scallop+.007*f*Math.cos(vein*10));
+   const y=center[1]+(bowl+fluting+torsion+lace)*scale+(inner?.009+.086*u-.025*u4:0);
+   return [center[0]+r*c-side*s,y,center[2]+r*s+side*c];
+  },true);
+ }
+ for(let k=0;k<petals;k++)corolla(k,false);
+ for(let k=0;k<innerPetals;k++)corolla(k,true);
+
+ // Material 3 uses three disjoint U bands so pistil, filament and pollen
+ // can share the same animated crown and draw call. V is the azimuth.
+ surface(detail===0?2:5*detail,detail===0?6:8*detail,3,(u,v)=>{
+  const a=v*TAU,t=.017+(Math.PI/2-.009)*u;
+  const r=(.034+.0018*species+(detail===0?.008:0))*Math.sin(t);
+  const facets=1.+.045*Math.cos(a*petals);
+  return [center[0]+r*facets*Math.cos(a),center[1]+.049*Math.cos(t)+.008,center[2]+r*facets*Math.sin(a)];
+ },true,true,0,.46);
+ const stamens=detail===0?0:detail===1?petals:petals*2+(detail===3?5:0);
+ for(let k=0;k<stamens;k++){
+  // Golden-angle phyllotaxis. Vary reach, height and tilt together so each
+  // anther sits at the tip of its own continuous arch.
+  const a=k*2.39996323+species*.55,c=Math.cos(a),s=Math.sin(a);
+  const extent=Math.sqrt((k+.5)/stamens);
+  const length=detail===1?.021+extent*.018:.037+extent*.046;
+  const top=detail===1?.047-.013*extent:.095+.013*Math.sin(k*1.91+species)-.024*extent;
+  const root=.015+.014*extent;
+  const r=detail===1?.011:.0086+.0018*Math.cos(k*1.53);
+  if(detail>=2){
+   surface(detail===3?4:2,detail===3?5:3,3,(u,v)=>{
+    const angle=v*TAU+a,t=.0042-.0019*u;
+    const reach=root+(length-root)*u*(.68+.32*u);
+    return [center[0]+reach*c+t*Math.cos(angle),center[1]+.014+(top-.014)*u,
+     center[2]+reach*s+t*Math.sin(angle)];
+   },false,true,.51,.73);
+  }
+  surface([0,2,3,5][detail],[0,3,4,6][detail],3,(u,v)=>{
+   const angle=v*TAU,t=.031+(Math.PI-.062)*u;
+   const h=Math.cos(t)*r*(detail===1?1.32:1.55),rim=Math.sin(t)*r;
+   const reach=length+h*.44+rim*Math.cos(angle)*.90,tangent=rim*Math.sin(angle);
+   const y=top+h*.90-rim*Math.cos(angle)*.44;
+   return [center[0]+reach*c-tangent*s,center[1]+y,center[2]+reach*s+tangent*c];
+  },true,true,.78,1);
+ }
+ const norm=new Float64Array(pos.length);
+ for(let i=0;i<ind.length;i+=3){
+  const a=ind[i]*3,b=ind[i+1]*3,c=ind[i+2]*3,ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2];
+  const vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  norm[a]+=nx;norm[a+1]+=ny;norm[a+2]+=nz;
+  norm[b]+=nx;norm[b+1]+=ny;norm[b+2]+=nz;
+  norm[c]+=nx;norm[c+1]+=ny;norm[c+2]+=nz;
+ }
+ for(let i=0;i<seams.length;i+=2){
+  const a=seams[i]*3,b=seams[i+1]*3;
+  for(let k=0;k<3;k++)norm[a+k]=norm[b+k]=norm[a+k]+norm[b+k];
+ }
+ for(let i=0;i<norm.length;i+=3){
+  const m=Math.hypot(norm[i],norm[i+1],norm[i+2]);
+  if(m>1e-12){norm[i]/=m;norm[i+1]/=m;norm[i+2]/=m}
+  else {norm[i]=0;norm[i+1]=1;norm[i+2]=0}
+ }
+ return {positions:Float32Array.from(pos),normals:Float32Array.from(norm),uvs:Float32Array.from(uv),
+  materials:Uint8Array.from(mat),indices:Uint16Array.from(ind),species,detail,petals,innerPetals,stamens};
+}
