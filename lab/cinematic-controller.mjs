@@ -19,6 +19,13 @@ export function meadowLighting(chapter){const n=Math.max(0,Math.min(4,chapter)),
 export function mobileRenderProfile(tier){return [{scale:1.65,interval:31,economy:true},{scale:1.85,interval:15,economy:true},{scale:2.05,interval:0,economy:false}][Math.max(0,Math.min(2,tier|0))]}
 export function renderTier(tier,p95,goodWindows=0){return p95>38?Math.max(0,tier-1):p95<(tier===0?36:19)&&goodWindows>=3?Math.min(2,tier+1):tier}
 export function accumulatePaintTime(pending,dt){return Math.min(.10,Math.max(0,pending)+Math.max(0,dt));}
+// The document view stops painting below the opening section. Keep its
+// easing symmetric when returning to the top, even on a slow renderer.
+// Continuous flight retains its bounded simulation step in both directions.
+export function followSeconds(rawMs,navigation){
+ const limit=(navigation==='continuous'||navigation==='stage') ? .06 : .5;
+ return Math.min(limit,Math.max(0,rawMs*.001));
+}
 export function qualityStep(current,p95){return p95>32?Math.max(.7,current-.15):p95<18?Math.min(1,current+.1):current}
 // A chapter change first lowers the outgoing installation into the shared
 // terrain. Only then can the incoming installation rise at the same anchors.
@@ -137,7 +144,7 @@ function mount(){
  function frame(ms){raf=0;if(document.hidden||dialogOpen||failed)return;
   const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;pendingPaintTime=still?0:accumulatePaintTime(raw===0?0:pendingPaintTime,dt);
   if(still&&root.dataset.exhibitMode==='cinematic')setData('exhibitMode','fallback');
-  if(!still){for(const wave of [ripple,ripple2]){wave[2]=Math.min(3,wave[2]+Math.min(.1,raw/1000));if(wave[2]>=3)wave[3]=0}time+=dt;shotClock+=Math.min(.25,raw/1000);const legacySettle=target.progress>=.999&&!continuous()&&root.dataset.navigation!=='stage',elapsed=legacySettle?Math.min(.5,Math.max(dt,raw/1000)):dt;const damp=1-Math.exp(-elapsed*7),gesture=1-Math.exp(-elapsed*4.5);progress+=(target.progress-progress)*damp;chapterPosition+=(chapterTarget-chapterPosition)*damp;scrollTravel*=Math.exp(-dt*2.7);windDirection+=(scrollDirection-windDirection)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;chapterPosition=chapterTarget;scrollTravel=0;windDirection=scrollDirection=1;sx=sy=weight=0}
+  if(!still){for(const wave of [ripple,ripple2]){wave[2]=Math.min(3,wave[2]+Math.min(.1,raw/1000));if(wave[2]>=3)wave[3]=0}time+=dt;shotClock+=Math.min(.25,raw/1000);const elapsed=followSeconds(raw,root.dataset.navigation);const damp=1-Math.exp(-elapsed*7),gesture=1-Math.exp(-elapsed*4.5);progress+=(target.progress-progress)*damp;chapterPosition+=(chapterTarget-chapterPosition)*damp;scrollTravel*=Math.exp(-dt*2.7);windDirection+=(scrollDirection-windDirection)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;chapterPosition=chapterTarget;scrollTravel=0;windDirection=scrollDirection=1;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;
   if(Math.abs(chapterTarget-chapterPosition)<.0002)chapterPosition=chapterTarget;
   if(ctx&&!still&&!pendingSize&&ms-lastPaint<30){schedule();return}lastPaint=ms;

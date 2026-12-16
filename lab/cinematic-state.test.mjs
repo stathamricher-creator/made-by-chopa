@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scrollState,qualityStep,transitionShot,mobileRenderProfile,renderTier,documentChapter,boardHandoff,accumulatePaintTime} from './cinematic-controller.mjs';
+import {followSeconds,scrollState,qualityStep,transitionShot,mobileRenderProfile,renderTier,documentChapter,boardHandoff,accumulatePaintTime} from './cinematic-controller.mjs';
 for(const h of [390,844,1080]){
  assert.deepEqual(scrollState(0,h),{progress:0,opacity:1});
  assert.equal(scrollState(h*.46,h).progress,.5);
@@ -54,3 +54,19 @@ assert.equal(accumulatePaintTime(.09,.06),.1);
 console.log('Paint cadence preserves reveal timing and bounded catch-up');
 
 assert.equal(mobileRenderProfile(0).scale,1.65);assert(mobileRenderProfile(1).scale>=1.85);assert(mobileRenderProfile(2).scale>=2);console.log('Retina minimum: never use the previous sub-CSS-pixel render scale');
+
+// A dropped frame in document mode must advance the return as far as
+// the outward trip, preserving the original 60 Hz curve and pause cap.
+assert.equal(followSeconds(1600,'continuous'),.06);
+assert.equal(followSeconds(1600,'stage'),.06);
+assert.equal(followSeconds(1600,'document'),.5);
+assert.equal(followSeconds(-1,'document'),0);
+for(const ms of [0,16,30,50])assert.equal(followSeconds(ms,'continuous'),followSeconds(ms,'document'));
+const approach=(p,target,ms)=>p+(target-p)*(1-Math.exp(-7*followSeconds(ms,'document')));
+for(const ms of [20,100,250,500]){
+ const n=500/ms;
+ let forward=0,reverse=1;
+ for(let i=0;i<n;i++){forward=approach(forward,1,ms);reverse=approach(reverse,0,ms)}
+ assert(Math.abs(forward+reverse-1)<1e-12);assert(reverse<.04);
+}
+console.log('Document easing is independent of frame duration up to the catch-up bound');
