@@ -72,26 +72,29 @@ $('#brief').onclick=()=>{
    <label>Идея проекта<textarea name="idea" maxlength="3000" rows="4" placeholder="Для кого проект, что он должен делать и когда нужен?" required></textarea></label>
    <div class="brief-actions">
     <button class="pill" type="submit">Скопировать бриф</button>
-    <button class="pill dark" type="submit" value="download">Скачать .txt</button>
+    <button class="pill dark" type="button" value="download">Скачать .txt</button>
    </div>
    <div class="notice" role="status" id="status">Отправка пока не подключена.</div>
   </form>`);
  const form=$('#brief-form'),status=$('#status');
  if(draft)for(const [name,value] of draft)form.elements.namedItem(name).value=value;
  form.oninput=()=>{draft=new FormData(form);status.textContent=''};
+ function briefText(){
+  const data=new FormData(form);
+  return `Новый проект\nИмя: ${data.get('name')}\nКонтакт: ${data.get('contact')}\nИдея: ${data.get('idea')}`;
+ }
+ form.querySelector('[value=download]').onclick=()=>{
+  if(!form.reportValidity())return;
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([briefText()],{type:'text/plain;charset=utf-8'}));
+  link.download='made-by-chopa-brief.txt';
+  form.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  status.textContent='Бриф готов к сохранению.';
+ };
  form.onsubmit=async e=>{
   e.preventDefault();
-  const data=new FormData(form);
-  const txt=`Новый проект\nИмя: ${data.get('name')}\nКонтакт: ${data.get('contact')}\nИдея: ${data.get('idea')}`;
-  if(e.submitter?.value==='download'){
-   const link=document.createElement('a');
-   link.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));
-   link.download='made-by-chopa-brief.txt';
-   form.append(link);link.click();link.remove();
-   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-   status.textContent='Бриф готов к сохранению.';
-   return;
-  }
+  const txt=briefText();
   try{
    await navigator.clipboard.writeText(txt);
    status.textContent='Бриф скопирован.';
