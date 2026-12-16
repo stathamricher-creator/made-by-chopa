@@ -161,7 +161,10 @@ function mount(){
   }ctx.globalAlpha=1;return visible
  }
  function frame(ms){raf=0;if(document.hidden||dialogOpen||failed)return;
-  const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;pendingPaintTime=still?0:accumulatePaintTime(raw===0?0:pendingPaintTime,dt);
+  const still=reduced(),raw=last===null?0:ms-last,dt=Math.min(.06,raw/1000);last=ms;
+  // Keep the 60 ms wind step, but let a slow reveal use its full bounded
+  // 100 ms of elapsed time. The outgoing pose still lowers before handoff.
+  pendingPaintTime=still?0:accumulatePaintTime(raw===0?0:pendingPaintTime,raw/1000);
   if(still&&root.dataset.exhibitMode==='cinematic')setData('exhibitMode','fallback');
   if(!still){for(const wave of [ripple,ripple2]){wave[2]=Math.min(3,wave[2]+Math.min(.1,raw/1000));if(wave[2]>=3)wave[3]=0}time+=dt;shotClock+=Math.min(.25,raw/1000);const elapsed=followSeconds(raw,root.dataset.navigation);const damp=1-Math.exp(-elapsed*7),gesture=1-Math.exp(-elapsed*4.5);progress+=(target.progress-progress)*damp;chapterPosition+=(chapterTarget-chapterPosition)*damp;scrollTravel*=Math.exp(-dt*2.7);windDirection+=(scrollDirection-windDirection)*damp;sx+=(px-sx)*damp;sy+=(py-sy)*damp;ix+=(tx-ix)*gesture;iy+=(ty-iy)*gesture;weight+=(tw-weight)*gesture}else{progress=target.progress;chapterPosition=chapterTarget;scrollTravel=0;windDirection=scrollDirection=1;sx=sy=weight=0}
   if(Math.abs(target.progress-progress)<.0002)progress=target.progress;

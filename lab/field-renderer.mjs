@@ -1,6 +1,7 @@
 // Field Lab: shared GLSL ES 3.00 shaders and instanced WebGL2 renderer.
 import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs';
 import {createInstallationRenderer} from './installation-renderer.mjs';
+import {motionEnvelope,localEnvelope,plantEnvelopes,planeSupports} from './field-frustum.mjs';
 import {createPollen} from './pollen.mjs';
 import {createMeadow} from './meadow.mjs';
 import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,studioAssembly} from './field-layout.mjs';
@@ -251,9 +252,9 @@ export function createRenderer(canvas,groups,meshFactory){
  }
  const gpuTimer=new URLSearchParams(location.search).get('profile')==='1'?gl.getExtension('EXT_disjoint_timer_query_webgl2'):null;let pendingQuery=null,gpuMs=null,queryActive=false;
  const cpuView=new Float64Array(9),planes=new Float64Array(24),cachedPlanes=new Float64Array(24);
- const bounds=[0,0,0];for(const g of groups)for(const p of g.plants){bounds[0]=Math.max(bounds[0],Math.abs(Math.fround(p.x)));bounds[1]=Math.max(bounds[1],Math.abs(Math.fround(p.y)));bounds[2]=Math.max(bounds[2],Math.abs(Math.fround(p.z)));}
+ const bounds=[0,0,0];
  const margin=.22;let cacheValid=false,cacheReuse=false,cacheEpoch=0;
- function updateFrustum(cam,enabled){
+ function updateFrustum(enabled){
   cacheReuse=false;if(!enabled){cacheValid=false;return;}
   const [cx,cy,cz,cc,ss,ox,oy,mx,my]=cpuView;
   const plane=(i,x,y,z,d,n)=>{const j=i*4;planes[j]=x/n;planes[j+1]=y/n;planes[j+2]=z/n;planes[j+3]=(d-x*cx-y*cy-z*cz)/n;};
@@ -277,7 +278,14 @@ export function createRenderer(canvas,groups,meshFactory){
    instances[offset++]=p.size;instances[offset++]=p.rotation;instances[offset++]=p.tilt;
    instances[offset++]=p.phase;instances[offset++]=p.age;instances[offset++]=p.color;
   }
-  const localBounds=[0,0,0],cullRadii=new Float64Array(g.plants.length);for(let j=0;j<instances.length;j+=9){for(let k=0;k<3;k++)localBounds[k]=Math.max(localBounds[k],Math.abs(instances[j+k]));cullRadii[j/9]=6.15*instances[j+3]+.025;}
+  // Drift bounds must contain extremities as well as root positions.
+  const localBounds=[0,0,0];
+  for(let j=0;j<instances.length;j+=9){
+   const radius=6.15*instances[j+3]+.025;
+   for(let k=0;k<3;k++)localBounds[k]=Math.max(localBounds[k],Math.abs(instances[j+k])+radius);
+  }
+  for(let k=0;k<3;k++)bounds[k]=Math.max(bounds[k],localBounds[k]);
+  const envelopes=plantEnvelopes(mesh,g.plants,sprite);
   const instanceBuffer=gl.createBuffer();resources.push(['buffer',instanceBuffer]);allocatedBuffers++;gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,instances,gl.DYNAMIC_DRAW);
   for(const [loc,n,offset] of [[4,4,0],[5,4,16],[6,1,32]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset);gl.vertexAttribDivisor(loc,1)}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geom.index);
@@ -289,7 +297,7 @@ export function createRenderer(canvas,groups,meshFactory){
    for(const [loc,n,offset] of [[4,4,0],[5,4,16]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset);}
   }
   gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
-  return {vao,motionBuffer,motionVao,count:mesh.indices.length,instances:g.plants.length,sprite,species:g.species,lod:g.lod,instanceBuffer,source:instances,packed:new Float32Array(instances.length),visible:new Uint8Array(g.plants.length),uploadedCount:g.plants.length,compacted:false,cullRadii,localBounds,localPlanes:new Float64Array(24),localValid:false};
+  return {vao,motionBuffer,motionVao,count:mesh.indices.length,instances:g.plants.length,sprite,species:g.species,lod:g.lod,instanceBuffer,source:instances,packed:new Float32Array(instances.length),visible:new Uint8Array(g.plants.length),uploadedCount:g.plants.length,compacted:false,envelopes,envelope:-1,supports:envelopes?.map(()=>new Float64Array(6)),localBounds,localPlanes:new Float64Array(24),localValid:false};
  }
  const quad={positions:new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),normals:new Float32Array([0,0,-1,0,0,-1,0,0,-1,0,0,-1]),uvs:new Float32Array([0,0,1,0,1,1,0,1]),materials:new Uint8Array(4),indices:new Uint16Array([0,1,2,0,2,3])};
  for(const g of groups){if(!g.plants.length)continue;const detail=g.detail??(g.lod<2?(g.lod===0?2:0):-1);const mesh=detail>=0?build(g,meshFactory(g.species,detail),false):null;const sprite=mesh?null:build(g,quad,true);batch.push({group:g,sprite,mesh})}
@@ -392,15 +400,20 @@ export function createRenderer(canvas,groups,meshFactory){
   gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);
  }
 
- // CPU counterpart to the existing conservative GPU sphere test. Margin
- // exceeds the shader radius (6*size); the shader still clips every kept plant.
+ // Frustum planes bound the union of all reachable positions in the
+ // current motion envelope. The vertex shader retains its wider guard.
  // Preserve order, attributes and LOD. Upload only when membership changes.
- function selectInstances(a,enabled,cached){
+ const coarseSphere=new Float64Array(6).fill(6.15);
+ function selectInstances(a,enabled,cached,envelope,optics){
   if(!enabled){
    if(a.compacted){gl.bindBuffer(gl.ARRAY_BUFFER,a.instanceBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,a.source);instanceUploads++;a.compacted=false;a.visible.fill(0);a.uploadedCount=a.instances;}
    a.cacheEpoch=-1;a.localValid=false;return a.instances;
   }
-  if(cached&&a.compacted&&a.localValid){
+  if(!a.envelopes)envelope=-1;
+  const refine=optics.tightCull!==false&&a.envelopes&&!a.sprite&&envelope!==0;
+  // A moving impulse can reach a new plant even if the camera is fixed.
+  if(refine)cached=false;
+  if(cached&&a.compacted&&a.localValid&&envelope===a.envelope){
    // A global cache hit is exact for batches scanned in that same epoch.
    if(cacheReuse&&a.cacheEpoch===cacheEpoch&&a.globalAligned)return a.uploadedCount;
    // Each batch retains the exact planes used for its last conservative scan.
@@ -409,12 +422,23 @@ export function createRenderer(canvas,groups,meshFactory){
    for(let i=0;i<24;i+=4){const d=Math.abs(planes[i]-p[i])*b[0]+Math.abs(planes[i+1]-p[i+1])*b[1]+Math.abs(planes[i+2]-p[i+2])*b[2]+Math.abs(planes[i+3]-p[i+3]);drift=Math.max(drift,d);}
    if(drift<margin*.96)return a.uploadedCount;
   }
-  const [cx,cy,cz,cc,ss,ox,oy,mx,my]=cpuView,src=a.source,mask=a.visible;
+  const src=a.source,mask=a.visible,p=planes,pad=.025+(cached?margin:0);
+  a.envelope=envelope;
+  if(refine){
+   for(let k=0;k<a.envelopes.length;k++)planeSupports(p,a.envelopes[k],a.supports[k]);
+  }else if(envelope>=0)planeSupports(p,a.envelopes[envelope],a.supports[envelope]);
   let count=0,changed=!a.compacted;cullScans++;
   for(let i=0,j=0;i<a.instances;i++,j+=9){
-   const dx=src[j]-cx,dy=src[j+1]-cy,dz=src[j+2]-cz,z=dy*ss+dz*cc,y=dy*cc-dz*ss;
-   const radius=a.cullRadii[i]+(cached?margin:0);
-   const keep=z+radius>=.2&&z-radius<=120&&Math.abs(dx*ox)<=z+radius*mx&&Math.abs(y*oy)<=z+radius*my;
+   const x=src[j],y=src[j+1],z=src[j+2],s=src[j+3];
+   const tier=refine?localEnvelope(optics,cpuView,x,y,z,s):envelope;
+   const b=tier<0?coarseSphere:a.supports[tier];
+   // Reject side and bottom first. Near/far/top/bottom planes have no x term.
+   const keep=p[8]*x+p[9]*y+p[10]*z+p[11]+s*b[2]>=-pad
+    &&p[12]*x+p[13]*y+p[14]*z+p[15]+s*b[3]>=-pad
+    &&p[17]*y+p[18]*z+p[19]+s*b[4]>=-pad
+    &&p[21]*y+p[22]*z+p[23]+s*b[5]>=-pad
+    &&p[1]*y+p[2]*z+p[3]+s*b[0]>=-pad
+    &&p[5]*y+p[6]*z+p[7]+s*b[1]>=-pad;
    const bit=keep?1:0;if(mask[i]!==bit){mask[i]=bit;changed=true;}count+=bit;
   }
   if(changed){
@@ -466,10 +490,13 @@ export function createRenderer(canvas,groups,meshFactory){
   const cpuCull=optics.cpuCull===true&&optics.cull===true;
   const ox=cam.f/cam.aspect,oy=cam.f,cc=Math.cos(cam.pitch),ss=Math.sin(cam.pitch),mx=Math.sqrt(1+ox*ox),my=Math.sqrt(1+oy*oy);
   if(cpuCull){cpuView[0]=cam.x;cpuView[1]=cam.y;cpuView[2]=cam.z;cpuView[3]=cc;cpuView[4]=ss;cpuView[5]=ox;cpuView[6]=oy;cpuView[7]=mx;cpuView[8]=my;}
-  const cached=cpuCull&&optics.cacheCull===true;updateFrustum(cam,cached);
+  const cached=cpuCull&&optics.cacheCull===true;
+  const envelope=cpuCull&&optics.tightCull!==false?motionEnvelope(optics):-1;
+  updateFrustum(cpuCull);
+  if(!cached)cacheValid=cacheReuse=false;
   let calls=0,triangles=0,instances=0,submitted=0,submittedTriangles=0;
   motionInstances=0;
-  for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:(b.sprite??=build(b.group,quad,true));const n=selectInstances(a,cpuCull,cached);b.active=a;b.visibleCount=n;instances+=a.instances;triangles+=a.count/3*a.instances;}
+  for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:(b.sprite??=build(b.group,quad,true));const n=selectInstances(a,cpuCull,cached,envelope,optics);b.active=a;b.visibleCount=n;instances+=a.instances;triangles+=a.count/3*a.instances;}
   if(motionProgram){
    const m=motionUniforms;gl.useProgram(motionProgram);gl.uniform3f(m.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(m.uOptics,ox,oy);gl.uniform2f(m.uCameraTrig,cc,ss);gl.uniform1f(m.uTime,time);gl.uniform3f(m.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(m.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(m.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(m.uPassage,pass?.x??0,pass?.z??0,pass?.strength??0);gl.uniform3f(m.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(m.uMeadowWake,...(optics.meadowWake||[0,0]));
    gl.bindBuffer(gl.ARRAY_BUFFER,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,feedback);gl.enable(gl.RASTERIZER_DISCARD);
@@ -486,7 +513,7 @@ export function createRenderer(canvas,groups,meshFactory){
   gl.bindVertexArray(null);
   if(terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
-  if(optical)finishPost(strength,contact,cam,neon,optics);if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(++drawCount===1||(gpuTimer&&drawCount%120===0)){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {cpuSubmitMs:performance.now()-cpuStart,gpuMs,cullScans,instanceUploads,motionInstances,motionEnabled:!!motionProgram,boardRebuilds:(boards?.rebuilds??0)+(installations?.builds??0),calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,haloPixels:optical?post.bw*post.bh:0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!(boards||installations),exhibitTextureReady:boardTriangles>0&&gallery>=0&&!!installations?.ready,boardsFailed};
+  if(optical)finishPost(strength,contact,cam,neon,optics);if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(++drawCount===1||(gpuTimer&&drawCount%120===0)){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {envelope,cpuSubmitMs:performance.now()-cpuStart,gpuMs,cullScans,instanceUploads,motionInstances,motionEnabled:!!motionProgram,boardRebuilds:(boards?.rebuilds??0)+(installations?.builds??0),calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,haloPixels:optical?post.bw*post.bh:0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!(boards||installations),exhibitTextureReady:boardTriangles>0&&gallery>=0&&!!installations?.ready,boardsFailed};
  }
  function warmCases(){if(gl.isContextLost()||boardsFailed)return true;try{installations??=createInstallationRenderer(gl,shader);return installations.warmOne();}catch{return true;}}
  function dispose(){if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(pendingQuery){gl.deleteQuery(pendingQuery);pendingQuery=null;}installations?.dispose();installations=null;boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}if(motionProgram)gl.deleteProgram(motionProgram);if(feedback)gl.deleteTransformFeedback(feedback);gl.deleteProgram(prog)}

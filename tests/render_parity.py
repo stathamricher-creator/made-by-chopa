@@ -39,7 +39,9 @@ with sync_playwright() as p:
     print(json.dumps(results),flush=True)
     for result in results:
         assert result['lit']>1000,result
-        for key in ['instances','triangles','submittedTriangles','haloPixels','pollen','groundTriangles']:
+        # Frustum compaction can reduce submissions without removing geometry.
+        assert result['candidate']['submittedTriangles']<=result['baseline']['submittedTriangles'],result
+        for key in ['instances','triangles','haloPixels','pollen','groundTriangles']:
             assert result['baseline'][key]==result['candidate'][key],(key,result)
         assert result['meanAbsolute']<0.8 and result['largeFraction']<0.01,result
     browser.close()
