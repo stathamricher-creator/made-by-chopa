@@ -189,46 +189,9 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
  }
 }
 
-/* The disc sits behind the meadow and in front of the distant stars.
-   Its centre is also the origin of the secondary light in field-renderer. */
-html[data-navigation=continuous] #night-sky .lunar-disc{
- position:absolute;left:72%;top:19.5svh;
- width:clamp(168px,min(53vw,30svh),420px);aspect-ratio:1;
- transform:translate(-50%,-50%);pointer-events:none;
- background:
-  url('./assets/moon.webp') center/19% auto no-repeat,
-  radial-gradient(circle closest-side at 53% 47%,#d7efff85 4%,#aacfff54 16%,#729bf735 31%,#427bfa15 59%,transparent 100%);
- opacity:calc(1 - var(--hero-depart,0))
-}
 html[data-navigation=continuous] .celestial-panorama::after{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse 32% 14% at 70% 81%,#437dfc42,transparent),
-            radial-gradient(ellipse 35% 36% at 74% 33%,#679efd26,transparent),
             radial-gradient(ellipse 35% 17% at 8% 77%,#7549d426,transparent);
  opacity:calc(1 - var(--hero-depart,0))
-}
-@media(max-height:680px){
- html[data-navigation=continuous] #night-sky .lunar-disc{top:max(19.5svh,calc(92px + env(safe-area-inset-top,0px)))}
-}
-@media(max-height:535px){
- html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
-}
-
-/* The pivot sits at the centre of the 19% disc. Only the glint moves. */
-@media(prefers-reduced-motion:no-preference) and (min-height:536px){
- html[data-navigation=continuous]:not([data-motion=paused]) .lunar-disc::after{
-  content:"";position:absolute;width:24%;height:24%;left:38%;top:28.7%;
-  transform-origin:50% 88.75%;opacity:0;
-  background:
-   radial-gradient(ellipse 50% 2.7%,white,transparent),
-   radial-gradient(ellipse 2.7% 41%,white,transparent),
-   radial-gradient(circle closest-side,#fff 3%,#deffffda 8%,#91d5ff78 24%,transparent 80%);
-  animation:lunar-glint 15s 2.2s ease-in-out infinite
- }
- @keyframes lunar-glint{
-  0%,16%,100%{opacity:0}
-  0%{transform:rotate(8deg)}
-  8%{opacity:1}
-  16%,100%{transform:rotate(85deg)}
- }
 }
