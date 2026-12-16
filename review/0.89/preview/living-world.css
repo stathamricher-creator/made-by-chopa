@@ -114,7 +114,7 @@ html[data-navigation=continuous] #home .odyssey-signal{
  width:6px;height:6px;margin-right:0;box-shadow:0 0 7px #92d3ff,0 0 17px #476fff
 }
 @media(min-width:701px) and (min-height:501px){
- html[data-navigation=continuous] #home .hero-content{transform:translateY(-15svh)}
+ html[data-navigation=continuous] #home .hero-content{width:min(100%,1360px);transform:translateY(-15svh)}
  html[data-navigation=continuous] #home .hero-content h1{font-size:clamp(46px,min(8.2vw,14svh),150px)}
  html[data-navigation=continuous] #home .hero-content p{margin-top:clamp(14px,2.4svh,24px)}
 }
