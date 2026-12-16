@@ -1,0 +1,6 @@
+# Skip generated files, vendored skills, and archived site snapshots.
+.venv/
+.agents/
+.codex/
+graphify-out/
+release/0.10/
