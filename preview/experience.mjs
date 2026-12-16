@@ -5,8 +5,29 @@ if(menu&&nav){
  menu.hidden=false;menu.addEventListener('click',()=>{if(nav.classList.contains('open'))close();else{nav.classList.add('open');menu.setAttribute('aria-expanded','true');menu.textContent='×';menu.setAttribute('aria-label','Закрыть меню')}});
  nav.addEventListener('click',e=>{if(e.target.closest('a'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){close();menu.focus()}});
  document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))close()});matchMedia('(min-width:701px)').addEventListener?.('change',close);
- const links=[...nav.querySelectorAll('a[href^="#"]')];const update=()=>{if(document.documentElement.dataset.navigation==='stage')return;let active='#home';for(const a of links){const section=$(a.hash);if(section&&section.getBoundingClientRect().top<=innerHeight*.42)active=a.hash}for(const a of links){if(a.hash===active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}};
- let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;update()})},{passive:true});update();
+ const links=[...nav.querySelectorAll('a[href^="#"]')],progress=$('#header .reading-progress');
+ let raf=0,current;
+ function update(){
+  raf=0;
+  if(document.documentElement.dataset.navigation==='stage')return;
+  const maxScroll=document.documentElement.scrollHeight-innerHeight;
+  const fraction=Math.min(1,Math.max(0,scrollY/Math.max(1,maxScroll)));
+  let active='#home';
+  for(const a of links){
+   const section=$(a.hash);
+   if(section&&section.getBoundingClientRect().top<=innerHeight*.42)active=a.hash;
+  }
+  progress?.style.setProperty('--read',fraction.toFixed(5));
+  if(active===current)return;
+  current=active;
+  for(const a of links){
+   if(a.hash===active)a.setAttribute('aria-current','location');
+   else a.removeAttribute('aria-current');
+  }
+ }
+ const schedule=()=>{if(!raf)raf=requestAnimationFrame(update)};
+ for(const event of ['scroll','resize','scene-layout-change'])addEventListener(event,schedule,{passive:true});
+ update();
 }
 if(motion){motion.hidden=false;let paused=false;const apply=()=>{document.documentElement.dataset.motion=paused?'paused':'auto';motion.setAttribute('aria-pressed',String(paused));motion.textContent=paused?'Возобновить графику':'Остановить графику';dispatchEvent(new Event('scene-motion-change'))};motion.addEventListener('click',()=>{paused=!paused;apply()});apply()}
 for(const link of document.querySelectorAll('.service-more a'))link.addEventListener('click',()=>{const detail=link.closest('details');if(detail)detail.open=false});
