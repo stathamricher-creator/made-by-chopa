@@ -201,8 +201,14 @@ html[data-navigation=continuous] #night-sky .lunar-disc{
  width:clamp(210px,min(64vw,42svh),465px);aspect-ratio:1;
  pointer-events:none;isolation:isolate;
  transform:translate3d(calc(-50% + 1.10 * var(--sky-x)),calc(-50% + 1.10 * var(--sky-y)),0);
- opacity:calc(1 - var(--hero-depart,0));
- background:radial-gradient(ellipse 42% 34% at 36% 35%,#5088df27 4%,#436fcb1c 39%,#3458a614 57%,transparent 100%)
+ opacity:calc(1 - var(--hero-depart,0))
+}
+html[data-navigation=continuous] #night-sky .lunar-disc::before{
+ content:"";position:absolute;inset:-6%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse 32% 38% at 27% 41%,#7db7ff2d 3%,#5592e91c 40%,transparent 100%),
+            radial-gradient(ellipse 41% 34% at 39% 39%,#5088df23 4%,#436fcb19 39%,#3458a613 57%,transparent 100%);
+ -webkit-mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 46%,transparent 100%);
+ mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 46%,transparent 100%)
 }
 html[data-navigation=continuous] #night-sky .lunar-face{
  position:absolute;display:block;inset:15%;width:70%;height:70%;pointer-events:none

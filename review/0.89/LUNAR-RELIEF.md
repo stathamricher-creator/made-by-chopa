@@ -35,3 +35,7 @@ Color and light only. The camera, apparent size, height shell, shadow casting an
 ## Atmosphere Depth · 0.89.17
 
 A depth and movement pass, not a lunar recolor. A filament extracted from the site's own galaxy panorama forms the atmospheric foreground and visibly crosses the lower lunar limb, without blurring the actual crater texture. Stars, panorama, Moon and the foreground now take small depth-weighted offsets from the existing meadow camera. No separate moon flight or animation loop. The atmospheric pass stops after the hero and behind the case modal; it is static with reduced motion.
+
+## Frost Rim · 0.89.18
+
+Keeps the owner's original composition A from 0.89.17: same anchor, scale, camera path and foreground haze. A cold rim is restricted to the sun-facing edge and strong crater ridges; blue midtones and the shadowed hemisphere remain intact. The small surrounding lift is masked to transparent before reaching its bounding box; it no longer leaves a straight edge in the sky. The full bright face is a study only, not a loaded asset. Both main camera views are rendered offline, preserving the single meadow WebGL context.

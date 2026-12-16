@@ -30,7 +30,7 @@ cli.add_argument('output')
 cli.add_argument('--yaw',type=float,default=-10)
 cli.add_argument('--size',type=int,default=1250)
 cli.add_argument('--sun',type=float,default=.24)
-cli.add_argument('--palette',choices=['silver','midnight'],default='silver')
+cli.add_argument('--palette',choices=['silver','midnight','frost-rim','white-neon'],default='silver')
 o=cli.parse_args()
 albedo=np.asarray(Image.open(o.albedo).convert('L'),dtype='float32')/255
 height=((np.asarray(Image.open(o.elevation),dtype='float32')-20000)*.0005/1737.4)*2.65
@@ -90,7 +90,7 @@ shadowColor=np.array([.025,.046,.091],dtype='float32')+smooth(-.95,.57,n[:,1])[:
 surface=shadowColor*(.53+.85*tone[:,None])+litColor*((.34+.87*tone)*key)[:,None]+ridge[:,None]*np.array([.10,.145,.16],dtype='float32')
 bounce=(1-np.clip(n[:,2],0,1))**5*smooth(.0,.84,cos0)
 surface+=bounce[:,None]*np.array([.035,.068,.123],dtype='float32')
-if o.palette=='midnight':
+if o.palette in ('midnight','frost-rim','white-neon'):
     # Match the scene's blue petals without tinting lunar greys to neon.
     # Three independent light contributions preserve rock chroma and shape.
     cold=np.array([.435,.626,.908],dtype='float32')
@@ -103,6 +103,21 @@ if o.palette=='midnight':
     icy_ridge=ridge[:,None]*np.array([.090,.148,.209],dtype='float32')
     soft_limb=bounce[:,None]*np.array([.020,.044,.086],dtype='float32')
     surface=earth+beam+icy_ridge+soft_limb
+    if o.palette=='frost-rim':
+        # The highlight belongs to the sunward side and its real ridges.
+        # Keep the disk's midtones blue and the dark hemisphere opaque.
+        crescent=(1-smooth(.09,.40,n[:,2]))*smooth(.40,.98,cos0)*smooth(.12,.67,key)
+        grain=.69+.31*smooth(.28,.65,tone)
+        luminous=np.array([.78,.91,1.0],dtype='float32')
+        edge=np.clip(crescent*grain*.9,0,.81)[:,None]
+        silver_ridges=ridge[:,None]*np.array([.13,.185,.227],dtype='float32')
+        surface=(surface*1.08+silver_ridges)*(1-edge)+luminous*edge
+    if o.palette=='white-neon':
+        # Contrast study only: spread the same cold light across the face.
+        wash=np.array([.82,.93,1.0],dtype='float32')
+        wide=smooth(.15,.83,key)[:,None]
+        surface=earth+wash*((.34+.95*tone)*key)[:,None]+icy_ridge+soft_limb
+        surface=surface*(1-wide*.27)+wide*wash*.27
 image=np.zeros((S,S,4),dtype=np.uint8)
 flat=np.flatnonzero(candidate)[valid]
 image.reshape(-1,4)[flat,:3]=np.uint8(np.clip(surface,0,1)*255+.5)
