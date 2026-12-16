@@ -9,10 +9,10 @@ checks="""()=>{
  function scope(row,ref){
   if(row.classList.contains('project'))ref.style.setProperty('--exhibit-caption','1');
   const rr=row.getBoundingClientRect(),c=ref.getBoundingClientRect(),action=ref.querySelector('.open-project,.studio-slot-action');
-  const box=action.getBoundingClientRect();
+  const box=action.getBoundingClientRect(),title=ref.querySelector('h3');
   const top=c.top-rr.top-rr.height*(row.classList.contains('project')?.46:.50)+innerHeight*.47;
   return {top:top/innerHeight,bottom:(top+c.height)/innerHeight,left:c.left/innerWidth,right:c.right/innerWidth,
-   size:[box.width,box.height],text:ref.querySelector('h3').textContent,
+   size:[box.width,box.height],text:title.textContent,lines:Math.round(title.offsetHeight/parseFloat(getComputedStyle(title).lineHeight)),
    overflow:[...ref.querySelectorAll('h3,.studio-description,.meta,.studio-slot-index')].some(item=>{
      const box=item.getBoundingClientRect();
      return item.scrollWidth>item.clientWidth+2||box.left<c.left-1||box.right>c.right+1
@@ -43,6 +43,8 @@ def main(url,output):
             assert len(result['slots'])==9 and len(result['cases'])==3,result
             if result['overflow']:issues.append([w,h,'document wider than viewport'])
             for item in result['slots']+result['cases']:
+                if w>=1024 and item['text']=='Направление' and item['lines']!=1:
+                    issues.append([w,h,'unexpected word break',item])
                 if (not item['accessible'] or item['overflow'] or min(item['size'])<43.9
                     or item['left']<-.003 or item['right']>1.003 or item['bottom']>1.003 or item['top']<.10):
                     issues.append([w,h,item])

@@ -75,8 +75,8 @@
  .studio-slot-index span::before{content:"";width:38px;height:1px;background:linear-gradient(to right,#89acde60,#9dd8ff)}
  .studio-slot-caption h3{
   margin:clamp(12px,2.6svh,27px) 0 0;
-  font:650 clamp(34px,min(4.65vw,8svh),76px)/1.01 system-ui;
-  letter-spacing:-.06em;text-wrap:balance
+  font:650 clamp(32px,min(4.45vw,8svh),66px)/1.01 system-ui;
+  letter-spacing:-.06em;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto
  }
  .studio-description{
   color:#d5e0f0;margin:clamp(12px,2svh,21px) 0 0;max-width:29ch;
