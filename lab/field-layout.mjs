@@ -145,7 +145,7 @@ export function meadowRail(chapter){
  const wave=Math.sin(Math.PI*u)**2;
  return {x:p[0]+(k%2===0?1:-1)*.22*wave,y:p[1]+.045*wave,z:p[2]-.11*wave,pitch:p[3]+.013*wave,f:p[4]-.012*wave};
 }
-export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=4.2,still=false){
+export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=4.2,still=false,cinema=false){
  const n=Math.max(0,Math.min(4,chapter)),cam=livingCamera(width,height,offsetX*.82,offsetY*.82,0,seconds,still);
  if(still)return cam;
  const portrait=Math.max(0,Math.min(1,(1.05-cam.aspect)*1.5));
@@ -163,13 +163,32 @@ export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  cam.y+=heroWeight*(-.22+.17*ride);
  cam.z+=heroWeight*(-.27+.82*ride);
  cam.pitch+=heroWeight*(-.01+.023*ride);
+ // WebGL gallery: push through the valley before the exhibit lens takes over.
+ // Preserve the established elevated framing for legacy controls and later chapters.
+ const low=cinema?1-exhibitEase((n-1)/.94):0;
+ if(low>0){
+  const u=exhibitEase(n),sweep=4*u*(1-u);
+  cam.x+=low*(.76-.34*portrait)*sweep;
+  cam.z+=low*((.26+.32*portrait)*(1-u)+4.35*u+.62*sweep);
+  cam.f*=1+low*(.048*u-.072*sweep);
+  cam.y+=low*((.20+.25*portrait)*(1-u)+.36*u-.25*sweep);
+  cam.pitch+=low*((.061+.071*portrait)*(1-u)+.016*sweep-.025*u);
+ }
  // Retreat, crane and tilt together: the physical field fills the viewport.
- const u=Math.min(1,n),cover=u*u*u*(u*(u*6-15)+10);
+ const u=Math.min(1,n),cover=(1-low)*u*u*u*(u*(u*6-15)+10);
  const pitch=-Math.atan(1.13/cam.f),nearZ=2.45;
  const targetHeight=cinematicHeight(0,nearZ)+.40+(nearZ-cam.z)*Math.tan(-pitch+Math.atan(1.12/cam.f));
  cam.y+=(targetHeight-cam.y)*cover;
  cam.pitch+=(pitch-cam.pitch)*cover;
  return cam;
+}
+
+export function passage(chapter,approach){
+ // One position on the scroll rail controls both the crest and its light.
+ const u=exhibitEase(chapter),v=exhibitEase(approach);
+ const bridge=4*u*(1-u),flare=4*v*(1-v);
+ return {x:.86*bridge,z:2.6+5.1*u+2.5*v,
+  strength:Math.min(1,.93*bridge+.84*flare),flare};
 }
 
 /** Front moves through the valley as the document advances, and reverses with it.
@@ -306,19 +325,17 @@ export function exhibitEase(approach){
  const u=Math.max(0,Math.min(1,approach));
  return u*u*(3-2*u);
 }
-export function exhibitCamera(cam,index,approach){
- if(index<0||approach<=0)return cam;
- const p=exhibitEase(approach),b=meadowExhibit(index,1);
- const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
- const art=galleryArt(index),arc=Math.sin(Math.PI*p)**2*art.arc*(1-.32*portrait);
- // Each artwork has its own restrained approach arc, with the same settled framing.
- // Descend first, then travel forward at petal height, with a physically framed arrival.
- const descent=exhibitEase(Math.min(1,p/.58));
+// The four projected corners depend only on the viewport and stationary artwork.
+// Keep at most one viewport of poses (3 cases + 9 studio pieces).
+const poses=new Map();
+let poseWidth,poseHeight;
+function arrivalPose(cam,index){
+ if(cam.width!==poseWidth||cam.height!==poseHeight){
+  poses.clear();poseWidth=cam.width;poseHeight=cam.height;
+ }
+ if(poses.has(index))return poses.get(index);
+ const b=meadowExhibit(index,1);
  const targetZ=b.z-(index>=3?5.55:[4.85,4.95,5.70][index]);
- const glide=p+art.glide*Math.sin(Math.PI*p)**2;
- const x=cam.x+(b.x-cam.x)*p+arc,z=cam.z+(targetZ-cam.z)*glide;
- const lowY=cinematicHeight(x,z)+1.32;
- const y=cam.y+(lowY-cam.y)*descent;
  const aimY=b.bottom+b.height*.5;
  const targetY=cinematicHeight(b.x,targetZ)+1.32;
  const targetPitch=Math.atan2(aimY-targetY,b.z-targetZ)-.095;
@@ -332,6 +349,22 @@ export function exhibitCamera(cam,index,approach){
   const dx=Math.abs(q[0]-cam.width*.5),dy=q[1]-cam.height*.5;
   fit=Math.min(fit,cam.width*.465/Math.max(1,dx),(dy<0?.42:.30)*cam.height/Math.max(1,Math.abs(dy)));
  }
+ const pose={b,aimY,targetZ,fit};
+ poses.set(index,pose);
+ return pose;
+}
+export function exhibitCamera(cam,index,approach){
+ if(index<0||approach<=0)return cam;
+ const p=exhibitEase(approach),{b,aimY,targetZ,fit}=arrivalPose(cam,index);
+ const portrait=Math.min(1,Math.max(0,(1.05-cam.aspect)*1.5));
+ const art=galleryArt(index),arc=Math.sin(Math.PI*p)**2*art.arc*(1-.32*portrait);
+ // Each artwork has its own restrained approach arc, with the same settled framing.
+ // Descend first, then travel forward at petal height, with a physically framed arrival.
+ const descent=exhibitEase(Math.min(1,p/.58));
+ const glide=p+art.glide*Math.sin(Math.PI*p)**2;
+ const x=cam.x+(b.x-cam.x)*p+arc,z=cam.z+(targetZ-cam.z)*glide;
+ const lowY=cinematicHeight(x,z)+1.32;
+ const y=cam.y+(lowY-cam.y)*descent;
  const pitch=cam.pitch+(Math.atan2(aimY-y,Math.max(.4,b.z-z))-.095-cam.pitch)*descent;
  return {...cam,x,y,z,pitch,f:cam.f+(fit*(index===2||index>=3?.94:1)-cam.f)*p};
 }

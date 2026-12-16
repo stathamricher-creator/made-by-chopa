@@ -1,3 +1,16 @@
+// Shared by transform feedback and the vertex fallback. A tapered front
+// bends stems away from the flight path and lights their crowns together.
+const PASSAGE = `
+ if(uPassage.z>0.){
+  vec2 path=aOrigin.xz-uPassage.xy;
+  path.y+=.13*path.x*path.x;
+  vec2 q=path*vec2(.31,.67);
+  float surge=uPassage.z*(1.-smoothstep(.04,1.,dot(q,q)));
+  wind+=surge*clamp(path.x*1.3,-1.,1.)*.39;
+  side+=surge*.17;
+  flow+=surge*(1.-flow);
+ }
+`;
 // Optical Atmosphere 0.2 — shared GLSL ES 3.00 source.
 export const VERTEX = `#version 300 es
 precision highp float;
@@ -19,6 +32,7 @@ uniform vec2 uOptics;
 uniform float uTime;
 uniform vec2 uCameraTrig,uCullNorm;
 uniform vec2 uMeadowWake; // travel intensity, signed direction
+uniform vec3 uPassage;
 uniform vec3 uSceneFlow; // spatial handoff: phase, energy, bank direction
 uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
@@ -69,6 +83,7 @@ void main(){
  float crest=3.+uSceneFlow.x*26.;
  float dFlow=(aOrigin.z+uSceneFlow.z*aOrigin.x*.16-crest)/5.5;
  float flow=0.;if(uSceneFlow.y>0.)flow=exp(-dFlow*dFlow)*uSceneFlow.y;
+ ${PASSAGE}
  // A bounded near-camera wake bends anchored plants as the viewer passes.
  float wake=0.;
  if(uMeadowWake.x>0.){
@@ -132,6 +147,7 @@ in float vDepth;flat in float vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,
 uniform bool uSprite,uBotanical,uArtFinish;uniform float uSpecies;
 uniform vec3 uLight;
 uniform vec4 uExhibitLight;
+uniform vec3 uSpill;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
 vec3 tint(float c){return mix(vec3(.025,.085,.54),vec3(.035,.30,.80),c/3.);}
@@ -219,6 +235,11 @@ void main(){
      // Cobalt velvet body, ice-blue illuminated lip, and a narrow radial ridge.
      // Use the existing normal, grain and rim; no added texture or geometry cost.
      float lip=contour*(.35+.65*edgeLight);vec3 spectralLip=mix(vec3(.14,.28,.56),vec3(.055,.35,.55),bankSide);
+     // Backlit thin tips transition from cobalt to cyan. Keep the centre
+     // of the petal darker so the highlighted edges remain legible.
+     float thin=tip*.62+contour*.38;
+     float through=thin*(.24+.76*transmitted)*(.68+.32*grain);
+     color+=close*(vec3(.055,.37,.44)*through+vec3(.09,.28,.24)*channels*root*(.25+.75*satin));
      float valley=fold*(1.-.55*root);
      color*=1.-close*(.25*valley+.10*(1.-root));
      color+=close*(vec3(.036,.16,.34)*(silk*.42+ribLight*.29)+spectralLip*lip*(.50+.18*crest)+vec3(.035,.12,.19)*tip*contour*.16+vec3(.19,.36,.48)*ice*(.15+.15*root)+vec3(.025,.12,.27)*facet*(.17+.12*crest)+vec3(.028,.105,.20)*contour*silk*(.20+.12*crest)+vec3(.035,.095,.17)*grain*midrib*root*.24);
@@ -254,9 +275,9 @@ void main(){
   vec3 d=uExhibitLight.xyz-vWorld;float dist=dot(d,d);
   float pool=uExhibitLight.w/(1.+dist*.32);
   float facing=uSprite?.65:.30+.70*abs(dot(normalize(vNormal),d*inversesqrt(max(dist,.01))));
-  color+=vec3(.035,.16,.34)*pool*facing*(uSprite?.62:(vType<.5?1.:.34));
+  color+=uSpill*pool*facing*(uSprite?.62:(vType<.5?1.:.34));
  }
- color+=neon*vFlow*(uSprite?.28:(vType<.5?.47:.025));
+ color+=(neon+vec3(.066,.25,.16)*vFlow)*vFlow*(uSprite?.28:(vType<.5?.47:.025));
  color+=neon*vResponse*(uSprite?.50:(vType<.5?.65:.08));
  // The crest illuminates petal edges while leaving the white hearts intact.
  color+=vec3(.055,.16,.29)*vRipple*(uSprite?.26:(vType<.5?.42:.06));
@@ -288,6 +309,7 @@ uniform vec2 uOptics;
 uniform float uTime;
 uniform vec2 uCameraTrig,uCullNorm;
 uniform vec2 uMeadowWake; // travel intensity, signed direction
+uniform vec3 uPassage;
 uniform vec3 uSceneFlow; // spatial handoff: phase, energy, bank direction
 uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
@@ -323,6 +345,7 @@ void main(){
  float crest=3.+uSceneFlow.x*26.;
  float dFlow=(aOrigin.z+uSceneFlow.z*aOrigin.x*.16-crest)/5.5;
  float flow=0.;if(uSceneFlow.y>0.)flow=exp(-dFlow*dFlow)*uSceneFlow.y;
+ ${PASSAGE}
  // A bounded near-camera wake bends anchored plants as the viewer passes.
  float wake=0.;
  if(uMeadowWake.x>0.){

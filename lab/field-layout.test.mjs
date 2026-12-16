@@ -254,3 +254,32 @@ console.log('Continuous Cinema: complementary lens weights, continuous and bound
 
 {const {atmosphereLens}=await import('./field-layout.mjs');assert.deepEqual(atmosphereLens(0,0,1,-1),{turn:0,side:0});assert.equal(atmosphereLens(1,0,1,-1).side,1);assert.equal(atmosphereLens(0,1,1,-1).side,-1);let last=1;for(let i=0;i<=1000;i++){const t=i/1000,a=atmosphereLens(1-t,t,1,-1);assert(a.side<=last+1e-10&&last-a.side<.004);assert(a.turn>=0&&a.turn<=1);last=a.side;}}
 console.log('Living Atmosphere: continuous signed key-light handoff');
+
+{
+ const {passage}=await import('./field-layout.mjs');
+ for(const [w,h] of [[390,844],[1280,720],[844,390],[390,844]]){
+  const at=t=>meadowFlight(meadowCamera(w,h,0,0,t,4,false,true),t,4);
+  const ts=Array.from({length:1001},(_,i)=>i/500);
+  const poses=ts.map(at);
+  assert.deepEqual(poses,ts.slice().reverse().map(at).reverse());
+  for(let i=1;i<poses.length;i++){
+   const a=poses[i-1],b=poses[i];
+   assert(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)<.09);
+   assert(Math.abs(b.pitch-a.pitch)<.005);
+   if(i<=500)assert(b.y<3.6 && b.y>cinematicHeight(b.x,b.z)+.6);
+  }
+  assert(at(1).z>at(0).z+.5);
+  assert.deepEqual(at(2),meadowFlight(meadowCamera(w,h,0,0,2,4),2,4));
+  assert.deepEqual(meadowCamera(w,h,0,0,.7,1,true,true),meadowCamera(w,h,0,0,0,1,true));
+  for(let i=0;i<12;i++){
+   const a=exhibitCamera(at(1),i,1);
+   const b=exhibitCamera(at(2),i,1);
+   for(const k of ['x','y','z','pitch','f'])assert(Math.abs(a[k]-b[k])<1e-10);
+  }
+ }
+ for(const [chapter,approach] of [[0,0],[1,0],[1,1],[2,0]])assert.equal(passage(chapter,approach).strength,0);
+ assert(passage(.5,0).strength>.9);
+ assert(passage(1,.5).flare===1);
+ assert.equal(passage(1,1).z,meadowExhibit(0,1).z);
+}
+console.log('0.87: low passage, reverse route, settled framing, reduced motion and spill envelope');

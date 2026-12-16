@@ -450,11 +450,11 @@ export function createRenderer(canvas,groups,meshFactory){
  const v=shader(gl.VERTEX_SHADER,VERTEX),f=shader(gl.FRAGMENT_SHADER,FRAGMENT),prog=gl.createProgram();
  gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);gl.deleteShader(v);gl.deleteShader(f);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
- gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uCameraTrig','uCullNorm','uTime','uSprite','uSpecies','uLight','uExhibitLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uMeadowWake','uCull','uBotanical','uArtFinish','uCachedMotion'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+ gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uCameraTrig','uCullNorm','uTime','uSprite','uSpecies','uLight','uSpill','uExhibitLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uPassage','uMeadowWake','uCull','uBotanical','uArtFinish','uCachedMotion'].map(k=>[k,gl.getUniformLocation(prog,k)]));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
  const terrainLast=new URLSearchParams(location.search).get('terrainLast')!=='0';
  const resources=[],batch=[],geometryBuffers=new WeakMap();let allocatedBuffers=0,cullScans=0,instanceUploads=0;
- const motionKeys=['uCamera','uOptics','uCameraTrig','uTime','uInteraction','uRipple','uRipple2','uSceneFlow','uMeadowWake'];
+ const motionKeys=['uCamera','uOptics','uCameraTrig','uTime','uInteraction','uRipple','uRipple2','uSceneFlow','uPassage','uMeadowWake'];
  let motionProgram=null,motionUniforms=null,feedback=null,motionChecked=false,motionInstances=0;
  if(new URLSearchParams(location.search).get('instanceMotion')!=='0'){
   let mv,mf,mp;try{mv=shader(gl.VERTEX_SHADER,MOTION_VERTEX);mf=shader(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;out vec4 color;void main(){color=vec4(0.);}');mp=gl.createProgram();gl.attachShader(mp,mv);gl.attachShader(mp,mf);gl.transformFeedbackVaryings(mp,['tfMotion0','tfMotion1','tfMotion2','tfMotion3','tfMotion4'],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(mp);if(!gl.getProgramParameter(mp,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(mp));feedback=gl.createTransformFeedback();if(!feedback)throw Error('feedback allocation');motionUniforms=Object.fromEntries(motionKeys.map(k=>[k,gl.getUniformLocation(mp,k)]));motionProgram=mp;mp=null;}catch{if(mp)gl.deleteProgram(mp);}finally{if(mv)gl.deleteShader(mv);if(mf)gl.deleteShader(mf);}
@@ -650,7 +650,9 @@ export function createRenderer(canvas,groups,meshFactory){
   const gallery=exhibit>=0?exhibit:(optics.boards?.studio??-1)>=0?optics.boards.studio+3:-1;
   const b=gallery>=0&&rise>.003?meadowExhibit(gallery,rise):null;
   const station=optics.boards?.chapter??0,installation=station>=2&&rise>.003&&exhibit<0;
-  const exhibitLight=b?[b.x,b.bottom+b.height*.48,b.z-.15,rise*.88]:installation?[0,cinematicHeight(0,10.8)+1.2,10.8,rise*(.42+.18*Math.sin(Math.PI*rise))]:[0,0,0,0];
+  const pass=optics.passage;
+  const accent=gallery>=0?galleryArt(gallery).accent:null;
+  const exhibitLight=b?[b.x,b.bottom+b.height*.48,b.z-.15,rise*(.88+.52*(pass?.flare??0))]:installation?[0,cinematicHeight(0,10.8)+1.2,10.8,rise*(.42+.18*Math.sin(Math.PI*rise))]:[0,0,0,0];
   let groundTriangles=0;
   // Draw opaque terrain after opaque flowers; their existing depth rejects hidden ground fragments.
   // Diagnostic legacy ordering is retained for fixed-frame A/B testing.
@@ -665,13 +667,15 @@ export function createRenderer(canvas,groups,meshFactory){
   motionInstances=0;
   for(const b of batch){const a=(mode==='hybrid'||(mode==='near'&&b.mesh?.lod===0))&&b.mesh?b.mesh:(b.sprite??=build(b.group,quad,true));const n=selectInstances(a,cpuCull,cached);b.active=a;b.visibleCount=n;instances+=a.instances;triangles+=a.count/3*a.instances;}
   if(motionProgram){
-   const m=motionUniforms;gl.useProgram(motionProgram);gl.uniform3f(m.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(m.uOptics,ox,oy);gl.uniform2f(m.uCameraTrig,cc,ss);gl.uniform1f(m.uTime,time);gl.uniform3f(m.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(m.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(m.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(m.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(m.uMeadowWake,...(optics.meadowWake||[0,0]));
+   const m=motionUniforms;gl.useProgram(motionProgram);gl.uniform3f(m.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(m.uOptics,ox,oy);gl.uniform2f(m.uCameraTrig,cc,ss);gl.uniform1f(m.uTime,time);gl.uniform3f(m.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(m.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(m.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(m.uPassage,pass?.x??0,pass?.z??0,pass?.strength??0);gl.uniform3f(m.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(m.uMeadowWake,...(optics.meadowWake||[0,0]));
    gl.bindBuffer(gl.ARRAY_BUFFER,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,feedback);gl.enable(gl.RASTERIZER_DISCARD);
    for(const b of batch){const a=b.active,n=b.visibleCount;if(!a.motionVao||!n)continue;gl.bindVertexArray(a.motionVao);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,a.motionBuffer);gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,n);gl.endTransformFeedback();motionInstances+=n;}
    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.disable(gl.RASTERIZER_DISCARD);gl.bindVertexArray(null);
    if(!motionChecked&&motionInstances){motionChecked=true;if(gl.getError()!==gl.NO_ERROR){gl.deleteProgram(motionProgram);motionProgram=null;motionInstances=0;}}
   }
-  gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,ox,oy);gl.uniform2f(u.uCameraTrig,cc,ss);gl.uniform2f(u.uCullNorm,Math.hypot(1,ox),Math.hypot(1,oy));gl.uniform1f(u.uTime,time);gl.uniform1i(u.uCull,optics.cull===true?1:0);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(u.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(u.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(u.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(u.uMeadowWake,...(optics.meadowWake||[0,0]));gl.uniform1i(u.uBotanical,optics.botanical===true?1:0);gl.uniform1i(u.uArtFinish,optics.artFinish===true?1:0);
+  gl.useProgram(prog);gl.uniform3f(u.uCamera,cam.x,cam.y,cam.z);gl.uniform2f(u.uOptics,ox,oy);gl.uniform2f(u.uCameraTrig,cc,ss);gl.uniform2f(u.uCullNorm,Math.hypot(1,ox),Math.hypot(1,oy));gl.uniform1f(u.uTime,time);gl.uniform1i(u.uCull,optics.cull===true?1:0);gl.uniform3f(u.uInteraction,...(optics.interaction||[0,0,0]));gl.uniform4f(u.uRipple,...(optics.ripple||[0,0,0,0]));gl.uniform4f(u.uRipple2,...(optics.ripple2||[0,0,0,0]));gl.uniform3f(u.uPassage,pass?.x??0,pass?.z??0,pass?.strength??0);gl.uniform3f(u.uSceneFlow,...(optics.sceneFlow||[0,0,1]));gl.uniform2f(u.uMeadowWake,...(optics.meadowWake||[0,0]));gl.uniform1i(u.uBotanical,optics.botanical===true?1:0);gl.uniform1i(u.uArtFinish,optics.artFinish===true?1:0);
+  if(accent)gl.uniform3f(u.uSpill,.38*accent[0]*accent[0],.46*accent[1]*accent[1],.40*accent[2]*accent[2]);
+  else gl.uniform3f(u.uSpill,.035,.16,.34);
   const light=optics.light||[-.43,.79,-.44];gl.uniform3f(u.uLight,...light);gl.uniform4f(u.uExhibitLight,...exhibitLight);gl.uniform1f(u.uTransmission,optics.transmission??1);gl.uniform1f(u.uOcclusion,optics.occlusion??1);gl.uniform1f(u.uNeon,neon);
   let lastMotion=-1,lastSprite=-1,lastSpecies=-1;
   for(const b of batch){const a=b.active,n=b.visibleCount;if(!n)continue;gl.bindVertexArray(a.vao);const motion=motionProgram&&a.motionVao?1:0,sprite=a.sprite?1:0;if(motion!==lastMotion){gl.uniform1i(u.uCachedMotion,motion);lastMotion=motion;}if(sprite!==lastSprite){gl.uniform1i(u.uSprite,sprite);lastSprite=sprite;}if(a.species!==lastSpecies){gl.uniform1f(u.uSpecies,a.species);lastSpecies=a.species;}gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}

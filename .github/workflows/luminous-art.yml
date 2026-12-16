@@ -1,7 +1,7 @@
 name: Retina visual comparison
 on:
   push:
-    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach', 'cinematic/0.63-botanical-cinema', 'cinematic/0.64-spatial-light', 'cinematic/0.65-living-choreography', 'cinematic/0.66-optical-finish', 'cinematic/0.67-performance-engine', 'cinematic/0.68-instance-engine', 'cinematic/0.69-celestial-studio', 'cinematic/0.70-studio-journey', 'cinematic/0.71-optical-service', 'cinematic/0.72-starlight', 'cinematic/0.73-render-core', 'cinematic/0.74-render-foundation', 'cinematic/0.75-celestial-odyssey', 'cinematic/0.76-astral-world', 'cinematic/0.77-living-nature', 'cinematic/0.78-spatial-gallery', 'cinematic/0.79-living-studio', 'cinematic/0.80-genesis', 'cinematic/0.81-spatial-studio', 'cinematic/0.82-continuous-cinema', 'cinematic/0.83-optical-sculpture', 'cinematic/0.84-editorial-world', 'cinematic/0.85-living-atmosphere', 'cinematic/0.86-cinematic-finale']
+    branches: ['cinematic/0.55-luminous', 'cinematic/0.56', 'cinematic/0.57', 'cinematic/0.58', 'cinematic/0.58-cinema', 'cinematic/0.59-quality', 'cinematic/0.60-optical-world', 'cinematic/0.61-living-light', 'cinematic/0.62-petal-approach', 'cinematic/0.63-botanical-cinema', 'cinematic/0.64-spatial-light', 'cinematic/0.65-living-choreography', 'cinematic/0.66-optical-finish', 'cinematic/0.67-performance-engine', 'cinematic/0.68-instance-engine', 'cinematic/0.69-celestial-studio', 'cinematic/0.70-studio-journey', 'cinematic/0.71-optical-service', 'cinematic/0.72-starlight', 'cinematic/0.73-render-core', 'cinematic/0.74-render-foundation', 'cinematic/0.75-celestial-odyssey', 'cinematic/0.76-astral-world', 'cinematic/0.77-living-nature', 'cinematic/0.78-spatial-gallery', 'cinematic/0.79-living-studio', 'cinematic/0.80-genesis', 'cinematic/0.81-spatial-studio', 'cinematic/0.82-continuous-cinema', 'cinematic/0.83-optical-sculpture', 'cinematic/0.84-editorial-world', 'cinematic/0.85-living-atmosphere', 'cinematic/0.86-cinematic-finale', 'cinematic/0.87-cinematic-revolution']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: e40fdc879fbe603aa35e65354e72d85f0cbd1b1e
+          ref: 6f46693c13527e564f3923173ec55b5775d69289
           path: baseline
           persist-credentials: false
       - name: Verify reversible camera and framing
