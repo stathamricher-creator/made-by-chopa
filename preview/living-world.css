@@ -131,3 +131,26 @@ html[data-motion=paused] .celestial-panorama{transform:none!important}
  html[data-navigation=continuous] #home .hero-content .eyebrow{font-size:9px;margin:0 auto 9px}
  html[data-navigation=continuous] #home .hero-content p{margin:8px auto 0;font-size:13px}
 }
+
+/* The floating Safari toolbar is outside the short fixed-position viewport.
+   Keep the drawing surface tall while the browser controls expand or collapse.
+   Safe-area padding belongs to the content and must not crop the flowers. */
+html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
+ position:fixed;inset:0 auto auto 0;width:100%;height:100vh!important;height:100lvh!important;
+ display:block;pointer-events:none
+}
+@supports (-webkit-touch-callout:none) and (height:100lvh){
+ @media (pointer:coarse) and (orientation:portrait) and (display-mode:browser){
+  html[data-navigation=continuous]{
+   --garden-extra:max(96px,calc(64px + env(safe-area-inset-bottom,0px)));
+   --garden-screen:max(100lvh,calc(100svh + var(--garden-extra)))
+  }
+  html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
+   height:var(--garden-screen)!important
+  }
+  html[data-navigation=continuous] #home{
+   min-height:var(--garden-screen);
+   padding-bottom:calc(40px + var(--garden-screen) - 100svh)
+  }
+ }
+}

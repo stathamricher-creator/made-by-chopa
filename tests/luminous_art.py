@@ -17,7 +17,7 @@ with sync_playwright() as p:
             ctx=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=3 if width<700 else 1,has_touch=width<700,is_mobile=width<700)
             if version=='candidate' and width<700:
                 boot=ctx.new_page()
-                boot.route('**/lab/cinematic-controller.mjs',lambda route:route.abort())
+                boot.route('**/lab/cinematic-controller.mjs*',lambda route:route.abort())
                 boot.goto('http://127.0.0.1:8094/candidate/preview/',wait_until='load')
                 startup=boot.evaluate("""()=>({mode:document.documentElement.dataset.renderer,poster:getComputedStyle(document.querySelector('#garden-poster')).backgroundImage,canvas:getComputedStyle(document.querySelector('#garden')).opacity})""")
                 assert startup['mode']=='boot' and 'url(' not in startup['poster'] and startup['canvas']=='0',startup

@@ -87,7 +87,7 @@ function mount(){
    const points=show?group.points(cam,state.rise):[];
    for(const [id,button] of group.buttons){
     const item=points.find(p=>p.id===id),q=item?.point;
-    const x=q?q[0]/cam.width*innerWidth:0,y=q?q[1]/cam.height*innerHeight:0;
+    const x=q?q[0]/cam.width*gardenWidth:0,y=q?q[1]/cam.height*gardenHeight:0;
     const visible=!!(q&&item.rise>.92&&bounds&&x>=24&&x<=innerWidth-24&&y>=Math.max(92,bounds.top+22)&&y<=Math.min(innerHeight-24,bounds.bottom-22));
     if(!visible&&document.activeElement===button){
      const regular=group.kind==='case'?document.querySelector('[data-project="'+id+'"]'):document.querySelector('#services [data-service-group="'+id+'"] summary');
@@ -121,7 +121,25 @@ function mount(){
   if(warmDone||warmPending||!renderer||chapter>.08||travel>.025||weight>.03||shotClock<4.2||ms<warmAfter||typeof window.requestIdleCallback!=='function')return;
   const activeRenderer=renderer;warmPending=true;window.requestIdleCallback(deadline=>{warmPending=false;warmAfter=performance.now()+240;if(renderer!==activeRenderer||document.hidden||dialogOpen||chapterPosition>.08||scrollTravel>.025||weight>.03||deadline.timeRemaining()<6)return;warmDone=activeRenderer.warmCases();});
  }
- function resize(){if(dialogOpen)return;const native=continuous(),profile=mobileRenderProfile(tier),dpr=native?Math.min(devicePixelRatio||1,phone?profile.scale:1.75*quality,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight))):Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)))*quality,w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));pendingSize=canvas.width!==w||canvas.height!==h?[w,h]:null;schedule()}
+ // The browser may report a shorter visual viewport above its floating
+ // toolbar. Use the actual CSS rectangle for projection, input and backing
+ // pixels. Do not clear the old frame until its replacement can be drawn.
+ let gardenWidth=innerWidth,gardenHeight=innerHeight;
+ function resize(){
+  if(dialogOpen)return;
+  const native=continuous(),profile=mobileRenderProfile(tier);
+  gardenWidth=native?(canvas.clientWidth||innerWidth):innerWidth;
+  gardenHeight=native?(canvas.clientHeight||innerHeight):innerHeight;
+  const cap=native?(phone?profile.scale:1.75*quality):(innerWidth<700?1.35:1.75);
+  const dpr=Math.min(devicePixelRatio||1,cap,Math.sqrt(2800000/Math.max(1,gardenWidth*gardenHeight)))*(native?1:quality);
+  const w=Math.max(1,Math.round(gardenWidth*dpr)),h=Math.max(1,Math.round(gardenHeight*dpr));
+  pendingSize=canvas.width!==w||canvas.height!==h?[w,h]:null;
+  schedule()
+ }
+ if(typeof ResizeObserver==='function'){
+  const surfaceObserver=new ResizeObserver(()=>{if(continuous()&&(canvas.clientWidth!==gardenWidth||canvas.clientHeight!==gardenHeight))resize()});
+  surfaceObserver.observe(gpuCanvas);
+ }
  function fallback(){
   setData('exhibitMode','fallback');
   placeSceneControls(null,boardState,false);
@@ -180,6 +198,12 @@ function mount(){
   if(studio<0&&studioApproach<.001){studioApproach=0;framedStudio=-1;}
   const studioLens=studioLensWeight(studioApproach,exhibitApproach);
   if(!still&&native&&framedStudio>=0&&studioLens>0)cam=exhibitCamera(cam,framedStudio+3,studioLens);
+  // Extend the lower edge instead of pushing the horizon and exhibits
+  // down when Safari reveals the area underneath its controls.
+  if(native&&gardenHeight>innerHeight){
+   const extra=(gardenHeight-innerHeight)/gardenHeight;
+   cam.pitch=Math.atan(Math.tan(cam.pitch)-extra/cam.f);
+  }
   cam.cssHeight=innerHeight;
   if(sky&&native){
    // A distant plane responds just a few pixels to the same optical path.
@@ -261,7 +285,7 @@ function mount(){
  function pulse(x,y,energy){ripple2=ripple;ripple=[x,y,0,energy];lastRipple=performance.now();lastWaveX=x;lastWaveY=y;schedule()}
  function point(e,down=false){
   if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage'&&!continuous())||dialogOpen)return;
-  tx=e.clientX/Math.max(1,innerWidth)*2-1;ty=1-e.clientY/Math.max(1,innerHeight)*2;
+  tx=e.clientX/Math.max(1,gardenWidth)*2-1;ty=1-e.clientY/Math.max(1,gardenHeight)*2;
   if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'||continuous()){px=tx;py=-ty;const elapsed=performance.now()-lastRipple,distance=Math.hypot((tx-lastWaveX)*innerWidth/Math.max(1,innerHeight),ty-lastWaveY);if(down||elapsed>285&&distance>.19)pulse(tx,ty,down?1:natureGesture(distance,elapsed))}}
   schedule()
  }

@@ -38,7 +38,7 @@ def main(url,output):
         page=browser.new_page(viewport=dict(width=390,height=844))
         # Isolate layout from variable hardware speed. No render result is
         # inferred from a breakpoint test. Real GPU paths run in luminous_art.
-        page.route('**/lab/cinematic-controller.mjs',lambda r:r.fulfill(content_type='application/javascript',body=''))
+        page.route('**/lab/cinematic-controller.mjs*',lambda r:r.fulfill(content_type='application/javascript',body=''))
         page.goto(url)
         page.evaluate("""()=>{Object.assign(document.documentElement.dataset,
           {navigation:'continuous',renderer:'webgl2',exhibitMode:'cinematic',motion:'auto'})}""")
