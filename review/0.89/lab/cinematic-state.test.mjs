@@ -82,3 +82,12 @@ assert.equal(readingInterval(true,true,2200),32);
 assert.equal(readingInterval(true,false,3000),0);
 assert.equal(readingInterval(false,true,3000),0);
 console.log('Retina recovery, sustained pressure and idle reading cadence passed');
+
+import {meteorPath} from './cinematic-controller.mjs';
+for(const [w,h] of [[390,844],[1440,810],[844,390]]){
+ for(const x of [1,w*.5,w-1]){
+  const y=h*.37,{dx,dy,mirror}=meteorPath(x,y,w,h);
+  assert(x+dx>0 && x+dx<w && dy>0 && y+dy<=h*.491);
+  assert.equal(Math.sign(dx),-mirror);
+ }
+}

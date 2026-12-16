@@ -47,6 +47,12 @@ export function boardHandoff(current,requested,amount,dt,still=false,maxChapter=
  rise=target>rise?Math.min(target,rise+step):Math.max(target,rise-step);
  return {chapter,rise};
 }
+// Send the meteor toward the wider side so a tap at either edge works.
+export function meteorPath(x,y,width,height){
+ const sign=x<width/2?1:-1;
+ const run=Math.min(440,Math.max(x,width-x)*.88,(height*.49-y)/.38);
+ return {dx:sign*run,dy:run*.38,mirror:-sign};
+}
 function mount(){
  const root=document.documentElement,gpuCanvas=document.querySelector('#garden'),poster=document.querySelector('#garden-poster'),hero=document.querySelector('.hero');
  if(!gpuCanvas||!poster||!hero)return;
@@ -54,6 +60,38 @@ function mount(){
  const rows=createCinematicField(),modal=document.querySelector('#modal');let groups,botanicalGroups,ordered,dialogOpen=Boolean(modal?.open);
  const continuous=()=>root.dataset.navigation==='continuous';
  const sky=document.querySelector('#night-sky .celestial-panorama');
+ // Reuse the artwork in the sky's own coordinate system, including SVG slice.
+ // A click is dispatched after a tap, so dragging the page doesn't launch it.
+ const stars=sky?.parentElement.querySelector('svg');
+ let meteor=null;
+ function clearMeteor(){meteor?.cancel();meteor=null}
+ if(stars&&typeof stars.animate==='function'){
+  const trail=document.createElementNS(stars.namespaceURI,'use');
+  trail.setAttribute('href','#sky-comet-shape');
+  trail.setAttribute('opacity','0');
+  stars.append(trail);
+  window.addEventListener('click',e=>{
+   if(!continuous()||reduced()||modal?.open||window.scrollY>8||e.button!==0||
+      e.clientY>innerHeight*.38||!hero.contains(e.target)||
+      e.target.closest('a,button,input,summary,[role=button]'))return;
+   const matrix=stars.getScreenCTM();
+   if(!matrix||!matrix.a)return;
+   const start=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+   const {dx,dy,mirror}=meteorPath(e.clientX,e.clientY,innerWidth,innerHeight);
+   const scale=Math.min(1,innerWidth/460)/matrix.a;
+   const pose=(t,length)=>'translate('+(start.x+t*dx/matrix.a)+'px,'+(start.y+t*dy/matrix.d)+'px) scale('+(mirror*scale*length)+','+scale*length+')';
+   clearMeteor();
+   meteor=trail.animate([
+    {transform:pose(0,.14),opacity:0},
+    {transform:pose(.1,.55),opacity:1,offset:.12},
+    {transform:pose(.64,1),opacity:.98,offset:.63},
+    {transform:pose(1,.32),opacity:0}
+   ],{duration:940,easing:'cubic-bezier(.22,.48,.44,1)'});
+  });
+  document.addEventListener('visibilitychange',clearMeteor);
+  window.addEventListener('scene-motion-change',clearMeteor);
+  media.addEventListener?.('change',clearMeteor);
+ }
  const sections=[...document.querySelectorAll('main>section[id]')];
  const exhibitCards=[...document.querySelectorAll('#works .cards .project')];
  let exhibitAnchors=null,exhibitIntent={index:-1,lift:0,approach:0},exhibitState={chapter:0,rise:0},exhibitApproach=0;
