@@ -1,8 +1,9 @@
 // Field Lab: shared GLSL ES 3.00 shaders and instanced WebGL2 renderer.
 import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs';
+import {createInstallationRenderer} from './installation-renderer.mjs';
 import {createPollen} from './pollen.mjs';
 import {createMeadow} from './meadow.mjs';
-import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,galleryAssembly,studioAssembly,STUDIO_ART} from './field-layout.mjs';
+import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,studioAssembly} from './field-layout.mjs';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */
@@ -21,7 +22,7 @@ void main(){
 const BOARD_FS=`#version 300 es
 precision highp float;
 in vec2 tex;in float material;in vec3 world;in float depth;
-uniform sampler2D atlas,exhibitImage;uniform bool exhibitReady;uniform vec2 exhibitOrigin;
+uniform sampler2D atlas;
 uniform vec3 camera,galleryAccent;uniform float clock,rise;out vec4 outColor;
 void main(){
  vec3 col;
@@ -31,17 +32,8 @@ void main(){
  float mineral=.5+.5*sin(world.y*19. + world.x*7.9 + sin(world.y*5.2-world.z*4.3)*1.6);
  float glow=.80+.20*sin(clock*1.35+world.x*.64);
  float scan=(world.y-.5*world.x-(2.0+1.9*sin(clock*.46)))*.57;float sweep=exp(-scan*scan);
- if(material>=11.5){
-  // Sculptures alone use a studio key, rim and brushed mineral highlights.
-  vec3 N=faceforward(n,-viewDir,n);
-  vec3 keyLight=normalize(vec3(-.5,.85,-.7)),halfDir=normalize(keyLight+viewDir);
-  float diffuse=.20+.80*max(0.,dot(N,keyLight)),spec=pow(max(0.,dot(N,halfDir)),34.);
-  vec3 base=material<12.5?mix(vec3(.045,.075,.13),galleryAccent,.29):material<13.5?mix(vec3(.36,.48,.60),galleryAccent,.43):material<14.5?vec3(.055,.095,.15):mix(galleryAccent,vec3(.94,.99,1.),.66);
-  col=base*(.55+.65*diffuse)+vec3(.64,.81,1.)*spec*.55+galleryAccent*edge*.30;
-  if(material>=14.5)col+=base*.26;
- } else if(material>5.5){
-  if(material<6.5){col=exhibitReady?texture(exhibitImage,(tex-exhibitOrigin)*vec2(4.,2.)).rgb:texture(atlas,tex).rgb;col+=vec3(.019,.04,.056)*(sweep*.18+edge*.18);}
-  else if(material<7.5){vec3 tint=mix(vec3(.77,.90,1.),galleryAccent,.46);col=mix(galleryAccent*.15,tint,.20+.57*edge)*(.93+.07*glow);}
+ if(material>5.5){
+  if(material<7.5){vec3 tint=mix(vec3(.77,.90,1.),galleryAccent,.46);col=mix(galleryAccent*.15,tint,.20+.57*edge)*(.93+.07*glow);}
   else if(material<8.5){col=mix(vec3(.083,.30,.39),vec3(.35,.68,.77),.44+.44*edge)*(.58+.42*glow);}
   else{
    // World-space travelling light. No distortion or overlay on the artwork.
@@ -63,7 +55,7 @@ void main(){
  col=mix(col,vec3(.018,.035,.085),1.-exp(-max(0.,depth-8.)*.018));
  outColor=vec4(col,1.);
 }`;
-function makeBoardAtlas(onChange,onExhibit){
+function makeBoardAtlas(onChange){
  const c=document.createElement('canvas');c.width=c.height=1024;
  const g=c.getContext('2d');if(!g)throw Error('board texture unavailable');
  const names=[['01 / CASE 01','БУХ-ИННОВАЦИЯ','КОРПОРАТИВНЫЙ САЙТ'],['01 / CASE 02—03','ATELIER NOIR','MADE BY CHOPA'],['02 / SERVICES','УСЛУГИ','САЙТЫ / СЕРВИСЫ'],['02 / EXPERIENCE','3D И АНИМАЦИЯ','ИНТЕРАКТИВ'],['03 / PROCESS','ОТ ИДЕИ','К ДИЗАЙНУ'],['03 / DELIVERY','К РЕЛИЗУ','РАЗРАБОТКА / QA'],['04 / CONTACT','СВЯЗЬ','MADE BY CHOPA'],['04 / STUDIO','ПРОЕКТ','LET’S CREATE']];
@@ -76,7 +68,7 @@ function makeBoardAtlas(onChange,onExhibit){
  // Real same-origin case captures. A failed image leaves an honest label, never a fabricated chart.
  function loadCase({file,x,y,w,h,aspectScale=1}){
   const img=new Image();
-  img.onload=()=>{g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w*aspectScale/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k/aspectScale,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();onExhibit?.(file,img);onChange();};
+  img.onload=()=>{g.save();g.fillStyle='#061020';g.fillRect(x,y,w,h);const k=Math.min(w*aspectScale/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k/aspectScale,dh=img.naturalHeight*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.strokeStyle='#b4d7ff';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.restore();onChange();};
   img.onerror=()=>{onChange();};
   img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;
  }
@@ -127,12 +119,11 @@ function makeBoardAtlas(onChange,onExhibit){
   g.fillStyle='#fff';g.beginPath();g.arc(211,460,3.8,0,Math.PI*2);g.fill();g.restore();
  }
  for(const item of previews)loadCase(item);
- for(const file of ['chopa-genesis-desktop.jpg','chopa-genesis-mobile.jpg','account-mobile.jpg','nails-mobile.jpg']){const img=new Image();img.onload=()=>onExhibit?.(file,img);img.onerror=()=>onExhibit?.(file,null);img.src=new URL('../preview/assets/cases/'+file,import.meta.url).href;}
  return c;
 }
 function createBoardRenderer(gl,compile){
  const program=gl.createProgram(),vao=gl.createVertexArray(),vb=gl.createBuffer(),texture=gl.createTexture();
- let v,f,atlas,atlasDirty=false;const caseImages=new Map(),caseTextures=new Map();
+ let v,f,atlas,atlasDirty=false;
  try{
   v=compile(gl.VERTEX_SHADER,BOARD_VS);f=compile(gl.FRAGMENT_SHADER,BOARD_FS);gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
@@ -140,96 +131,16 @@ function createBoardRenderer(gl,compile){
   for(const [loc,size,offset] of [[0,3,0],[1,2,12],[2,1,20]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,24,offset);}
   gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  try{atlas=makeBoardAtlas(()=>{atlasDirty=true},(file,img)=>caseImages.set(file,img));gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas)}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
+  try{atlas=makeBoardAtlas(()=>{atlasDirty=true});gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas)}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  }catch(e){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture);throw e}
  finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f)}
- const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise','exhibitImage','exhibitReady','exhibitOrigin','galleryAccent'].map(k=>[k,gl.getUniformLocation(program,k)]));
- // A dedicated texture for each real exhibit uses a physical-aspect raster
- // instead of the 244px atlas tile. Retain the atlas as a graceful fallback.
- // Prepare on idle after the opening shot, with on-demand upload as a fallback.
- const exhibitSources=[
-  {file:'account-desktop.jpg',tile:6,width:1024,height:656,aspectScale:2*4.72/3.02},
-  {file:'nails-desktop.jpg',tile:7,width:1280,height:793,aspectScale:2*4.65/2.88},
-  {file:'chopa-cover.jpg',tile:0,width:1152,height:646,aspectScale:2*5.03/2.82}
- ];
- function studioPlate(index){
-  const art=STUDIO_ART[index],c=document.createElement('canvas');c.width=1280;c.height=720;
-  const g=c.getContext('2d');if(!g)return null;
-  const bg=g.createLinearGradient(0,0,1280,720);bg.addColorStop(0,'#111f37');bg.addColorStop(.55,'#07101f');bg.addColorStop(1,'#101d35');g.fillStyle=bg;g.fillRect(0,0,1280,720);
-  const glow=g.createRadialGradient(960,345,20,960,345,400);glow.addColorStop(0,'#2854a46b');glow.addColorStop(1,'#08101d00');g.fillStyle=glow;g.fillRect(560,0,720,720);
-  g.strokeStyle='#7fa9dc24';g.lineWidth=1;for(let x=650;x<1260;x+=48){g.beginPath();g.moveTo(x,110);g.lineTo(x,605);g.stroke();}for(let y=110;y<650;y+=48){g.beginPath();g.moveTo(650,y);g.lineTo(1240,y);g.stroke();}
-  g.strokeStyle='#9dcaff88';g.lineWidth=2;g.strokeRect(26,26,1228,668);g.beginPath();g.moveTo(72,134);g.lineTo(1208,134);g.moveTo(72,596);g.lineTo(1208,596);g.stroke();
-  g.fillStyle='#9ec7f7';g.font='600 25px system-ui';g.fillText(art.eyebrow,72,90);g.textAlign='right';g.fillText(String(index<5?index+1:index-4).padStart(2,'0')+' / '+(index<5?'05':'04'),1208,90);g.textAlign='left';
-  g.fillStyle='#eff6ff';g.font='700 76px system-ui';if(art.title==='Дизайн и разработка'){g.font='700 64px system-ui';g.fillText('Дизайн и',72,288);g.fillText('разработка',72,365);}else{g.fillText(art.title,72,325,570);}
-  g.fillStyle='#b5cbe4';g.font='500 29px system-ui';art.detail.split(' / ').forEach((line,i)=>g.fillText(line,75,435+i*45,510));
-  g.fillStyle='#7eaff1';g.font='600 22px system-ui';g.fillText(index<5?'СТОИМОСТЬ ПО ЗАПРОСУ':'ПРОЦЕСС РАЗРАБОТКИ',72,651);
-  g.textAlign='right';g.fillText('MADE BY CHOPA',1208,651);g.textAlign='left';return c;
- }
- function chopaPlate(img,desktop,mobile){
-  const c=document.createElement('canvas');c.width=1600;c.height=900;const g=c.getContext('2d');if(!g)return null;
-  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
-  const bg=g.createLinearGradient(0,0,1600,900);bg.addColorStop(0,'#1d2b4a');bg.addColorStop(.50,'#070d20');bg.addColorStop(1,'#101934');g.fillStyle=bg;g.fillRect(0,0,1600,900);
-  const halo=g.createRadialGradient(1140,430,10,1140,430,630);halo.addColorStop(0,'#4475e05c');halo.addColorStop(1,'#07102000');g.fillStyle=halo;g.fillRect(0,0,1600,900);
-  g.strokeStyle='#b2cfff55';g.lineWidth=2;g.strokeRect(26,26,1548,848);g.beginPath();g.moveTo(68,196);g.lineTo(1532,196);g.moveTo(68,814);g.lineTo(1532,814);g.stroke();
-  g.fillStyle='#a7c7ff';g.font='600 26px system-ui';g.fillText('03 / INTERACTIVE WORLD',68,75);g.textAlign='right';g.fillText('WEBGL  /  MOTION  /  DESIGN',1532,75);g.textAlign='left';
-  g.fillStyle='#f0f6ff';g.font='750 90px system-ui';g.fillText('MADE BY CHOPA',68,165,1464);
-  function screen(image,x,y,w,h,radius){
-   g.save();g.beginPath();g.roundRect(x,y,w,h,radius);g.fillStyle='#040914';g.fill();g.strokeStyle='#b8d7ff';g.lineWidth=3;g.stroke();g.clip();if(image){const k=Math.min((w-16)/image.naturalWidth,(h-16)/image.naturalHeight),dw=image.naturalWidth*k,dh=image.naturalHeight*k;g.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh);}g.restore();
-  }
-  screen(desktop||img,68,227,1110,555,22);screen(mobile,1212,238,254,542,32);
-  if(!mobile){g.fillStyle='#a7c7ff';g.font='500 24px system-ui';g.fillText('MOBILE',1270,510);}
-  g.fillStyle='#a7c7ff';g.font='600 22px system-ui';g.fillText('ЖИВОЕ ЦИФРОВОЕ ПРОСТРАНСТВО',68,855);g.textAlign='right';g.fillText('GENESIS 0.80 / DESKTOP + MOBILE',1532,855);g.textAlign='left';return c;
- }
- function caseTexture(index){
-  if(caseTextures.has(index))return caseTextures.get(index);
-  if(index>=3){const plate=studioPlate(index-3);return plate?uploadCase(index,plate):null;}
-  if(index===2){const img=caseImages.get('chopa-cover.jpg');if(!img||!caseImages.has('chopa-genesis-desktop.jpg')||!caseImages.has('chopa-genesis-mobile.jpg'))return null;const plate=chopaPlate(img,caseImages.get('chopa-genesis-desktop.jpg'),caseImages.get('chopa-genesis-mobile.jpg'));return plate?uploadCase(index,plate):null;}
-  const item=exhibitSources[index],img=item&&caseImages.get(item.file);
-  const mobile=caseImages.get(index===0?'account-mobile.jpg':'nails-mobile.jpg');
-  if(!img||!mobile)return null;
-  const c=document.createElement('canvas');c.width=1920;c.height=Math.round(1920/(item.aspectScale/2));
-  const g=c.getContext('2d');if(!g)return null;
-  g.scale(c.width/1920,c.height/1200);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
-  const corporate=index===0,accent=corporate?'#95d4ff':'#f2c8bc';
-  const bg=g.createLinearGradient(0,0,1920,1200);bg.addColorStop(0,corporate?'#142d43':'#38262e');bg.addColorStop(1,'#060b15');g.fillStyle=bg;g.fillRect(0,0,1920,1200);
-  g.strokeStyle=accent+'88';g.lineWidth=2;g.strokeRect(28,28,1864,1144);
-  g.fillStyle=accent;g.font='600 28px system-ui';g.fillText(corporate?'01 / CORPORATE WEB':'02 / BOOKING EXPERIENCE',70,88);
-  g.fillStyle='#f4f6fb';g.font='700 84px system-ui';g.fillText(corporate?'БУХ-ИННОВАЦИЯ':'ATELIER NOIR',70,185,1780);
-  function screen(image,x,y,w,h){
-   g.fillStyle='#040810';g.fillRect(x,y,w,h);g.strokeStyle=accent;g.lineWidth=2;g.strokeRect(x,y,w,h);
-   const ratio=(c.width/1920)/(c.height/1200),k=Math.min((w-16)*ratio/image.naturalWidth,(h-16)/image.naturalHeight);
-   const dw=image.naturalWidth*k/ratio,dh=image.naturalHeight*k;
-   g.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
-  }
-  if(corporate){screen(img,70,245,1360,790);screen(mobile,1480,280,360,755);}
-  else{screen(mobile,70,250,365,785);screen(img,485,245,1365,790);}
-  g.fillStyle=accent;g.font='600 25px system-ui';g.fillText(corporate?'БИЗНЕС / УСЛУГИ':'СТУДИЯ / ОНЛАЙН-ЗАПИСЬ',70,1110);
-  g.textAlign='right';g.fillText('DESKTOP + MOBILE',1850,1110);
-  return uploadCase(index,c);
- }
- function uploadCase(index,c){
-  const tex=gl.createTexture();if(!tex)return null;
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
-  try{
-   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
-   gl.generateMipmap(gl.TEXTURE_2D);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-   const af=gl.getExtension('EXT_texture_filter_anisotropic');
-   if(af)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-   caseTextures.set(index,tex);if(index>=3){const old=[...caseTextures.keys()].filter(k=>k>=3&&k!==index);while(old.length>1){const k=old.shift();gl.deleteTexture(caseTextures.get(k));caseTextures.delete(k);}}return tex;
-  }catch{gl.deleteTexture(tex);return null}
-  finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.activeTexture(gl.TEXTURE0);}
- }
- let key='',count=0,activeTexture=false,boardCapacity=0,boardScratch=new Float32Array(16384);let boardRebuilds=0;
- function build(chapter,rise,exhibit,progress=0){
-  let cursor=0;const vertices={push(...values){if(cursor+values.length>boardScratch.length){const next=new Float32Array(Math.max(boardScratch.length*2,cursor+values.length));next.set(boardScratch);boardScratch=next;}boardScratch.set(values,cursor);cursor+=values.length;}},stations=chapter===3&&exhibit<0?processStations(rise,progress):null;
-  for(const b of exhibit>=0?[meadowExhibit(exhibit,rise)]:meadowBoards(chapter,rise)){
+ const u=Object.fromEntries(['camera','optics','pitch','atlas','clock','rise','galleryAccent'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ let key='',count=0,boardCapacity=0,boardScratch=new Float32Array(16384);let boardRebuilds=0;
+ function build(chapter,rise,progress=0){
+  let cursor=0;const vertices={push(...values){if(cursor+values.length>boardScratch.length){const next=new Float32Array(Math.max(boardScratch.length*2,cursor+values.length));next.set(boardScratch);boardScratch=next;}boardScratch.set(values,cursor);cursor+=values.length;}},stations=chapter===3?processStations(rise,progress):null;
+  for(const b of meadowBoards(chapter,rise)){
    const c=Math.cos(b.yaw),s=Math.sin(b.yaw);
    const p=(x,y,z)=>[b.x+x*c+z*s,y,b.z-x*s+z*c];
    const uv0=[(b.tile%4)*.25+3/1024,1-(Math.floor(b.tile/4)+1)*.5+3/1024],uv1=[(b.tile%4+1)*.25-3/1024,1-Math.floor(b.tile/4)*.5-3/1024];
@@ -239,121 +150,6 @@ function createBoardRenderer(gl,compile){
     quad(a,d,e,f,front?0:kind,front);quad(A,F,E,D,kind);quad(a,f,F,A,kind);quad(d,D,E,e,kind);quad(f,e,E,F,kind);quad(a,A,D,d,kind);
    }
    const w=b.width/2,y=b.bottom,top=y+b.height;
-   if(exhibit>=0){
-    // Floating optical apertures. The project occupies the lens; everything
-    // around it is negative space. No pedestal, face label or opaque backing.
-    const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
-    // A portal blooms before its image: the aperture expands first, the
-    // image follows. Both close along the same reversible scroll timeline.
-    const art=galleryArt(exhibit),assembly=galleryAssembly(exhibit,b.rise);
-    const portalScale=assembly.aperture,scale=assembly.image;
-    const cy=y+b.height*.5,wx=w*scale,hy=b.height*.5*scale;
-    const outline=(inset,z)=>{
-     const x=wx-inset,h=hy-inset,r=Math.min(x,h)*art.corner,pts=[];
-     for(const [cx,yy,start] of [[x-r,-h+r,-90],[x-r,h-r,0],[-x+r,h-r,90],[-x+r,-h+r,180]])
-      for(let j=0;j<=5;j++){const a=(start+j*18)*Math.PI/180;pts.push([cx+r*Math.cos(a),cy+yy+r*Math.sin(a),z]);}
-     return pts;
-    };
-    const front=outline(.008*scale,-.054),lip=outline(0,0),rear=outline(.026*scale,.09);
-    const uvVertex=(v)=>{
-     const x=(v[0]+wx)/Math.max(.01,2*wx),h=(v[1]-cy+hy)/Math.max(.01,2*hy);
-     return [...p(...v),uv0[0]+x*(uv1[0]-uv0[0]),uv0[1]+h*(uv1[1]-uv0[1]),6];
-    };
-    if(b.rise>art.imageDelay)for(let i=0;i<front.length;i++){
-     const j=(i+1)%front.length;vertices.push(...uvVertex([0,cy,-.054]),...uvVertex(front[i]),...uvVertex(front[j]));
-     quad(p(...front[i]),p(...front[j]),p(...lip[j]),p(...lip[i]),7);
-     quad(p(...lip[i]),p(...lip[j]),p(...rear[j]),p(...rear[i]),1);
-    }
-    // Each studio work has a sculptural model in the right half of the same world object.
-    if(exhibit>=3&&b.rise>art.imageDelay){
-     const id=exhibit-3,e=assembly.edge,unit=Math.min(wx*.34,hy*.56)*e;
-     const pivotX=wx*.48,pivotY=cy,angle=(1-e)*.85+(id%2?-.25:.25);
-     const model=(a)=>{const [x,y,z]=a;return p(pivotX+unit*(x*Math.cos(angle)+z*Math.sin(angle)),pivotY+unit*y,-.18-unit*.35+unit*(-x*Math.sin(angle)+z*Math.cos(angle)));};
-     // Bevelled, closed sculptures in the original depth-tested exhibit batch.
-     const face=(a,b,c,k)=>vertices.push(...model(a),0,0,k,...model(b),0,0,k,...model(c),0,0,k);
-     const surface=(a,b,c,d,k)=>quad(model(a),model(b),model(c),model(d),k);
-     const solid=(x,y,w,h,z,depth=.17,mat=12)=>{
-      const r=Math.min(w,h)*.13;
-      const outline=(scale,zz)=>[[ -w/2+r,-h/2],[w/2-r,-h/2],[w/2,-h/2+r],[w/2,h/2-r],[w/2-r,h/2],[-w/2+r,h/2],[-w/2,h/2-r],[-w/2,-h/2+r]].map(([a,b])=>[x+a*scale,y+b*scale,zz]);
-      const f=outline(.88,z-depth/2),l=outline(1,z-depth*.25),b=outline(.96,z+depth/2);
-      for(let j=0;j<8;j++){const k=(j+1)%8;face([x,y,z-depth/2],f[j],f[k],mat);surface(f[j],f[k],l[k],l[j],13);surface(l[j],l[k],b[k],b[j],14);face([x,y,z+depth/2],b[k],b[j],14);}
-     };
-     const bar=(a,b,width=.045,mat=15)=>{
-      const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*width/2,ny=dx/l*width/2;
-      const v=(p,s,z)=>[p[0]+nx*s,p[1]+ny*s,p[2]+z];
-      surface(v(a,1,-width/2),v(b,1,-width/2),v(b,-1,-width/2),v(a,-1,-width/2),mat);
-      surface(v(a,1,-width/2),v(b,1,-width/2),v(b,1,width/2),v(a,1,width/2),13);
-      surface(v(a,-1,-width/2),v(b,-1,-width/2),v(b,-1,width/2),v(a,-1,width/2),14);
-     };
-     const ring=(rx,ry,z,tilt=0,th=.065,mat=13)=>{
-      // Four cross-section vertices give each orbit real depth and polished edges.
-      const pt=(a,s,d)=>{const y=(ry+s*th)*Math.sin(a);return [(rx+s*th)*Math.cos(a),y*Math.cos(tilt)-d*Math.sin(tilt),z+y*Math.sin(tilt)+d*Math.cos(tilt)];};
-      for(let j=0;j<40;j++){const a=j*Math.PI/20,b=(j+1)*Math.PI/20;surface(pt(a,-1,-th),pt(b,-1,-th),pt(b,1,-th),pt(a,1,-th),mat);surface(pt(a,1,-th),pt(b,1,-th),pt(b,1,th),pt(a,1,th),13);surface(pt(a,-1,-th),pt(b,-1,-th),pt(b,-1,th),pt(a,-1,th),14);surface(pt(a,-1,th),pt(b,-1,th),pt(b,1,th),pt(a,1,th),14);}
-     };
-     const crystal=(x,y,z,w,h,d)=>{
-      const a=[x,y+h,z],b=[x,y-h,z],f=[x,y,z-d],rear=[x,y,z+d],left=[x-w,y,z],right=[x+w,y,z];
-      for(const [u,v] of [[a,right],[right,b],[b,left],[left,a]]){face(u,v,f,u===a||u===left?13:12);face(v,u,rear,14);}
-     };
-     const stripe=(x,y,w,z,mat=15)=>solid(x,y,w,.045,z,.035,mat);
-     if(id===0){ // identity: embossed monogram and independent contact plaque
-      solid(-.10,.06,1.58,1.12,.08,.23);crystal(-.48,.20,-.14,.24,.31,.12);
-      stripe(.19,.28,.59,-.085);stripe(.12,.07,.45,-.085,13);stripe(.08,-.13,.37,-.085,13);
-      solid(.48,-.48,.77,.30,-.20,.14,13);stripe(.48,-.48,.43,-.30,15);
-     }else if(id===1){ // landing: stacked hero, offer and conversion tiles
-      solid(-.14,.17,1.48,.82,.16,.22);solid(-.55,.18,.39,.45,-.01,.14,13);
-      stripe(.20,.30,.51,-.015);stripe(.15,.13,.43,-.015,13);
-      solid(-.46,-.46,.63,.40,-.12,.18,12);solid(.37,-.46,.83,.40,-.15,.18,13);stripe(.37,-.46,.45,-.27);
-     }else if(id===2){ // service system: three physical modules and a central hub
-      for(const [x,y,z] of [[-.62,.43,.06],[.62,.43,.12],[0,-.55,.10]]){solid(x,y,.64,.44,z,.18);stripe(x,y+.06,.37,z-.13);bar([x,y,z],[0,0,-.20],.06,13);}
-      crystal(0,0,-.22,.28,.31,.23);
-     }else if(id===3){ // motion: gyroscopic optical engine
-      ring(.91,.55,.09,.78,.073);ring(.72,.86,.06,-.70,.060,12);crystal(0,0,-.08,.46,.64,.40);crystal(.60,.33,-.28,.12,.17,.13);
-     }else if(id===4){ // bespoke: three differently cut mineral volumes
-      crystal(-.12,.08,-.10,.53,.80,.42);crystal(-.67,-.39,.12,.27,.39,.26);crystal(.62,.27,.15,.29,.43,.22);
-      solid(.10,-.72,.88,.15,.14,.26,14);
-     }else if(id===5){ // discovery: optical instrument with sight and cardinal marks
-      ring(.77,.77,.12,0,.09);ring(.39,.39,-.07,0,.052,12);
-      for(let j=0;j<8;j++){const a=j*Math.PI/4;bar([Math.cos(a)*.59,Math.sin(a)*.59,-.11],[Math.cos(a)*.72,Math.sin(a)*.72,-.11],.05);}
-      bar([-.45,0,-.18],[.45,0,-.18],.035);bar([0,-.45,-.18],[0,.45,-.18],.035);crystal(0,0,-.24,.15,.18,.13);
-     }else if(id===6){ // direction: offset material and composition samples
-      solid(-.25,.25,1.24,.91,.23,.18,14);solid(.15,-.08,1.20,.94,-.04,.21,12);
-      solid(-.13,.03,.35,.53,-.19,.10,13);solid(.31,.03,.34,.53,-.22,.12,15);stripe(.10,-.36,.78,-.18,13);
-     }else if(id===7){ // production: exploded component stack with independent layers
-      for(let j=0;j<3;j++){const y=.51-j*.48,z=.20-j*.17;solid(.04*(j-1),y,1.30-j*.10,.33,z,.18,j===1?13:12);stripe(.04*(j-1),y,.62,z-.12,15);}
-      bar([-.79,.66,.05],[-.79,-.67,.05],.065,13);bar([.79,.66,.05],[.79,-.67,.05],.065,13);
-     }else{ // delivery: sealed release plaque and raised approval mark
-      solid(-.10,.04,1.48,1.12,.12,.25);solid(.43,-.22,.65,.62,-.13,.17,13);
-      bar([-.48,.02,-.08],[-.18,-.27,-.08],.085);bar([-.18,-.27,-.08],[.34,.34,-.08],.085);
-      stripe(-.30,.42,.49,-.07,13);crystal(.43,-.22,-.28,.16,.19,.12);
-     }
-    }
-    // A short optical assembly sequence runs on the rim, never across the image.
-    const reveal=assembly.edge,retire=assembly.retire;
-    if(reveal>0&&retire>.01){const pad=.10*scale+.12*retire;for(const sign of [-1,1]){const xx=sign*(wx+pad),len=hy*.56*reveal;
-     quad(p(xx-.009,cy-len,-.015),p(xx+.009,cy-len,-.015),p(xx+.009,cy+len,-.015),p(xx-.009,cy+len,-.015),10);
-     const yy=cy+sign*(hy+pad);quad(p(-wx*.32*reveal,yy-.009,-.015),p(wx*.32*reveal,yy-.009,-.015),p(wx*.32*reveal,yy+.009,-.015),p(-wx*.32*reveal,yy+.009,-.015),11);
-    }}
-    // Single quiet halo, behind the actual artwork. No horns, spikes,
-    // faceted seeds or multiple competing rings.
-    const rx=w*portalScale*1.12,ry=b.height*.5*portalScale*1.13;
-    const ring=(a,r)=>p(Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r,.26+art.ring*Math.sin(2*a));
-    for(let i=0;i<48;i++){
-     const a=i/48*Math.PI*2,n=(i+1)/48*Math.PI*2;
-     quad(ring(a,.993),ring(n,.993),ring(n,1.007),ring(a,1.007),9);
-    }
-    // Faint spill in the grass: a broken ellipse following the actual terrain.
-    // The stems can occlude it; no screen-space drop shadow under the project.
-    const pool=(angle,r)=>{const x=b.x+Math.cos(angle)*w*portalScale*1.16*r,z=b.z+Math.sin(angle)*.92*portalScale*r;return [x,cinematicHeight(x,z)+.023,z];};
-    for(let i=0;i<24;i++)if(i%6<4){
-     const a=i/24*Math.PI*2,n=(i+1)/24*Math.PI*2;
-     quad(pool(a,.95),pool(n,.95),pool(n,1.018),pool(a,1.018),4);
-    }
-    // Two fine, terrain-anchored light trails unfold outward with the artwork.
-    // They never cover the case image and stay in the same existing draw batch.
-    const stream=1-smooth((b.rise-.68)/.32);
-    if(b.rise>.06&&stream>.015){for(const sign of [-1,1]){const path=(t,off)=>{const xx=b.x+sign*(w*.58+t*2.7*portalScale)+off,zz=b.z-.38-t*1.65 +art.trail*Math.sin(t*Math.PI);return [xx,cinematicHeight(xx,zz)+.04,zz];};for(let j=0;j<12;j++){const a=j/12*reveal,d=(j+1)/12*reveal,th=.017*stream*(1-.65*a);quad(path(a,-th),path(d,-th),path(d,th),path(a,th),10);}}}
-    continue;
-   }
    // Beveled mineral faces, cut from long rounded slabs, not screen rectangles.
    function outline(inset,z){
     const l=-w+inset,r=w-inset,lo=y+inset,hi=top-inset,radius=(chapter===2?.43:.35)-inset*.53,points=[];
@@ -426,21 +222,15 @@ function createBoardRenderer(gl,compile){
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,vb);if(cursor*4>boardCapacity){gl.bufferData(gl.ARRAY_BUFFER,boardScratch.byteLength,gl.DYNAMIC_DRAW);boardCapacity=boardScratch.byteLength;}if(cursor)gl.bufferSubData(gl.ARRAY_BUFFER,0,boardScratch,0,cursor);count=cursor/6;boardRebuilds++;
  }
- return {draw(cam,chapter,rise,time,exhibit=-1,processProgress=0,studio=-1){
-  if(studio>=0&&exhibit<0)exhibit=studio+3;
+ return {draw(cam,chapter,rise,time,processProgress=0){
   if(!(rise>.003&&chapter>=1&&chapter<=4))return 0;
-  const n=Math.round(chapter),q=Math.round(rise*1000)/1000,phase=n===3&&exhibit<0?Math.round(processProgress*120)/120:0,next=n+':'+q+':'+exhibit+':'+phase;
-  if(next!==key){build(n,q,exhibit,phase);key=next;}
+  const n=Math.round(chapter),q=Math.round(rise*1000)/1000,phase=n===3?Math.round(processProgress*120)/120:0,next=n+':'+q+':'+phase;
+  if(next!==key){build(n,q,phase);key=next;}
   gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(u.atlas,0);
   if(atlasDirty){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,atlas);atlasDirty=false}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}}
-  const hi=exhibit>=0?caseTexture(exhibit):null,tile=exhibitSources[exhibit]?.tile??0;
-  activeTexture=!!hi;
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,hi||texture);gl.uniform1i(u.exhibitImage,1);
-  gl.uniform1i(u.exhibitReady,hi?1:0);gl.uniform2f(u.exhibitOrigin,(tile%4)*.25,1-(Math.floor(tile/4)+1)*.5);
-  gl.activeTexture(gl.TEXTURE0);
-  gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.clock,time);gl.uniform1f(u.rise,q);gl.uniform3fv(u.galleryAccent,exhibit>=0?galleryArt(exhibit).accent:[.42,.72,1.]);
+  gl.uniform3f(u.camera,cam.x,cam.y,cam.z);gl.uniform2f(u.optics,cam.f/cam.aspect,cam.f);gl.uniform1f(u.pitch,cam.pitch);gl.uniform1f(u.clock,time);gl.uniform1f(u.rise,q);gl.uniform3fv(u.galleryAccent,[.42,.72,1.]);
   gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);return count/3;
- },warmOne(){for(let i=0;i<exhibitSources.length;i++){if(!caseTextures.has(i)&&caseImages.has(exhibitSources[i].file)){caseTexture(i);break;}}return [0,1,2].every(k=>caseTextures.has(k));},get rebuilds(){return boardRebuilds},get exhibitReady(){return activeTexture},dispose(){for(const tex of caseTextures.values())gl.deleteTexture(tex);caseTextures.clear();caseImages.clear();gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture)}};
+ },get rebuilds(){return boardRebuilds},dispose(){gl.deleteProgram(program);gl.deleteVertexArray(vao);gl.deleteBuffer(vb);gl.deleteTexture(texture)}};
 }
 
 export function createRenderer(canvas,groups,meshFactory){
@@ -506,7 +296,7 @@ export function createRenderer(canvas,groups,meshFactory){
 
  // Bounded, half-resolution, separable highlight bloom. Scene is RGBA8,
  // not HDR; preserve transparent background and the opaque petal detail.
- let post=null,postFailed=false,pollen=null,pollenFailed=false,meadow=null,meadowFailed=false,boards=null,boardsFailed=false;
+ let post=null,postFailed=false,pollen=null,pollenFailed=false,meadow=null,meadowFailed=false,boards=null,installations=null,boardsFailed=false;
  const maxTextureSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);let opticalPrograms=null,drawCount=0;
  const fullscreen=`#version 300 es
  precision highp float;out vec2 uv;
@@ -658,7 +448,21 @@ export function createRenderer(canvas,groups,meshFactory){
   // Diagnostic legacy ordering is retained for fixed-frame A/B testing.
   if(!terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
   let boardTriangles=0;
-  if(optics.boards?.rise>.003&&!boardsFailed){try{boards??=createBoardRenderer(gl,shader);boardTriangles=boards.draw(cam,optics.boards.chapter,optics.boards.rise,time,optics.boards.exhibit,optics.boards.processProgress??0,optics.boards.studio??-1)}catch(e){boards?.dispose();boards=null;boardsFailed=true}}
+  if(rise>.003&&!boardsFailed){
+   try{
+    if(gallery>=0){
+     installations??=createInstallationRenderer(gl,shader);
+     boardTriangles=installations.draw(cam,gallery,rise,time);
+    }else{
+     boards??=createBoardRenderer(gl,shader);
+     boardTriangles=boards.draw(cam,station,rise,time,optics.boards.processProgress??0);
+    }
+   }catch(error){
+    console.warn('Installation unavailable',error);
+    installations?.dispose();installations=null;
+    boards?.dispose();boards=null;boardsFailed=true;
+   }
+  }
   const cpuCull=optics.cpuCull===true&&optics.cull===true;
   const ox=cam.f/cam.aspect,oy=cam.f,cc=Math.cos(cam.pitch),ss=Math.sin(cam.pitch),mx=Math.sqrt(1+ox*ox),my=Math.sqrt(1+oy*oy);
   if(cpuCull){cpuView[0]=cam.x;cpuView[1]=cam.y;cpuView[2]=cam.z;cpuView[3]=cc;cpuView[4]=ss;cpuView[5]=ox;cpuView[6]=oy;cpuView[7]=mx;cpuView[8]=my;}
@@ -682,9 +486,9 @@ export function createRenderer(canvas,groups,meshFactory){
   gl.bindVertexArray(null);
   if(terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
-  if(optical)finishPost(strength,contact,cam,neon,optics);if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(++drawCount===1||(gpuTimer&&drawCount%120===0)){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {cpuSubmitMs:performance.now()-cpuStart,gpuMs,cullScans,instanceUploads,motionInstances,motionEnabled:!!motionProgram,boardRebuilds:boards?.rebuilds??0,calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,haloPixels:optical?post.bw*post.bh:0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!boards,exhibitTextureReady:boardTriangles>0&&gallery>=0&&!!boards?.exhibitReady,boardsFailed};
+  if(optical)finishPost(strength,contact,cam,neon,optics);if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(++drawCount===1||(gpuTimer&&drawCount%120===0)){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {cpuSubmitMs:performance.now()-cpuStart,gpuMs,cullScans,instanceUploads,motionInstances,motionEnabled:!!motionProgram,boardRebuilds:(boards?.rebuilds??0)+(installations?.builds??0),calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,haloPixels:optical?post.bw*post.bh:0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!(boards||installations),exhibitTextureReady:boardTriangles>0&&gallery>=0&&!!installations?.ready,boardsFailed};
  }
- function warmCases(){if(gl.isContextLost()||boardsFailed)return true;try{boards??=createBoardRenderer(gl,shader);return boards.warmOne();}catch{return true;}}
- function dispose(){if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(pendingQuery){gl.deleteQuery(pendingQuery);pendingQuery=null;}boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}if(motionProgram)gl.deleteProgram(motionProgram);if(feedback)gl.deleteTransformFeedback(feedback);gl.deleteProgram(prog)}
+ function warmCases(){if(gl.isContextLost()||boardsFailed)return true;try{installations??=createInstallationRenderer(gl,shader);return installations.warmOne();}catch{return true;}}
+ function dispose(){if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(pendingQuery){gl.deleteQuery(pendingQuery);pendingQuery=null;}installations?.dispose();installations=null;boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}if(motionProgram)gl.deleteProgram(motionProgram);if(feedback)gl.deleteTransformFeedback(feedback);gl.deleteProgram(prog)}
  return {draw,dispose,warmCases};
 }

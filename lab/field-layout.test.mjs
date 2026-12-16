@@ -269,7 +269,12 @@ console.log('Living Atmosphere: continuous signed key-light handoff');
    if(i<=500)assert(b.y<3.6 && b.y>cinematicHeight(b.x,b.z)+.6);
   }
   assert(at(1).z>at(0).z+.5);
-  assert.deepEqual(at(2),meadowFlight(meadowCamera(w,h,0,0,2,4),2,4));
+  // 0.88 extends the same low rail through the studio, including handoffs.
+  for(let i=500;i<=2000;i++){
+   const a=at(i/500),b=at((i+1)/500);
+   assert(a.y<3.6 && a.y>cinematicHeight(a.x,a.z)+.60);
+   assert(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.09);
+  }
   assert.deepEqual(meadowCamera(w,h,0,0,.7,1,true,true),meadowCamera(w,h,0,0,0,1,true));
   for(let i=0;i<12;i++){
    const a=exhibitCamera(at(1),i,1);

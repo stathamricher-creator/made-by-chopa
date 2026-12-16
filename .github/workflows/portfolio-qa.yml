@@ -32,6 +32,7 @@ jobs:
           node lab/botanical-mesh.test.mjs
           node lab/field-layout.test.mjs
           node lab/cinematic-state.test.mjs
+          node lab/installation-mesh.test.mjs
           python tests/security_provenance.py
           python tests/editorial_metadata.py
       - name: Install browser
@@ -49,6 +50,7 @@ jobs:
       - name: Browser regressions
         run: |
           python -m http.server 8080 > /tmp/portfolio-http.log 2>&1 &
+          python tests/studio_layout.py http://127.0.0.1:8080/preview/ /tmp/captions.json
           python tests/csp_browser.py
           python tests/editorial_browser.py
           python tests/browser_smoke.py

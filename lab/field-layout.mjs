@@ -164,12 +164,12 @@ export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  cam.z+=heroWeight*(-.27+.82*ride);
  cam.pitch+=heroWeight*(-.01+.023*ride);
  // WebGL gallery: push through the valley before the exhibit lens takes over.
- // Preserve the established elevated framing for legacy controls and later chapters.
- const low=cinema?1-exhibitEase((n-1)/.94):0;
+ // Keep the low eye between services too. The paired legacy controls retain their original crane.
+ const low=cinema?1:0;
  if(low>0){
   const u=exhibitEase(n),sweep=4*u*(1-u);
   cam.x+=low*(.76-.34*portrait)*sweep;
-  cam.z+=low*((.26+.32*portrait)*(1-u)+4.35*u+.62*sweep);
+  cam.z+=low*((.26+.32*portrait)*(1-u)+4.35*u+.62*sweep+1.26*exhibitEase(n-1)+.52*exhibitEase(n-2));
   cam.f*=1+low*(.048*u-.072*sweep);
   cam.y+=low*((.20+.25*portrait)*(1-u)+.36*u-.25*sweep);
   cam.pitch+=low*((.061+.071*portrait)*(1-u)+.016*sweep-.025*u);

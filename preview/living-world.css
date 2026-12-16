@@ -24,9 +24,7 @@ html[data-exhibit-mode=cinematic][data-scene-exhibit]:not([data-scene-exhibit="-
  html[data-navigation=continuous] #home .hero-content{transform:translateY(-3svh)}
 }
 @media(prefers-reduced-motion:no-preference){
- html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{bottom:15svh}
  @media(max-width:700px){
-  html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{bottom:22svh}
   html[data-navigation=continuous] #home .hero-content{transform:translateY(-13svh)}
  }
 }

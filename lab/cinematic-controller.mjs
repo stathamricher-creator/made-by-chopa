@@ -172,6 +172,7 @@ function mount(){
   if(studio<0&&studioApproach<.001){studioApproach=0;framedStudio=-1;}
   const studioLens=studioLensWeight(studioApproach,exhibitApproach);
   if(!still&&native&&framedStudio>=0&&studioLens>0)cam=exhibitCamera(cam,framedStudio+3,studioLens);
+  cam.cssHeight=innerHeight;
   const studioVisible=studioState.rise>.003&&studio>=0;
   setData('sceneStudio',studioVisible?String(studio):'-1');
   setData('sceneStudioApproach',studioApproach.toFixed(3));
