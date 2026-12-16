@@ -1,11 +1,23 @@
 """Side-by-side live art capture. These are not pixel-identical frames or device FPS."""
 import json,sys,time
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as BrowserTimeout
 OUT=Path('art-results');OUT.mkdir(exist_ok=True)
 engine=sys.argv[1]
 def wait(page,expression,arg=None):
-    page.wait_for_function(expression,arg=arg,timeout=90000)
+    try:
+        page.wait_for_function(expression,arg=arg,timeout=90000)
+    except BrowserTimeout:
+        print(page.evaluate("""()=>{
+            const d=document.documentElement.dataset;
+            const slot=document.querySelector('[data-studio-slot="7"]')?.getBoundingClientRect();
+            const row=document.getElementById('studio-service-1');
+            return {scrollY,innerWidth,innerHeight,rowTop:row?.getBoundingClientRect().top,
+                open:row?.open,slotDelta:slot&&slot.top+slot.height*.5-innerHeight*.47,
+                renderer:d.renderer,studio:d.sceneStudio,approach:d.sceneStudioApproach,
+                rise:d.sceneBoardRise,chapter:d.sceneBoardChapter,texture:d.sceneExhibitTexture};
+        }"""),flush=True)
+        raise
 def snap(page,stem):
     page.screenshot(path=str(OUT/(stem+'.png')),timeout=60000)
     return page.evaluate("""()=>{const d=document.documentElement.dataset;const c=document.querySelector('#garden');return {dpr:devicePixelRatio,canvas:[c.width,c.height],viewport:[innerWidth,innerHeight],scale:c.width/innerWidth,renderer:d.renderer,instances:d.sceneInstances,triangles:d.sceneTriangles,submittedTriangles:d.sceneSubmittedTriangles,quality:d.sceneQuality,frameP95:d.sceneFrameP95,cpuSubmitMs:d.sceneCpuSubmitMs,gpuMs:d.sceneGpuMs,cullScans:d.sceneCullScans,instanceUploads:d.sceneInstanceUploads,motionEngine:d.sceneMotionEngine,motionInstances:d.sceneMotionInstances,boardRebuilds:d.sceneBoardRebuilds,renderedFPS:d.sceneRenderedFPS,exhibit:d.sceneExhibit,texture:d.sceneExhibitTexture,camera:d.sceneCamera}}""")
@@ -71,16 +83,24 @@ with sync_playwright() as p:
                 assert page.locator('[data-studio-slot="0"] .studio-slot-action').get_attribute('href')=='#studio-service-1'
                 page.locator('[data-studio-slot="0"] .studio-slot-action').click(timeout=60000)
                 wait(page,"()=>document.getElementById('studio-service-1').open&&location.hash==='#studio-service-1'")
-                # The hash changes before native smooth scrolling has landed.
-                # Let the service reach the viewport before testing the next jump.
-                wait(page,"""async ()=>{
+                # The fragment changes before the native smooth scroll completes.
+                # Poll synchronously. A Promise resolving false is still truthy to
+                # the poller, so it can return while the row is several screens away.
+                wait(page,"""()=>{
                     const row=document.getElementById('studio-service-1');
                     const top=row.getBoundingClientRect().top;
-                    if(top<0||top>=innerHeight*.6)return false;
-                    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-                    return Math.abs(row.getBoundingClientRect().top-top)<1;
+                    const inset=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;
+                    const gap=parseFloat(getComputedStyle(row).scrollMarginTop)||0;
+                    return row.open&&(Math.abs(top-inset-gap)<2||Math.abs(top-gap)<2);
                 }""")
-                page.locator('#studio-service-1').evaluate("e=>e.open=false")
+                # Let the details toggle and layout invalidation finish before measuring
+                # the process slot below it. The renderer still has to meet every gate.
+                page.locator('#studio-service-1').evaluate("""async row=>{
+                    const closed=new Promise(resolve=>row.addEventListener('toggle',resolve,{once:true}));
+                    row.open=false;
+                    await closed;
+                    await new Promise(resolve=>requestAnimationFrame(resolve));
+                }""")
                 page.locator('[data-studio-slot="7"]').evaluate("e=>{const r=e.getBoundingClientRect();scrollBy({top:r.top+r.height*.5-innerHeight*.47,behavior:'instant'})}")
                 wait(page,"()=>{const d=document.documentElement.dataset;return d.sceneBoardChapter==='3'&&d.sceneStudio==='7'&&Number(d.sceneBoardRise)>.9&&Number(d.sceneStudioApproach)>.85&&Number(d.sceneBoardTriangles)>0&&d.sceneExhibitTexture==='true'}")
                 report.append({'stem':stem,'case':'process-assembly','stats':snap(page,stem+'-process')})
