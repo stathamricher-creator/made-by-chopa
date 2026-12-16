@@ -196,8 +196,9 @@ html[data-navigation=continuous] #night-sky .lunar-disc{
  width:clamp(210px,min(64vw,42svh),465px);aspect-ratio:1;
  transform:translate(-50%,-50%);pointer-events:none;
  background:
-  url('./assets/lunar-relief.webp') center/48% auto no-repeat,
-  radial-gradient(circle closest-side at 55% 45%,#bedcff40 14%,#83a9e72d 32%,#4f80e727 48%,#4466e015 67%,transparent 100%);
+  url('./assets/astral-lunar-relief.webp') center/48% auto no-repeat,
+  radial-gradient(ellipse 42% 34% at 63% 39%,#70adff31 2%,#477aff20 56%,transparent 100%),
+  radial-gradient(ellipse 48% 41% at 52% 56%,#5b61ef19 4%,#3368e414 58%,transparent 100%);
  opacity:calc(1 - var(--hero-depart,0))
 }
 html[data-navigation=continuous] .celestial-panorama::after{
@@ -214,22 +215,20 @@ html[data-navigation=continuous] .celestial-panorama::after{
  html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
 }
 
-/* The highlight pivots around the disc and runs along its lit rim. */
+/* A wisp of sky crosses the lower rim: the sphere sits inside the
+   existing nebula rather than looking pasted above the star field. */
+html[data-navigation=continuous] #night-sky .lunar-disc::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse 43% 10% at 53% 63%,#365fbb29,transparent);
+ transform:rotate(-13deg);opacity:.52
+}
 @media(prefers-reduced-motion:no-preference) and (min-height:536px){
- html[data-navigation=continuous]:not([data-motion=paused]) .lunar-disc::after{
-  content:"";position:absolute;width:14%;height:14%;left:43%;top:19.4%;
-  transform-origin:50% 218.57%;opacity:0;
-  background:
-   radial-gradient(ellipse 50% 2.7%,white,transparent),
-   radial-gradient(ellipse 2.7% 41%,white,transparent),
-   radial-gradient(circle closest-side,#fff 3%,#deffffda 8%,#91d5ff78 24%,transparent 80%);
-  animation:lunar-glint 15s 2.2s ease-in-out infinite
+ html[data-navigation=continuous]:not([data-motion=paused]) #night-sky .lunar-disc::before{
+  animation:lunar-haze 16s ease-in-out infinite alternate
  }
- @keyframes lunar-glint{
-  0%,16%,100%{opacity:0}
-  0%{transform:rotate(8deg)}
-  8%{opacity:.68}
-  16%,100%{transform:rotate(69deg)}
+ @keyframes lunar-haze{
+  from{transform:translateX(-1.5%) rotate(-13deg);opacity:.42}
+  to{transform:translateX(1.5%) rotate(-13deg);opacity:.69}
  }
 }
 
