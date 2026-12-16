@@ -31,3 +31,7 @@ The front-page WebGL orb module, working buffers and its independent frame loop 
 ## Midnight Light · 0.89.16
 
 Color and light only. The camera, apparent size, height shell, shadow casting and timing match 0.89.15. Frost-blue direct light is restrained; cooler cobalt midtones and indigo fill are matched to the sky and flower highlights. A quieter halo keeps the moon from becoming a white spotlight or an oversaturated blue orb. Both camera poses are baked in the same color grade. No additional runtime resources or rendering pass.
+
+## Atmosphere Depth · 0.89.17
+
+A depth and movement pass, not a lunar recolor. A filament extracted from the site's own galaxy panorama forms the atmospheric foreground and visibly crosses the lower lunar limb, without blurring the actual crater texture. Stars, panorama, Moon and the foreground now take small depth-weighted offsets from the existing meadow camera. No separate moon flight or animation loop. The atmospheric pass stops after the hero and behind the case modal; it is static with reduced motion.

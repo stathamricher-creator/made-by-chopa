@@ -307,7 +307,12 @@ function mount(){
    // Change the transform locally rather than a variable on the whole page.
    const x=Math.max(-14,Math.min(14,-cam.x*5.2));
    const y=Math.max(-10,Math.min(10,cam.pitch*72+(cam.y-1.82)*1.8));
+   // CSS layers share the same camera signal. The front veil has
+   // stronger parallax than the moon, which remains behind it.
+   setStyle(sky.parentElement,'--sky-x',still?'0px':x.toFixed(2)+'px');
+   setStyle(sky.parentElement,'--sky-y',still?'0px':y.toFixed(2)+'px');
    setStyle(sky,'transform',still?'none':'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)');
+   if(stars)setStyle(stars,'transform',still?'none':'translate3d('+(.39*x).toFixed(2)+'px,'+(.39*y).toFixed(2)+'px,0)');
   }
   const studioVisible=studioState.rise>.003&&studio>=0;
   setData('sceneStudio',studioVisible?String(studio):'-1');

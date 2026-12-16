@@ -189,31 +189,40 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
  }
 }
 
-/* Lunar Terminator: true-height offline frames, compositor-only flyby.
-   The meadow keeps the page's single live WebGL context. */
-html:not([data-navigation=continuous]) #night-sky .lunar-disc{display:none}
+/* Same shot, separate depths: panorama, moon, near atmospheric veil.
+   All three receive the actual meadow camera offsets; only the front
+   filament has a wind component. No new canvas or frame loop. */
+html[data-navigation=continuous] #night-sky{
+ --lunar-y:18svh;--lunar-anchor:73%;--sky-x:0px;--sky-y:0px
+}
+html:not([data-navigation=continuous]) #night-sky :is(.lunar-disc,.sky-front){display:none}
 html[data-navigation=continuous] #night-sky .lunar-disc{
- position:absolute;left:71.5%;top:18.8svh;
+ position:absolute;left:var(--lunar-anchor);top:var(--lunar-y);
  width:clamp(210px,min(64vw,42svh),465px);aspect-ratio:1;
  pointer-events:none;isolation:isolate;
- transform:translate(calc(-50% - 24px * var(--hero-depart,0)),calc(-50% - 17px * var(--hero-depart,0)));
+ transform:translate3d(calc(-50% + 1.10 * var(--sky-x)),calc(-50% + 1.10 * var(--sky-y)),0);
  opacity:calc(1 - var(--hero-depart,0));
- background:radial-gradient(ellipse 42% 34% at 36% 35%,#5088df2b 4%,#436fcb21 39%,#3458a61b 57%,transparent 100%),
-            radial-gradient(ellipse 49% 26% at 41% 52%,#6659d414 5%,#435eb61a 60%,transparent 100%)
+ background:radial-gradient(ellipse 42% 34% at 36% 35%,#5088df27 4%,#436fcb1c 39%,#3458a614 57%,transparent 100%)
 }
 html[data-navigation=continuous] #night-sky .lunar-face{
  position:absolute;display:block;inset:15%;width:70%;height:70%;pointer-events:none
 }
 html[data-navigation=continuous] #night-sky .lunar-face--pass{
- z-index:1;opacity:clamp(0,calc(var(--hero-depart,0) * 1.65),1)
+ z-index:1;opacity:clamp(0,calc(var(--hero-depart,0)*1.45),1)
 }
-html[data-navigation=continuous] #night-sky .lunar-disc::before{
- content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
- background:radial-gradient(ellipse 41% 8% at 51% 60%,#4f7bd221,transparent),
-            radial-gradient(ellipse 36% 3% at 62% 64%,#5d76bb1f,transparent);
- transform:rotate(-13deg);opacity:.66
+html[data-navigation=continuous] #night-sky .sky-front{
+ position:absolute;pointer-events:none;left:var(--lunar-anchor);
+ top:calc(var(--lunar-y) + clamp(34px,6.6svh,58px));
+ width:clamp(380px,57vw,740px);aspect-ratio:1008/216;
+ transform:translate3d(calc(-49% + 1.83 * var(--sky-x)),calc(-50% + 1.70 * var(--sky-y)),0);
+ opacity:calc(.94 * (1 - var(--hero-depart,0)))
 }
-html[data-navigation=continuous][data-lunar-out=true] #night-sky .lunar-disc{visibility:hidden}
+html[data-navigation=continuous] #night-sky .sky-front::before{
+ content:"";position:absolute;inset:0;
+ background:url('./assets/near-sky-veil.webp') center/100% 100% no-repeat;
+ transform:rotate(-13deg);opacity:.88
+}
+html[data-navigation=continuous][data-lunar-out=true] #night-sky :is(.lunar-disc,.sky-front){visibility:hidden}
 html[data-navigation=continuous] .celestial-panorama::after{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse 32% 14% at 70% 81%,#437dfc42,transparent),
@@ -222,26 +231,28 @@ html[data-navigation=continuous] .celestial-panorama::after{
  opacity:calc(1 - var(--hero-depart,0))
 }
 @media(min-width:900px) and (min-height:681px){
- html[data-navigation=continuous] #night-sky .lunar-disc{top:13.6svh;width:clamp(210px,35svh,465px)}
+ html[data-navigation=continuous] #night-sky{--lunar-y:12.45svh}
+ html[data-navigation=continuous] #night-sky .lunar-disc{width:clamp(210px,35svh,465px)}
 }
 @media(max-height:680px){
- html[data-navigation=continuous] #night-sky .lunar-disc{top:max(18.8svh,calc(92px + env(safe-area-inset-top,0px)))}
+ html[data-navigation=continuous] #night-sky{--lunar-y:max(18svh,calc(92px + env(safe-area-inset-top,0px)))}
 }
 @media(max-height:600px){
  html[data-navigation=continuous] #night-sky .lunar-face{inset:20%;width:60%;height:60%}
 }
 @media(max-height:535px){
- html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
+ html[data-navigation=continuous] #night-sky :is(.lunar-disc,.sky-front){display:none}
 }
 @media(prefers-reduced-motion:no-preference) and (min-height:536px){
- html[data-navigation=continuous]:not([data-motion=paused]):not([data-lunar-out=true]) #night-sky .lunar-disc::before{
-  animation:lunar-front-veil 14s ease-in-out infinite alternate
+ html[data-navigation=continuous]:not([data-motion=paused]):not([data-lunar-out=true]) #night-sky .sky-front::before{
+  animation:sky-front-advection 18s ease-in-out infinite alternate
  }
- @keyframes lunar-front-veil{
-  from{transform:translateX(-1.6%) rotate(-13deg);opacity:.49}
-  to{transform:translateX(1.6%) rotate(-13deg);opacity:.78}
+ @keyframes sky-front-advection{
+  from{transform:translate3d(-9px,0,0) rotate(-13deg);opacity:.83}
+  to{transform:translate3d(9px,-3px,0) rotate(-13deg);opacity:.98}
  }
 }
+body:has(#modal[open]) #night-sky .sky-front::before{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){
  html[data-navigation=continuous] #night-sky .lunar-face--pass{display:none}
 }
