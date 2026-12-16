@@ -191,8 +191,8 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
 
 /* The disc sits behind the meadow and in front of the distant stars.
    Its centre is also the origin of the secondary light in field-renderer. */
-html[data-navigation=continuous] #night-sky::after{
- content:"";position:absolute;left:72%;top:19.5svh;
+html[data-navigation=continuous] #night-sky .lunar-disc{
+ position:absolute;left:72%;top:19.5svh;
  width:clamp(168px,min(53vw,30svh),420px);aspect-ratio:1;
  transform:translate(-50%,-50%);pointer-events:none;
  background:
@@ -208,8 +208,27 @@ html[data-navigation=continuous] .celestial-panorama::after{
  opacity:calc(1 - var(--hero-depart,0))
 }
 @media(max-height:680px){
- html[data-navigation=continuous] #night-sky::after{top:max(19.5svh,calc(92px + env(safe-area-inset-top,0px)))}
+ html[data-navigation=continuous] #night-sky .lunar-disc{top:max(19.5svh,calc(92px + env(safe-area-inset-top,0px)))}
 }
 @media(max-height:535px){
- html[data-navigation=continuous] #night-sky::after{display:none}
+ html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
+}
+
+/* The pivot sits at the centre of the 19% disc. Only the glint moves. */
+@media(prefers-reduced-motion:no-preference) and (min-height:536px){
+ html[data-navigation=continuous]:not([data-motion=paused]) .lunar-disc::after{
+  content:"";position:absolute;width:24%;height:24%;left:38%;top:28.7%;
+  transform-origin:50% 88.75%;opacity:0;
+  background:
+   radial-gradient(ellipse 50% 2.7%,white,transparent),
+   radial-gradient(ellipse 2.7% 41%,white,transparent),
+   radial-gradient(circle closest-side,#fff 3%,#deffffda 8%,#91d5ff78 24%,transparent 80%);
+  animation:lunar-glint 15s 2.2s ease-in-out infinite
+ }
+ @keyframes lunar-glint{
+  0%,16%,100%{opacity:0}
+  0%{transform:rotate(8deg)}
+  8%{opacity:1}
+  16%,100%{transform:rotate(85deg)}
+ }
 }
