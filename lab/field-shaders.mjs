@@ -159,6 +159,7 @@ in vec2 vUV;
 in float vDepth;flat in float vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
 uniform bool uSprite,uBotanical,uArtFinish;uniform float uSpecies;
 uniform vec3 uLight;
+uniform vec4 uMoon;
 uniform vec4 uExhibitLight;
 uniform vec3 uSpill;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
@@ -259,6 +260,19 @@ void main(){
      // Cool light reflected by the white heart, strongest under the anthers.
      float throat=1.-smoothstep(0.,.29,u);
      color+=close*throat*mix(vec3(.20,.35,.79),vec3(.43,.64,1.),fiber)*(.49+.23*diff);
+     // A second, much more distant light. The steep half-vector lobe
+     // glides over folds while the light through the tissue stays broad.
+     float moonFacing=dot(n,uMoon.xyz);
+     float back=max(0.,-moonFacing);
+     float halfDot=max(0.,dot(n,normalize(view+uMoon.xyz)));
+     float lobe=halfDot*halfDot;
+     lobe*=lobe;lobe*=lobe;lobe*=lobe;
+     float luminance=close*uMoon.w;
+     float silver=(.12+.32*thin)*back+.10*max(0.,moonFacing);
+     float sheenMoon=lobe*(.18+.65*lobe*lobe)*(.67+.33*fiber);
+     color*=1.-luminance*(.12+.21*(1.-outer)+.08*thickness);
+     color+=luminance*(vec3(.23,.59,.97)*silver*(.32+.68*outer)
+                     +vec3(.65,.87,1.)*sheenMoon);
      // A lens attached to the petal's own surface, lit from the same
      // direction as the blades. Attenuate below a pixel to avoid sparkle.
      float code=vType*32.;
@@ -287,6 +301,8 @@ void main(){
        vec3 refracted=color*(.63+.48*clamp(-face,0.,1.));
        vec3 glass=refracted+vec3(.18,.47,.68)*arc+vec3(.17,.33,.52)*rr*rr;
        glass+=vec3(.80,.94,1.)*glint*(.82+.18*lunar);
+       float catchlight=1.-smoothstep(.06,.27+.18*px,length(lens-vec2(.31,-.42)));
+       glass+=vec3(.64,.86,1.)*catchlight*luminance;
        color=mix(color,mix(color*(1.-shadow),glass,mask),visibility);
       }
      }
@@ -371,6 +387,15 @@ void main(){
   float air=smoothstep(9.,62.,vDepth);
   vec3 horizon=mix(vec3(.103,.146,.315),vec3(.050,.179,.37),smoothstep(-.65,.65,vWorld.x/max(1.,vWorld.z)));
   color=mix(color,horizon,air*.78);
+  // Scattered light in the valley. The ridges stay dark in front of it.
+  if(uMoon.w>0.&&vDepth>6.){
+   float offset=(vView.x*uMoon.z-vView.z*uMoon.x)/vDepth;
+   float shaft=1./(1.+offset*offset*20.);
+   float ridge=smoothstep(6.,23.,vDepth)*(1.-smoothstep(36.,76.,vDepth));
+   float mist=smoothstep(14.,55.,vDepth);
+   color*=1.-uMoon.w*.19*ridge*(1.-shaft);
+   color+=uMoon.w*(vec3(.055,.122,.19)*shaft*ridge+vec3(.075,.132,.21)*mist*(.26+.74*shaft));
+  }
   // A low band of blue hour haze hangs over the middle ridge.
   float veil=smoothstep(13.,42.,vDepth)*(1.-smoothstep(42.,86.,vDepth));
   color+=vec3(.023,.043,.095)*veil*(.80+.13*sin(vWorld.z*.19+sin(vWorld.x*.21)*1.6));

@@ -15,7 +15,7 @@ with sync_playwright() as p:
         sky=page.locator("#night-sky")
         assert sky.get_attribute("aria-hidden")=="true"
         assert sky.locator("circle").count()>=300
-        assert sky.evaluate("e=>getComputedStyle(e).pointerEvents==='none' && e.nextElementSibling.id==='garden'")
+        assert sky.evaluate("e=>getComputedStyle(e).pointerEvents==='none' && e.nextElementSibling.id==='garden-layer'")
         assert sky.locator(".sky-comet-flight").count()==2
         assert sky.locator(".sky-comet-flight").first.evaluate("e=>getComputedStyle(e).animationDelay==='7s'")
         assert sky.locator(".sky-comet-flight").last.evaluate("e=>getComputedStyle(e).animationDelay==='31s'")
@@ -27,6 +27,10 @@ with sync_playwright() as p:
             return page.locator("#garden").evaluate("e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return Math.abs(b.top)<1&&Math.abs(b.left)<1&&Math.abs(b.height-innerHeight)<2&&s.position==='fixed'&&s.transform==='none'}")
         def shot(name):
             assert fixed()
+            assert page.locator('#garden-floor').evaluate('''poster=>{
+                const a=poster.getBoundingClientRect(),b=document.querySelector('#garden').getBoundingClientRect();
+                return Math.abs(a.top-b.top)<1 && Math.abs(a.bottom-b.bottom)<1;
+            }'''), 'The opening frame must stay pinned to the live meadow'
             assert float(page.evaluate("document.documentElement.dataset.sceneIllumination"))>.70
             assert page.evaluate("document.documentElement.dataset.renderer==='webgl2'")
             page.screenshot(path=str(OUT/f"{label}-{name}.png"))
