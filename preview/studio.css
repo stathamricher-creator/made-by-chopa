@@ -322,3 +322,58 @@ html[data-navigation=continuous] #project-path .step p{max-width:38ch;margin-bot
 @media (min-width:641px){
  #project-path .step-outcome{min-height:76px}
 }
+
+/* The studio can be reached directly or after preparing a local brief. */
+#contact .finale-signal span{text-transform:uppercase}
+#contact .finale-copy > p:not(.brief-hint){max-width:43ch;margin:20px auto 24px;text-wrap:pretty}
+#contact .actions .pill{min-height:50px;min-width:190px;font-size:14px}
+#contact .telegram-link svg{transition:transform .32s ease}
+#contact .finale-copy .brief-hint{
+ display:inline-flex;align-items:center;gap:7px;margin:12px auto 0;padding:0 12px;
+ color:#cedff9;font-size:14px;background:radial-gradient(ellipse,#061228c9,transparent 74%)
+}
+#contact .brief-hint a{display:inline-flex;align-items:center;min-height:44px;color:#eff8ff;font-weight:650}
+#contact .brief-hint a:hover{text-decoration:underline;text-underline-offset:4px}
+#brief-form .brief-actions [hidden],#brief-form .brief-reference[hidden]{display:none}
+#brief-form .brief-reference{
+ display:flex;align-items:center;justify-content:space-between;padding-left:13px;border-radius:12px;
+ border:1px solid #9dcaff54;color:#cee7ff;background:#1a37644d;font-size:13px
+}
+#brief-form .brief-reference button{flex:none;font-size:21px;width:44px}
+#brief-form,#brief-form label{min-width:0;grid-template-columns:minmax(0,1fr)}
+#brief-form .brief-person{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+#brief-form .brief-handoff{
+ display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:space-between;
+ border-top:1px solid #a3caff38;padding-top:6px;font-size:14px
+}
+#brief-form .brief-handoff a{
+ display:inline-flex;align-items:center;gap:10px;min-height:44px;color:#c3e4ff;font-weight:600
+}
+#brief-form .brief-handoff button,#brief-form .brief-reference button{
+ color:#b5c9e2;border:none;background:none;min-height:44px;padding:0
+}
+#brief-form .brief-handoff :is(button,a):hover{text-decoration:underline;text-underline-offset:4px}
+#brief-form #status{min-height:2.9em;color:#d0e3ff;font-size:13px}
+#brief-form #status textarea{display:block;margin-top:8px;min-height:100px}
+#modal #brief-form{gap:12px;margin-top:14px}
+#modal #brief-form textarea{resize:vertical}
+@media (max-width:480px){
+ #contact .actions{align-items:center;flex-direction:column}
+ #contact .actions .pill{width:min(100%,245px)}
+ #brief-form .brief-person label{font-size:12px}
+ #brief-form .brief-person input{padding-inline:10px}
+ #brief-form .brief-actions{gap:8px}
+ #brief-form .brief-actions .pill{padding-inline:13px;min-height:46px;font-size:13px}
+ #brief-form .brief-actions:has([value=share]:not([hidden])) [type=submit]{width:100%}
+ #brief-form .brief-handoff{font-size:13px}
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover){
+ html:not([data-motion=paused]) #contact .telegram-link:hover svg{transform:translate(2px,-2px) rotate(5deg)}
+}
+
+@media (max-width:374px){
+ #brief-form .brief-person{grid-template-columns:100%;gap:12px}
+}
+html[data-navigation=continuous] #contact .finale-copy::before{
+ inset:-13% -18%;background:radial-gradient(ellipse,#020817e6 0%,#030d25ad 43%,transparent 73%)
+}

@@ -68,7 +68,7 @@ function openProject(id,trigger,format){
    figure.hidden=item!==control;
   }
  };
- $('#go-contact').onclick=()=>{lastFocus=null;modal.close();location.hash='contact';requestAnimationFrame(()=>$('#brief').focus({preventScroll:true}))}
+ $('#go-contact').onclick=()=>openBrief(null,trigger,id);
 }
 document.querySelectorAll('[data-project]').forEach(b=>{
  const project=projects[b.dataset.project];
@@ -103,9 +103,7 @@ document.addEventListener('meadow-service-open',e=>{
   for(const tag of ['h3','p']){const el=document.createElement(tag);el.textContent=row.querySelector(tag)?.textContent||'';card.append(el)}
   list.append(card);
  }
- body.querySelector('#service-discuss').onclick=()=>{
-  lastFocus=null;modal.close();location.hash='contact';requestAnimationFrame(()=>$('#brief').focus({preventScroll:true}));
- };
+ body.querySelector('#service-discuss').onclick=()=>openBrief(null,trigger);
 });
 const services=[...document.querySelectorAll('#services details[data-goal]')];
 const picker=$('.format-picker');
@@ -155,34 +153,87 @@ if(picker&&services.length){
  }
 }
 
-let draft;
+const telegram=$('#contact .telegram-link');
+let draft,reference;
 $('#brief').onclick=()=>openBrief(null,$('#brief'));
-function openBrief(row,trigger){
+function openBrief(row,trigger,example){
+ if(example)reference=example;
  show(`<div class="meta">Бриф проекта</div><h2>Что создаём?</h2>
-  <p>Укажи контакт и опиши идею. Текст останется у тебя.</p>
+  <p>Достаточно идеи. Черновик хранится до обновления страницы.</p>
   <form id="brief-form">
+   <div class="brief-reference" hidden>
+    <span></span><button type="button" aria-label="Убрать пример проекта">×</button>
+   </div>
    <label>Формат проекта<select name="service"><option value="">Пока выбираю</option></select></label>
-   <label>Имя<input name="name" maxlength="100" autocomplete="name" placeholder="Как к тебе обращаться?" required></label>
-   <label>Контакт<input name="contact" maxlength="160" autocomplete="off" placeholder="Telegram или email" required></label>
-   <label>Идея проекта<textarea name="idea" maxlength="3000" rows="4" placeholder="Для кого проект, что он должен делать и когда нужен?" required></textarea></label>
+   <label>Идея проекта<textarea name="idea" maxlength="3000" rows="3" placeholder="Для кого проект, как он должен работать и когда нужен?" required></textarea></label>
+   <div class="brief-person">
+    <label>Имя · по желанию<input name="name" maxlength="100" autocomplete="name" placeholder="Твоё имя"></label>
+    <label>Контакт · по желанию<input name="contact" maxlength="160" autocomplete="off" placeholder="Telegram или email"></label>
+   </div>
    <div class="brief-actions">
     <button class="pill" type="submit">Скопировать бриф</button>
     <button class="pill dark" type="button" value="download">Скачать .txt</button>
+    <button class="pill dark" type="button" value="share" hidden>Поделиться</button>
    </div>
-   <div class="notice" role="status" id="status">Отправка пока не подключена.</div>
+   <div class="notice" role="status" id="status"></div>
+   <div class="brief-handoff">
+    <a target="_blank" rel="noopener noreferrer">Открыть Telegram <span class="direction-arrow" aria-hidden="true"></span></a>
+    <button type="reset">Очистить бриф</button>
+   </div>
   </form>`,'brief',trigger);
- const form=$('#brief-form'),status=$('#status');
+ const form=$('#brief-form'),status=$('#status'),note=$('.brief-reference');
+ const chat=form.querySelector('.brief-handoff a');
+ chat.href=telegram.href;
+ chat.setAttribute('aria-label',telegram.getAttribute('aria-label'));
+ const share=form.querySelector('[value=share]');
+ share.hidden=typeof navigator.share!=='function';
+ const prompt='Скопируй бриф и вставь его в чат с @CH0PAA. Сайт ничего не отправляет автоматически.';
+ status.textContent=prompt;
  for(const service of services)form.elements.service.add(new Option(serviceTitle(service),serviceTitle(service)));
  if(draft)for(const [name,value] of draft)form.elements.namedItem(name).value=value;
  if(row)form.elements.service.value=serviceTitle(row);
  draft=new FormData(form);
- form.oninput=()=>{draft=new FormData(form);status.textContent=''};
+ if(reference){
+  note.hidden=false;
+  note.querySelector('span').textContent='Пример · '+projects[reference].title;
+  note.querySelector('button').onclick=()=>{
+   reference=null;note.hidden=true;form.elements.service.focus();changed();
+  };
+ }
+ function changed(){
+  form.elements.idea.setCustomValidity('');
+  draft=new FormData(form);status.textContent=prompt;
+ }
+ form.oninput=changed;
+ form.onreset=()=>{
+  draft=reference=null;note.hidden=true;form.elements.idea.setCustomValidity('');
+  status.textContent='Черновик очищен.';
+ };
  function briefText(){
   const data=new FormData(form);
-  return `Новый проект${data.get('service')?'\nФормат: '+data.get('service'):''}\nИмя: ${data.get('name')}\nКонтакт: ${data.get('contact')}\nИдея: ${data.get('idea')}`;
+  const fields=[['service','Формат'],['idea','Идея'],['name','Имя'],['contact','Контакт']];
+  const lines=['Новый проект'];
+  if(reference)lines.push('Пример из портфолио · '+projects[reference].title);
+  for(const [name,label] of fields){
+   const value=data.get(name).trim();
+   if(value)lines.push(label+' — '+value);
+  }
+  return lines.join('\n');
+ }
+ function valid(){
+  const idea=form.elements.idea;
+  idea.setCustomValidity(idea.value.trim()?'':'Напиши хотя бы пару слов об идее.');
+  return form.reportValidity();
+ }
+ function manual(txt){
+  const output=document.createElement('textarea');
+  output.value=txt;output.readOnly=true;
+  output.setAttribute('aria-label','Текст брифа');
+  status.replaceChildren('Скопируй текст вручную и вставь его в чат.',output);
+  output.focus();output.select();
  }
  form.querySelector('[value=download]').onclick=()=>{
-  if(!form.reportValidity())return;
+  if(!valid())return;
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([briefText()],{type:'text/plain;charset=utf-8'}));
   link.download='made-by-chopa-brief.txt';
@@ -190,21 +241,27 @@ function openBrief(row,trigger){
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   status.textContent='Бриф готов к сохранению.';
  };
+ share.onclick=async()=>{
+  if(!valid())return;
+  const txt=briefText();
+  try{
+   await navigator.share({text:txt});
+   status.textContent='Бриф передан в выбранное приложение.';
+  }catch(error){
+   if(error.name!=='AbortError')manual(txt);
+  }
+ };
  form.onsubmit=async e=>{
   e.preventDefault();
+  if(!valid())return;
   const txt=briefText();
   try{
    await navigator.clipboard.writeText(txt);
-   status.textContent='Бриф скопирован.';
-  }catch{
-   const output=document.createElement('textarea');
-   output.value=txt;output.readOnly=true;
-   output.setAttribute('aria-label','Текст брифа');
-   status.replaceChildren('Скопируй текст вручную',output);
-   output.select();
-  }
+   status.textContent='Бриф скопирован. Вставь его в чат с @CH0PAA.';
+   chat.scrollIntoView({block:'nearest'});
+  }catch{manual(txt)}
  };
-};
+}
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('.reveal').forEach(e=>io.observe(e));document.documentElement.classList.add('js')}
 const fieldLayer=$('#garden-layer');
 const portraitField=CSS.supports('(-webkit-touch-callout:none)')&&matchMedia('(max-width:767px) and (orientation:portrait)');

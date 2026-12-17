@@ -57,5 +57,8 @@ for p in runtime:
     assert not re.search(r'\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket)\s*\(',s),p
     assert not re.search(r'\b(?:localStorage|sessionStorage|document\.cookie)\b',s),p
     assert not re.search(r'(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{24,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)',s),p
-assert 'Отправка пока не подключена.' in app
-print('Three pinned case manifests, local-only runtime, CSP, external-link rel and copy-only brief passed')
+assert 'https://t.me/CH0PAA' in html and 'https://t.me/CH0PAA?' not in html
+assert 'chat.href=telegram.href' in app
+assert 'Сайт ничего не отправляет автоматически.' in app
+assert 'navigator.share({text:txt})' in app
+print('Three pinned case manifests, local-only runtime, CSP, external-link rel and local brief with user-controlled handoff passed')

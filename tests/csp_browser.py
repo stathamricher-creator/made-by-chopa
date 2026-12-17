@@ -66,13 +66,17 @@ with sync_playwright() as p:
     page.locator('#brief-form input[name=contact]').fill('qa@example.invalid')
     page.locator('#brief-form textarea[name=idea]').fill('<img src="https://invalid.example/test">')
     page.locator('#brief-form button[type=submit]').click()
-    page.get_by_text('Бриф скопирован.',exact=True).wait_for(timeout=10000)
+    page.locator('#status').filter(has_text='Бриф скопирован.').wait_for(timeout=10000)
+    assert page.locator('.brief-handoff a').get_attribute('href')=='https://t.me/CH0PAA'
+    message=page.evaluate('navigator.clipboard.readText()')
+    assert all(x in message for x in ('Веб-сервис','QA private','qa@example.invalid','<img src='))
+    assert 'QA' not in page.url and 'example' not in page.url
     assert page.locator('#status img').count()==0
     page.screenshot(path=str(OUT/'csp-private-brief.png'))
     page.locator('dialog .close').click()
     assert not errors,errors
     assert not blocked,blocked
     assert all(method=='GET' and urlparse(url).hostname=='127.0.0.1' for method,url in requests),requests
-    print('CSP enforced: all three cases and pinned links, service accordion, copy-only brief, no external request or runtime/CSP error passed',flush=True)
+    print('CSP enforced: all three cases and pinned links, service accordion, local brief, no external request or runtime/CSP error passed',flush=True)
     ctx.close()
     browser.close()

@@ -50,7 +50,7 @@ with sync_playwright() as p:
         page.locator('#brief-form textarea[name=idea]').fill('Local test')
         page.locator('#brief-form button[type=submit]').click()
         # Browser clipboard permission varies. Both explicit copy and local fallback are valid.
-        page.get_by_text('Бриф скопирован.',exact=True).or_(page.get_by_text('Скопируйте текст вручную:',exact=False)).wait_for(timeout=15000)
+        page.locator('#status').filter(has_text='Бриф скопирован.').or_(page.locator('#status textarea')).wait_for(timeout=15000)
         page.locator('dialog .close').click()
         page.locator('footer').scroll_into_view_if_needed()
         assert page.locator('footer .footer-nav a').count()==3
