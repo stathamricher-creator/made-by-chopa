@@ -123,10 +123,25 @@ void main(){
     // Shorter inner petals open less than the main whorl. The normal
     // includes the derivative of the same height displacement.
     float u=aUV.x,flare=1.+.20*response+.025*wave;
-    if(uArtFinish)u=min(u,max(0.,length(q.xz)-.02)*2.6);
-    vec2 radial=q.xz/max(length(q.xz),.04);
+    float radius=length(q.xz);
+    vec2 radial=q.xz/max(radius,.04);
+    if(uArtFinish){
+     // A stable stage of opening per stem. Young cups loosen as a touch
+     // wave passes. Keep the centre attached and the inner whorl shorter.
+     float stage=fract(aPose.z*.731+aPose.x*.417);
+     // Naturally tall, star-shaped varieties need less extra curl.
+     float cup=(uSpecies==2.||uSpecies==5.)?.30:1.;
+     float bud=cup*smoothstep(.74,.96,stage)*(1.-.84*response);
+     float reach=max(0.,radius-.026)*2.5;
+     float lift=.122*bud+.041*sail*(1.-bud);
+     flare*=1.-bud*(.41+.045*sail);
+     u=min(u,max(0.,radius-.02)*2.6);
+     breath*=1.-.72*bud;
+     q.y+=reach*reach*lift;
+     n.xz-=radial*(5.*reach*lift)*n.y;
+    }
     q.xz*=flare;q.y+=u*u*breath;
-    n.xz=n.xz/flare-radial*(2.*u*breath/.42)*n.y;
+    n.xz=(n.xz-radial*(2.*u*breath/.42)*n.y)/flare;
    }else if(uArtFinish&&aUV.x>.49){
     // The stems of the stamens flex at their base, following the corona.
     float extension=smoothstep(.51,.73,aUV.x);
