@@ -171,6 +171,17 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
   html[data-navigation=continuous]{
    --garden-screen:max(100vh,min(calc(100svh + 180px),var(--portrait-height,calc(100svh + 120px))))
   }
+  /* Safari can clip the entire sticky scene at its toolbar. Paint the
+     lower crop in normal document space as well. Mask the poster's horizon
+     so it cannot reappear in the sky during the first scroll. */
+  html[data-navigation=continuous] body{
+   background-color:#102958;
+   background-image:linear-gradient(var(--bg) 0 calc(100svh - 16px),transparent calc(100svh - 2px)),
+                    url('./assets/bloom-portrait.webp?v=0900');
+   background-size:100% var(--garden-screen),100% max(var(--garden-screen),122svh);
+   background-repeat:no-repeat
+  }
+  html[data-navigation=continuous] body:has(> #header.scrolled){background-image:none}
   html[data-navigation=continuous] #garden-layer{
    display:block;position:-webkit-sticky;position:sticky;top:0;z-index:0;
    height:var(--garden-screen);margin-bottom:calc(0px - var(--garden-screen));

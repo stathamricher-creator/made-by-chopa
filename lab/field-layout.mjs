@@ -158,7 +158,8 @@ export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  // Low first shot over the petals, then a soft forward glide. Fade the
  // opening movement smoothly into the portfolio rail on early scroll.
  const opening=Math.max(0,Math.min(1,seconds/5.4)),ride=opening*opening*(3-2*opening);
- const heroWeight=(1-Math.min(1,n))**3;
+ // Release the opening pose with zero initial velocity on the 3D rail.
+ const heroWeight=cinema?1-exhibitEase(n):(1-Math.min(1,n))**3;
  cam.x+=heroWeight*(ride-.3)*.51;
  cam.y+=heroWeight*(-.22+.17*ride);
  cam.z+=heroWeight*(-.27+.82*ride);
@@ -168,7 +169,14 @@ export function meadowCamera(width,height,offsetX=0,offsetY=0,chapter=0,seconds=
  const low=cinema?1:0;
  if(low>0){
   const u=exhibitEase(n),sweep=4*u*(1-u);
-  cam.x+=low*(.76-.34*portrait)*sweep;
+  // Lead the turn with a low pass, then lift toward the gallery.
+  // Both ends match the resting poses, even when scrolling in reverse.
+  const turn=sweep*(1-2*u);
+  const arc=Math.sin(Math.PI*ride)*heroWeight;
+  cam.x+=(.76-.34*portrait)*sweep+(.48-.23*portrait)*turn-(.32-.15*portrait)*arc;
+  cam.y+=.14*arc-.18*turn;
+  cam.pitch-=.014*arc;
+  cam.f*=1-.035*arc;
   cam.z+=low*((.26+.32*portrait)*(1-u)+4.35*u+.62*sweep+1.26*exhibitEase(n-1)+.52*exhibitEase(n-2));
   cam.f*=1+low*(.048*u-.072*sweep);
   cam.y+=low*((.20+.25*portrait)*(1-u)+.36*u-.25*sweep);

@@ -1,7 +1,7 @@
 // Original, indexed studio objects. +Y up, the eye is on the -Z side.
 // All transforms here are rigid. The vertex shader animates whole parts
 // and keeps their normal frames consistent with their positions.
-import {meadowExhibit} from './field-layout.mjs?v=0892';
+import {meadowExhibit} from './field-layout.mjs?v=0910';
 
 export const FINISH = Object.freeze({
   silver:0, cobalt:1, glass:2, pearl:3, ink:4, champagne:5, light:6, iris:7,

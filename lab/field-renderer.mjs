@@ -1,10 +1,10 @@
 // Field Lab: shared GLSL ES 3.00 shaders and instanced WebGL2 renderer.
 import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs?v=0900';
-import {createInstallationRenderer} from './installation-renderer.mjs?v=0893';
+import {createInstallationRenderer} from './installation-renderer.mjs?v=0910';
 import {motionEnvelope,localEnvelope,plantEnvelopes,planeSupports} from './field-frustum.mjs?v=0892';
 import {createPollen} from './pollen.mjs?v=0900';
-import {createMeadow} from './meadow.mjs?v=0900';
-import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,studioAssembly} from './field-layout.mjs?v=0892';
+import {createMeadow} from './meadow.mjs?v=0910';
+import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,studioAssembly} from './field-layout.mjs?v=0910';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
    bloom as flowers. One dynamic vertex batch, a single static 1024px atlas. */

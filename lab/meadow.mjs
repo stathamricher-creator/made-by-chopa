@@ -1,7 +1,7 @@
 import {MIST} from './weather.mjs?v=0900';
 // A continuous world-space meadow surface. Indexed static geometry and procedural
 // material; no texture download, no CPU work per frame. The plant roots use the same height.
-import {cinematicHeight} from './field-layout.mjs?v=0892';
+import {cinematicHeight} from './field-layout.mjs?v=0910';
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;

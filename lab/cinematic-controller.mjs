@@ -1,6 +1,6 @@
-import {createCinematicField,directedCamera,livingCamera,meadowCamera,passage,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture,studioChapter,studioLensWeight,atmosphereLens} from './field-layout.mjs?v=0892';
+import {createCinematicField,directedCamera,livingCamera,meadowCamera,passage,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture,studioChapter,studioLensWeight,atmosphereLens} from './field-layout.mjs?v=0910';
 import {createFlowerMesh} from './botanical-mesh.mjs?v=0892';
-import {createRenderer} from './field-renderer.mjs?v=0900';
+import {createRenderer} from './field-renderer.mjs?v=0910';
 export function scrollState(scroll,heroHeight,reduced=false){
  const h=Math.max(1,heroHeight||1),p=Math.max(0,Math.min(1,scroll/(h*.92))),smooth=p*p*(3-2*p);
  return {progress:reduced?0:p,opacity:1-.83*smooth};
