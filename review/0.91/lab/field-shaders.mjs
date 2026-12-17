@@ -173,15 +173,16 @@ vec3 emissionTint(float c,float phase){return mix(vec3(.035,.18,.79),vec3(.10,.5
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
  vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);
+ float iris=0.,frost=0.;
  if(uBotanical&&!uSprite&&vType<.5&&vDepth<18.){
   float distanceFade=1.-smoothstep(8.,18.,vDepth);
   float seed=.5+.5*sin(vPhase*2.17+uSpecies*2.41);
-  float frost=distanceFade*smoothstep(.86,.99,seed);
-  float iris=distanceFade*(1.-smoothstep(.018,.15,seed));
+  frost=distanceFade*smoothstep(.86,.99,seed);
+  iris=distanceFade*(1.-smoothstep(.018,.15,seed));
   color=mix(color,vec3(.055,.48,.86),frost*.60);
-  color=mix(color,vec3(.24,.09,.67),iris*.52);
+  color=mix(color,vec3(.38,.13,.69),iris*.70);
   neon=mix(neon,vec3(.15,.64,.97),frost*.55);
-  neon=mix(neon,vec3(.38,.16,.83),iris*.45);
+  neon=mix(neon,vec3(.51,.21,.76),iris*.61);
  }
  float zone=smoothstep(.15,.55,abs(vWorld.x)/max(1.,vWorld.z));
  float foreground=1.-smoothstep(8.,30.,vDepth);
@@ -238,7 +239,11 @@ void main(){
     vec3 shadow=mix(vec3(.018,.032,.18),vec3(.085,.044,.23),seed);
     float thickness=smoothstep(.04,.74,across)*(.70-.45*tip);
     vec3 tissue=mix(shadow,body,.18+.82*outer);
-    float fold=1.-.49*thickness;
+    // A translucent wash follows each petal from the indigo throat to the lip.
+    float wash=smoothstep(.35,1.,u)*(.44+.36*lunar+.20*hemi);
+    tissue=mix(tissue,vec3(.51,.80,.98),frost*wash*.80);
+    tissue=mix(tissue,vec3(.82,.64,.97),iris*wash*.92);
+    float fold=1.-.53*thickness;
     color=tissue*(.81*hemiLight+.27*lunar)*mix(.80,1.,ao)*fold;
     color+=neon*uNeon*pulse*(.09+.13*outer+.24*rim);
     color+=bankTint*uNeon*zone*foreground*(.075+.13*rim);
@@ -265,6 +270,9 @@ void main(){
      float overlap=smoothstep(.28,.92,across)*(1.-smoothstep(.24,.84,u));
      color*=1.-close*overlap*(.31+.18*(1.-lunar));
      color+=close*relief*thread*(.053*feather+.042*keel)*outer;
+     // Catch moonlight on the raised lip, leaving the folds in shadow.
+     float lip=smoothstep(.81,.985,u)*(1.-.7*thickness)*(.24+.76*lunar);
+     color+=close*lip*mix(vec3(.085,.12,.14),vec3(.21,.15,.13),iris);
      // Cool light reflected by the white heart, strongest under the anthers.
      float throat=1.-smoothstep(0.,.29,u);
      color+=close*throat*mix(vec3(.20,.35,.79),vec3(.43,.64,1.),fiber)*(.49+.23*diff);
@@ -349,6 +357,10 @@ void main(){
     color=mix(vec3(.30,.47,.92),vec3(.94,.99,1.),smoothstep(.51,.73,u))*(.75+.25*facing);
    }else{
     color=mix(vec3(.62,.75,1.),vec3(1.,.97,.88),facing)+vec3(.10,.14,.18)*rim;
+    if(uBotanical&&uArtFinish){
+     float pollen=(1.-smoothstep(4.,13.,vDepth))*(.55+.45*fract(vPhase*.73));
+     color=mix(color,mix(vec3(.83,.45,.21),vec3(1.12,.88,.53),facing),pollen);
+    }
    }
   }
  }
@@ -394,7 +406,7 @@ void main(){
  if(uBotanical){
   float air=smoothstep(9.,62.,vDepth);
   vec3 horizon=mix(vec3(.103,.146,.315),vec3(.050,.179,.37),smoothstep(-.65,.65,vWorld.x/max(1.,vWorld.z)));
-  color=mix(color,horizon,air*.78);
+  color=mix(color,horizon,air*.90);
   // Scattered light in the valley. The ridges stay dark in front of it.
   if(uMoon.w>0.&&vDepth>6.){
    float offset=(vView.x*uMoon.z-vView.z*uMoon.x)/vDepth;
@@ -402,7 +414,7 @@ void main(){
    float ridge=smoothstep(6.,23.,vDepth)*(1.-smoothstep(36.,76.,vDepth));
    float mist=smoothstep(14.,55.,vDepth);
    color*=1.-uMoon.w*.19*ridge*(1.-shaft);
-   color+=uMoon.w*(vec3(.055,.122,.19)*shaft*ridge+vec3(.075,.132,.21)*mist*(.26+.74*shaft));
+   color+=uMoon.w*(vec3(.053,.108,.16)*shaft*ridge+vec3(.064,.112,.175)*mist*(.26+.74*shaft));
   }
   color=valleyMist(color,vWorld,vDepth,uTime);
   float veil=smoothstep(13.,42.,vDepth)*(1.-smoothstep(42.,86.,vDepth));
