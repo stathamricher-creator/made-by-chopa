@@ -80,14 +80,20 @@ export function createFlowerMesh(species=0,detail=2){
    const vein=q-hand*.10*f;
    const keel=Math.exp(-vein*vein*12.);
    const roll=1.-u4*u4;
-   const split=notch*u4*u2*(1.-edge*roll)*scale;
+   // Keep the lobes separated on broad petals even at the last ring.
+   // Narrow star petals retain their fine tip.
+   const heart=notch>.02;
+   const lobe=1.-1.4*edge;
+   const split=notch*u4*u2*(heart ? .38+.62*lobe*lobe : 1.-edge*roll)*scale;
    const scallop=Math.sin(q*5+k*1.7+u*3)*u4*roll;
    const r=.026+u*l-split+macro*.007*scallop*scale;
-   const side=q*span*(1+.065*Math.sin(u*6+k)+macro*.044*edge*Math.sin(u*14+k*2.1))
+   const side=q*(span+(heart ? .17*w*u4*u4 : 0))*(1+.065*Math.sin(u*6+k)+macro*.044*edge*Math.sin(u*14+k*2.1))
      +(.032*hand+.018*q)*f*scale;
    // A corrugated midrib flows towards a thin, gently rolled edge. Stagger
    // adjacent roots in height to avoid an unnaturally planar whorl.
-   const bowl=cup*u2+curl*(.26*f+.42*u4)+lip*u2*u;
+   // Some open flowers turn their tips back towards the stem.
+   const reflex=species===4 ? .044 : species===1 ? .033 : species===3 ? .028 : 0;
+   const bowl=cup*u2+curl*(.26*f+.42*u4)+lip*u2*u-reflex*u4*u4;
    const fluting=f*(.035*keel+edge*(.050+.031*Math.cos(turn))+.014*q*Math.sin(k+u*5));
    const torsion=.020*q*u*roll*Math.sin(k+u*3)+.018*f*hand+.014*Math.sin(turn*1.4)*u2;
    const lace=macro*(.013*edge*f*Math.sin(u*14+k)+.010*scallop+.007*f*Math.cos(vein*10));
