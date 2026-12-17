@@ -1,0 +1,112 @@
+
+(()=>{'use strict';const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const $=s=>document.querySelector(s);const header=$('#header');const modal=$('#modal'),body=$('#modal-content');let lastFocus;function show(html,kind='brief',trigger=document.activeElement){if(modal.open)return;lastFocus=trigger;body.innerHTML=html;modal.dataset.kind=kind;const heading=body.querySelector('h2');if(heading)heading.id='modal-title';modal.showModal();modal.scrollTop=0;document.body.style.overflow='hidden'}modal.querySelector('.close').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});modal.addEventListener('close',()=>{if(modal.open)return;document.body.style.overflow='';const trigger=lastFocus;lastFocus=null;if(trigger?.isConnected&&!trigger.hidden)trigger.focus({preventScroll:true});else if(trigger?.dataset.meadowService)document.querySelector('#services [data-service-group="'+trigger.dataset.meadowService+'"] summary')?.focus({preventScroll:true})});const projects={
+account:{title:'БУХ-ИННОВАЦИЯ',type:'Корпоративный сайт',desc:'Сайт бухгалтерской компании для предпринимателей.',task:'Представить бухгалтерские услуги и дать предпринимателю понятный путь к обращению.',solution:'Разделили услуги по задачам бизнеса и вывели кнопку обращения на первый экран.',features:['Презентация услуг','Адаптивная композиция','Путь к обращению'],live:'https://stathamricher-creator.github.io/buh-innovacia/',repo:'stathamricher-creator/buh-innovacia',commit:'db3ac17f91a7028d2d6d2e296a993584bd930f0a'},
+nails:{title:'ATELIER NOIR',type:'Демонстрационный веб-сервис',desc:'Концепция цифрового сервиса для студии маникюра.',task:'Помочь гостю выбрать услугу по примерам работ и перейти к записи.',solution:'Объединили галерею работ, каталог услуг и демоверсию записи на одной странице.',features:['Портфолио','Выбор услуг','Демо онлайн-записи'],live:'https://stathamricher-creator.github.io/krdnails-/#booking',repo:'stathamricher-creator/krdnails-',commit:'12a28032e8e7844293435f3519d02a5e1c613fea'},
+chopa:{title:'MADE BY CHOPA',type:'Авторский интерактивный сайт',desc:'Continuous Meadow — живое цифровое портфолио с оригинальным цветочным полем.',task:'Связать проекты одной сценой и оставить посетителю контроль над движением.',solution:'Камера движется над цветами при прокрутке. Прикосновение к полю запускает волну света.',features:['WebGL-графика','Реакция на касания','Скролл-хореография'],live:'https://stathamricher-creator.github.io/made-by-chopa/review/0.80/preview/',repo:'stathamricher-creator/made-by-chopa',commit:'b3e3db69aa3d2da61d8ccda08885f6c55c1664dd',desktopHeight:810,asset:'chopa-genesis'}
+};
+function openProject(id,trigger){
+ if(!Object.hasOwn(projects,id))return;const p=projects[id];
+ const repo=p.repo?'https://github.com/'+p.repo:'';
+ const base='./assets/cases/'+(p.asset||id);
+ const formats=[['desktop','Компьютер',1440,p.desktopHeight||900],['mobile','Телефон',390,844]];
+ const media=`<div class="case-detail">
+   <div class="case-formats" role="group" aria-label="Версия сайта">
+    ${formats.map(([key,label])=>`<button type="button" aria-controls="shot-${key}" aria-pressed="${key==='desktop'}">${label}</button>`).join('')}
+   </div>
+   ${formats.map(([key,label,w,h])=>`<figure id="shot-${key}" ${key==='mobile'?'hidden':''}>
+    <a href="${base}-${key}.jpg" target="_blank" rel="noopener noreferrer" aria-label="Увеличить снимок в новой вкладке · ${label}">
+     <img src="${base}-${key}.jpg" width="${w}" height="${h}" alt="${p.title} · ${label}">
+    </a>
+   </figure>`).join('')}
+  </div>`;
+ show(`<div class="case-head"><div class="meta">${p.type}</div><h2>${p.title}</h2><p>${p.desc}</p></div>
+  ${media}
+  <div class="case-story"><article><span>01 / Задача</span><p>${p.task}</p></article><article><span>02 / Решение</span><p>${p.solution}</p></article></div>
+  <div class="case-feature-list" aria-label="Особенности проекта">${p.features.map(x=>'<span>'+x+'</span>').join('')}</div>
+  <div class="case-links">
+   <a class="pill dark case-live" href="${p.live}" target="_blank" rel="noopener noreferrer" aria-label="Открыть сайт ${p.title} в новой вкладке">Открыть сайт <span aria-hidden="true" class="direction-arrow"></span></a>
+   <button class="pill" id="go-contact">Обсудить похожий проект <span aria-hidden="true" class="direction-arrow"></span></button>
+   <p class="notice">${id==='chopa'?'На снимках авторская версия Genesis 0.80.':'Опубликованный сайт может отличаться от снимков.'}</p>
+   <a class="case-source" href="${repo}" target="_blank" rel="noopener noreferrer">Исходный код ↗</a>
+   <a class="case-source" href="${repo}/tree/${p.commit}" target="_blank" rel="noopener noreferrer">Версия снимков ↗</a>
+  </div>`,'case',trigger);
+ const switches=body.querySelectorAll('.case-formats button');
+ for(const control of switches)control.onclick=()=>{
+  for(const item of switches){
+   item.setAttribute('aria-pressed',String(item===control));
+   document.getElementById(item.getAttribute('aria-controls')).hidden=item!==control;
+  }
+ };
+ $('#go-contact').onclick=()=>{lastFocus=null;modal.close();location.hash='contact';requestAnimationFrame(()=>$('#brief').focus({preventScroll:true}))}
+}
+document.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>openProject(b.dataset.project,b));
+document.addEventListener('meadow-case-open',e=>{
+ const trigger=e.target;if(!(trigger instanceof HTMLButtonElement)||!trigger.isConnected||trigger.hidden)return;
+ if(trigger.closest('#meadow-case-controls'))openProject(trigger.dataset.meadowCase,trigger);
+});
+document.addEventListener('click',e=>{const action=e.target.closest?.('[data-studio-open]');if(!action)return;const row=document.getElementById('studio-service-'+action.dataset.studioOpen);if(row){row.open=true;}});
+document.addEventListener('meadow-service-open',e=>{
+ const trigger=e.target;if(!(trigger instanceof HTMLButtonElement)||trigger.hidden||!trigger.closest('#meadow-service-controls')||modal.open)return;
+ const key=trigger.dataset.meadowService, titles={sites:'Сайты и веб-сервисы',motion:'3D и нестандартные проекты'};
+ if(!Object.hasOwn(titles,key))return;
+ const rows=[...document.querySelectorAll('#services [data-service-group="'+key+'"] summary')];
+ if(!rows.length)return;
+ show('<h2>'+titles[key]+'</h2><div class="service-dialog-list"></div><button class="pill dark" id="service-discuss" type="button">Обсудить проект <span aria-hidden="true" class="direction-arrow"></span></button>','service',trigger);
+ const list=body.querySelector('.service-dialog-list');
+ for(const row of rows){
+  const card=document.createElement('article');
+  for(const tag of ['h3','p']){const el=document.createElement(tag);el.textContent=row.querySelector(tag)?.textContent||'';card.append(el)}
+  list.append(card);
+ }
+ body.querySelector('#service-discuss').onclick=()=>{
+  lastFocus=null;modal.close();location.hash='contact';requestAnimationFrame(()=>$('#brief').focus({preventScroll:true}));
+ };
+});
+let draft;
+$('#brief').onclick=()=>{
+ show(`<div class="meta">Бриф проекта</div><h2>Что создаём?</h2>
+  <p>Заполни три поля и сохрани текст для отправки. Данные остаются у тебя.</p>
+  <form id="brief-form">
+   <label>Имя<input name="name" maxlength="100" autocomplete="name" placeholder="Как к тебе обращаться?" required></label>
+   <label>Контакт<input name="contact" maxlength="160" autocomplete="off" placeholder="Telegram или email" required></label>
+   <label>Идея проекта<textarea name="idea" maxlength="3000" rows="4" placeholder="Для кого проект, что он должен делать и когда нужен?" required></textarea></label>
+   <div class="brief-actions">
+    <button class="pill" type="submit">Скопировать бриф</button>
+    <button class="pill dark" type="button" value="download">Скачать .txt</button>
+   </div>
+   <div class="notice" role="status" id="status">Отправка пока не подключена.</div>
+  </form>`);
+ const form=$('#brief-form'),status=$('#status');
+ if(draft)for(const [name,value] of draft)form.elements.namedItem(name).value=value;
+ form.oninput=()=>{draft=new FormData(form);status.textContent=''};
+ function briefText(){
+  const data=new FormData(form);
+  return `Новый проект\nИмя: ${data.get('name')}\nКонтакт: ${data.get('contact')}\nИдея: ${data.get('idea')}`;
+ }
+ form.querySelector('[value=download]').onclick=()=>{
+  if(!form.reportValidity())return;
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([briefText()],{type:'text/plain;charset=utf-8'}));
+  link.download='made-by-chopa-brief.txt';
+  form.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  status.textContent='Бриф готов к сохранению.';
+ };
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const txt=briefText();
+  try{
+   await navigator.clipboard.writeText(txt);
+   status.textContent='Бриф скопирован.';
+  }catch{
+   const output=document.createElement('textarea');
+   output.value=txt;output.readOnly=true;
+   output.setAttribute('aria-label','Текст брифа');
+   status.replaceChildren('Скопируй текст вручную',output);
+   output.select();
+  }
+ };
+};
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('.reveal').forEach(e=>io.observe(e));document.documentElement.classList.add('js')}let scroll=0;function onScroll(){scroll=window.scrollY;header.classList.toggle('scrolled',scroll>35);const p=$('#garden-poster');if(p)p.style.filter='brightness('+Math.max(.15,1-scroll/Math.max(1,innerHeight)*.85)+')'}addEventListener('scroll',onScroll,{passive:true});onScroll();
+})();
+
