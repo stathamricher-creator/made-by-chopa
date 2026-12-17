@@ -201,8 +201,8 @@ html[data-navigation=continuous] #night-sky .lunar-disc{
  width:clamp(168px,min(53vw,30svh),420px);aspect-ratio:1;
  transform:translate(-50%,-50%);pointer-events:none;
  background:
-  url('./assets/moon.webp') center/19% auto no-repeat,
-  radial-gradient(circle closest-side at 53% 47%,#d7efff85 4%,#aacfff54 16%,#729bf735 31%,#427bfa15 59%,transparent 100%);
+  url('./assets/moon.webp') center/21.3% auto no-repeat,
+  radial-gradient(circle closest-side at 53% 47%,#d7efff75 4%,#aacfff42 19%,#729bf729 37%,#427bfa15 59%,transparent 100%);
  opacity:calc(1 - var(--hero-depart,0))
 }
 html[data-navigation=continuous] .celestial-panorama::after{
@@ -219,23 +219,30 @@ html[data-navigation=continuous] .celestial-panorama::after{
  html[data-navigation=continuous] #night-sky .lunar-disc{display:none}
 }
 
-/* The pivot sits at the centre of the 19% disc. Only the glint moves. */
+/* The foreground cirrus crosses the lower lunar limb, with a soft
+   shoulder of scattered light on the illuminated side. */
+html[data-navigation=continuous] .lunar-disc::before{
+ content:"";position:absolute;inset:23% -20% 17%;
+ background:
+  url('./assets/veil.webp') 66% 45% / 180% 92% no-repeat,
+  url('./assets/veil.webp') 59% 57% / 143% 68% no-repeat,
+  radial-gradient(ellipse 29% 14% at 48% 54%,#526fac80,transparent);
+ -webkit-mask-image:radial-gradient(ellipse closest-side,#000 38%,transparent);
+ mask-image:radial-gradient(ellipse closest-side,#000 38%,transparent)
+}
+html[data-navigation=continuous] .lunar-disc::after{
+ content:"";position:absolute;inset:31%;
+ background:radial-gradient(circle closest-side at 53% 45%,#7194cc33,#5476b249 52%,transparent 86%)
+}
 @media(prefers-reduced-motion:no-preference) and (min-height:536px){
- html[data-navigation=continuous]:not([data-motion=paused]) .lunar-disc::after{
-  content:"";position:absolute;width:24%;height:24%;left:38%;top:28.7%;
-  transform-origin:50% 88.75%;opacity:0;
-  background:
-   radial-gradient(ellipse 50% 2.7%,white,transparent),
-   radial-gradient(ellipse 2.7% 41%,white,transparent),
-   radial-gradient(circle closest-side,#fff 3%,#deffffda 8%,#91d5ff78 24%,transparent 80%);
-  animation:lunar-glint 15s 2.2s ease-in-out infinite
+ html[data-navigation=continuous]:not([data-motion=paused]) .lunar-disc::before{
+  animation:lunar-cirrus 19s ease-in-out infinite alternate
  }
- @keyframes lunar-glint{
-  0%,16%,100%{opacity:0}
-  0%{transform:rotate(8deg)}
-  8%{opacity:1}
-  16%,100%{transform:rotate(85deg)}
- }
+ html[data-navigation=continuous] body:has(#modal[open]) #night-sky .lunar-disc::before{animation-play-state:paused}
+}
+@keyframes lunar-cirrus{
+ from{transform:translate3d(-6%,2%,0) rotate(-5deg)}
+ to{transform:translate3d(7%,-3%,0) rotate(-5deg)}
 }
 
 /* A translucent near cloud drifts separately from the fixed stars. */
