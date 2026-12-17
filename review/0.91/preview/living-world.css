@@ -203,7 +203,7 @@ html[data-navigation=continuous] #night-sky .lunar-disc{
  background:
   url('./assets/moon.webp') center/21.3% auto no-repeat,
   radial-gradient(circle closest-side at 53% 47%,#d7efff75 4%,#aacfff42 19%,#729bf729 37%,#427bfa15 59%,transparent 100%);
- opacity:calc(1 - var(--hero-depart,0))
+ opacity:calc((1 - var(--hero-depart,0)) * (1 - .17 * var(--cover,0)))
 }
 html[data-navigation=continuous] .celestial-panorama::after{
  content:"";position:absolute;inset:0;pointer-events:none;
@@ -234,15 +234,10 @@ html[data-navigation=continuous] .lunar-disc::after{
  content:"";position:absolute;inset:31%;
  background:radial-gradient(circle closest-side at 53% 45%,#7194cc33,#5476b249 52%,transparent 86%)
 }
-@media(prefers-reduced-motion:no-preference) and (min-height:536px){
- html[data-navigation=continuous]:not([data-motion=paused]) .lunar-disc::before{
-  animation:lunar-cirrus 19s ease-in-out infinite alternate
- }
- html[data-navigation=continuous] body:has(#modal[open]) #night-sky .lunar-disc::before{animation-play-state:paused}
-}
-@keyframes lunar-cirrus{
- from{transform:translate3d(-6%,2%,0) rotate(-5deg)}
- to{transform:translate3d(7%,-3%,0) rotate(-5deg)}
+/* Keep the veil static until the scene clock starts, including reduced motion. */
+html[data-navigation=continuous] #night-sky .lunar-disc::before{
+ transform:translate3d(calc(.5% + 6.5% * var(--cirrus,-1)),calc(-.5% - 2.5% * var(--cirrus,-1)),0) rotate(-5deg);
+ opacity:calc(.72 + .28 * var(--cover,0))
 }
 
 /* A translucent near cloud drifts separately from the fixed stars. */

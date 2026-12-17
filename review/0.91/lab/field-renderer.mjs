@@ -1,9 +1,9 @@
 // Field Lab: shared GLSL ES 3.00 shaders and instanced WebGL2 renderer.
-import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs?v=0914';
+import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs?v=0915';
 import {createInstallationRenderer} from './installation-renderer.mjs?v=0910';
 import {motionEnvelope,localEnvelope,plantEnvelopes,planeSupports} from './field-frustum.mjs?v=0892';
-import {createPollen} from './pollen.mjs?v=0900';
-import {createMeadow} from './meadow.mjs?v=0910';
+import {createPollen} from './pollen.mjs?v=0915';
+import {createMeadow} from './meadow.mjs?v=0915';
 import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,studioAssembly} from './field-layout.mjs?v=0910';
 
 /* Physical editorial installations. Same projection, depth buffer, ground and
@@ -241,7 +241,7 @@ export function createRenderer(canvas,groups,meshFactory){
  const v=shader(gl.VERTEX_SHADER,VERTEX),f=shader(gl.FRAGMENT_SHADER,FRAGMENT),prog=gl.createProgram();
  gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);gl.deleteShader(v);gl.deleteShader(f);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
- gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uCameraTrig','uCullNorm','uTime','uSprite','uSpecies','uLight','uMoon','uSpill','uExhibitLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uPassage','uMeadowWake','uCull','uBotanical','uArtFinish','uCachedMotion'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+ gl.useProgram(prog);const u=Object.fromEntries(['uCamera','uOptics','uCameraTrig','uCullNorm','uTime','uSprite','uSpecies','uLight','uMoon','uMoonCover','uSpill','uExhibitLight','uTransmission','uOcclusion','uInteraction','uNeon','uRipple','uRipple2','uSceneFlow','uPassage','uMeadowWake','uCull','uBotanical','uArtFinish','uCachedMotion'].map(k=>[k,gl.getUniformLocation(prog,k)]));
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
  const terrainLast=new URLSearchParams(location.search).get('terrainLast')!=='0';
  const resources=[],batch=[],geometryBuffers=new WeakMap();let allocatedBuffers=0,cullScans=0,instanceUploads=0;
@@ -491,10 +491,12 @@ export function createRenderer(canvas,groups,meshFactory){
   const pass=optics.passage;
   const accent=gallery>=0?galleryArt(gallery).accent:null;
   const exhibitLight=b?[b.x,b.bottom+b.height*.48,b.z-.15,rise*(.88+.52*(pass?.flare??0))]:installation?[0,cinematicHeight(0,10.8)+1.2,10.8,rise*(.42+.18*Math.sin(Math.PI*rise))]:[0,0,0,0];
+  const moonLight=optics.artFinish&&optics.botanical?(optics.moonLight??1):0;
+  const moonCover=optics.moonCover??0;
   let groundTriangles=0;
   // Draw opaque terrain after opaque flowers; their existing depth rejects hidden ground fragments.
   // Diagnostic legacy ordering is retained for fixed-frame A/B testing.
-  if(!terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
+  if(!terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight,moonLight,moonCover)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
   let boardTriangles=0;
   if(rise>.003&&!boardsFailed){
    try{
@@ -537,11 +539,12 @@ export function createRenderer(canvas,groups,meshFactory){
   const lunarX=.44/ox,lunarY=(optics.moonY??.61)/oy;
   const invLength=1/Math.hypot(lunarX,lunarY,1);
   gl.uniform4f(u.uMoon,lunarX*invLength,(lunarY*cc+ss)*invLength,
-   (cc-lunarY*ss)*invLength,optics.artFinish&&optics.botanical?(optics.moonLight??1):0);
+   (cc-lunarY*ss)*invLength,moonLight);
+  gl.uniform1f(u.uMoonCover,moonCover);
   let lastMotion=-1,lastSprite=-1,lastSpecies=-1;
   for(const b of batch){const a=b.active,n=b.visibleCount;if(!n)continue;gl.bindVertexArray(a.vao);const motion=motionProgram&&a.motionVao?1:0,sprite=a.sprite?1:0;if(motion!==lastMotion){gl.uniform1i(u.uCachedMotion,motion);lastMotion=motion;}if(sprite!==lastSprite){gl.uniform1i(u.uSprite,sprite);lastSprite=sprite;}if(a.species!==lastSpecies){gl.uniform1f(u.uSpecies,a.species);lastSpecies=a.species;}gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
   gl.bindVertexArray(null);
-  if(terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
+  if(terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight,moonLight,moonCover)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
   if(optical)finishPost(strength,contact,cam,neon,optics);if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(++drawCount===1||(gpuTimer&&drawCount%120===0)){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {envelope,cpuSubmitMs:performance.now()-cpuStart,gpuMs,cullScans,instanceUploads,motionInstances,motionEnabled:!!motionProgram,boardRebuilds:(boards?.rebuilds??0)+(installations?.builds??0),calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,haloPixels:optical?post.bw*post.bh:0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!(boards||installations),exhibitTextureReady:boardTriangles>0&&gallery>=0&&!!installations?.ready,boardsFailed};
  }
