@@ -1,4 +1,4 @@
-import {WIND,MIST} from './weather.mjs?v=0900';
+import {WIND,MIST,MOONLIGHT} from './weather.mjs?v=0915';
 // Shared by transform feedback and the vertex fallback. A tapered front
 // bends stems away from the flight path and lights their crowns together.
 const PASSAGE = `
@@ -178,15 +178,18 @@ in float vDepth;flat in float vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,
 uniform bool uSprite,uBotanical,uArtFinish;uniform float uSpecies;
 uniform vec3 uLight;
 uniform vec4 uMoon;
+uniform float uMoonCover;
 uniform vec4 uExhibitLight;
 uniform vec3 uSpill;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
 ${MIST}
+${MOONLIGHT}
 vec3 tint(float c){return mix(vec3(.025,.085,.54),vec3(.035,.30,.80),c/3.);}
 vec3 emissionTint(float c,float phase){return mix(vec3(.035,.18,.79),vec3(.10,.51,.91),.25+.18*c+.08*sin(phase));}
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
 void main(){
+ float gap=uMoon.w>0.?moonWindow(vWorld,uTime)*(1.-.33*uMoonCover):1.;
  vec3 color=tint(vColor);vec3 neon=emissionTint(vColor,vPhase);
  float iris=0.,frost=0.;
  if(uBotanical&&!uSprite&&vType<.5&&vDepth<18.){
@@ -298,12 +301,14 @@ void main(){
      float halfDot=max(0.,dot(n,normalize(view+uMoon.xyz)));
      float lobe=halfDot*halfDot;
      lobe*=lobe;lobe*=lobe;lobe*=lobe;
-     float luminance=close*uMoon.w;
+     float luminance=close*uMoon.w*(.34+1.04*gap);
      float silver=(.12+.32*thin)*back+.10*max(0.,moonFacing);
      float sheenMoon=lobe*(.18+.65*lobe*lobe)*(.67+.33*fiber);
-     color*=1.-luminance*(.12+.21*(1.-outer)+.08*thickness);
+     color*=1.-close*uMoon.w*(.12+.21*(1.-outer)+.08*thickness);
      color+=luminance*(vec3(.23,.59,.97)*silver*(.32+.68*outer)
                      +vec3(.65,.87,1.)*sheenMoon);
+     // A silver edge appears on the lit side of the rolled petal.
+     color+=vec3(.23,.36,.41)*lip*gap*gap*close*uMoon.w*(.38+.62*abs(moonFacing));
      // A lens attached to the petal's own surface, lit from the same
      // direction as the blades. Attenuate below a pixel to avoid sparkle.
      float code=vType*32.;
@@ -429,9 +434,10 @@ void main(){
    float ridge=smoothstep(6.,23.,vDepth)*(1.-smoothstep(36.,76.,vDepth));
    float mist=smoothstep(14.,55.,vDepth);
    color*=1.-uMoon.w*.19*ridge*(1.-shaft);
-   color+=uMoon.w*(vec3(.053,.108,.16)*shaft*ridge+vec3(.064,.112,.175)*mist*(.26+.74*shaft));
+   color+=uMoon.w*(.48+.85*gap)*(vec3(.053,.108,.16)*shaft*ridge+vec3(.064,.112,.175)*mist*(.26+.74*shaft));
   }
   color=valleyMist(color,vWorld,vDepth,uTime);
+  if(uMoon.w>0.)color=moonWash(color,uMoon.w,gap,vDepth);
   float veil=smoothstep(13.,42.,vDepth)*(1.-smoothstep(42.,86.,vDepth));
   color+=vec3(.023,.043,.095)*veil*(.80+.13*sin(vWorld.z*.19+sin(vWorld.x*.21)*1.6));
  }

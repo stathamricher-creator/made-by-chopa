@@ -1,4 +1,4 @@
-import {WIND} from './weather.mjs?v=0900';
+import {WIND} from './weather.mjs?v=0915';
 // Depth-tested luminous pollen; one small draw, no per-frame buffer allocation.
 const VS=`#version 300 es
 precision highp float;

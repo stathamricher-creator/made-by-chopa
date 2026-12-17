@@ -8,6 +8,21 @@ vec2 windFront(vec2 xz,float t){
  return vec2(crest,sin(front+.82*beat+.34*sin(t*.61+xz.y*.16)));
 }`;
 
+// Soft cloud shadows in field coordinates, shared by petals, haze and soil.
+// The two moving bands break up the shadow edge without a noise texture.
+export const MOONLIGHT=`
+float moonWindow(vec3 world,float t){
+ vec2 p=world.xz+world.y*vec2(.18,.42);
+ float fold=sin(dot(p,vec2(.49,.81))-t*.21);
+ float gap=sin(dot(p,vec2(.94,-.63))-t*.46+.78*fold+1.6);
+ return smoothstep(-.74,.81,gap+.35*fold);
+}
+vec3 moonWash(vec3 rgb,float light,float gap,float depth){
+ float fade=light*(1.-smoothstep(24.,62.,depth));
+ vec3 shade=vec3(.69,.72,.83),silver=vec3(1.09,1.12,1.10);
+ return rgb*mix(vec3(1.),mix(shade,silver,gap),fade);
+}`;
+
 export const MIST=`
 vec3 valleyMist(vec3 rgb,vec3 world,float depth,float t){
  if(depth<7.||depth>74.)return rgb;
