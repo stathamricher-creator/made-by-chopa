@@ -2,6 +2,7 @@
 import {VERTEX,FRAGMENT,MOTION_VERTEX} from './field-shaders.mjs?v=0915';
 import {createInstallationRenderer} from './installation-renderer.mjs?v=0910';
 import {motionEnvelope,localEnvelope,plantEnvelopes,planeSupports} from './field-frustum.mjs?v=0892';
+import {createPetalFlight} from './petal-flight.mjs?v=0916';
 import {createPollen} from './pollen.mjs?v=0915';
 import {createMeadow} from './meadow.mjs?v=0915';
 import {cinematicHeight,meadowBoards,meadowExhibit,processStations,galleryArt,studioAssembly} from './field-layout.mjs?v=0910';
@@ -304,6 +305,7 @@ export function createRenderer(canvas,groups,meshFactory){
 
  // Bounded, half-resolution, separable highlight bloom. Scene is RGBA8,
  // not HDR; preserve transparent background and the opaque petal detail.
+ let petals=null,petalsFailed=false;
  let post=null,postFailed=false,pollen=null,pollenFailed=false,meadow=null,meadowFailed=false,boards=null,installations=null,boardsFailed=false;
  const maxTextureSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);let opticalPrograms=null,drawCount=0;
  const fullscreen=`#version 300 es
@@ -361,9 +363,9 @@ export function createRenderer(canvas,groups,meshFactory){
  vec3 lit=c.rgb*(1.-shade*vec3(.87,.92,1.));
  vec3 rgb=lit+g*(1.-lit)*(.36+.64*(1.-c.a));
  outColor=vec4(min(rgb*exposure,vec3(a)),a);}`;
- function postProgram(fragment){
+ function linkProgram(fragment,vertex=fullscreen){
   const p=gl.createProgram();let vs,fs;
-  try{vs=shader(gl.VERTEX_SHADER,fullscreen);fs=shader(gl.FRAGMENT_SHADER,fragment);gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
+  try{vs=shader(gl.VERTEX_SHADER,vertex);fs=shader(gl.FRAGMENT_SHADER,fragment);gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
   catch(e){gl.deleteProgram(p);throw e}
   finally{if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs)}
  }
@@ -380,7 +382,7 @@ export function createRenderer(canvas,groups,meshFactory){
   const divisor=compact?3:2;
   freePost();post={w,h,compact,bw:Math.max(1,Math.ceil(w/divisor)),bh:Math.max(1,Math.ceil(h/divisor)),targets:[]};
   try{
-   if(!opticalPrograms){const blurProgram=postProgram(blur);try{const compProgram=postProgram(composite);opticalPrograms={blur:blurProgram,comp:compProgram,vao:gl.createVertexArray()};opticalPrograms.bu=Object.fromEntries(['source','stepUV','extract'].map(k=>[k,gl.getUniformLocation(blurProgram,k)]));opticalPrograms.cu=Object.fromEntries(['scene','halo','strength','depthMap','contact','pixelSize','focal','glowTint','exposure','economy','waveA','waveB'].map(k=>[k,gl.getUniformLocation(compProgram,k)]));}catch(e){gl.deleteProgram(blurProgram);throw e}}
+   if(!opticalPrograms){const blurProgram=linkProgram(blur);try{const compProgram=linkProgram(composite);opticalPrograms={blur:blurProgram,comp:compProgram,vao:gl.createVertexArray()};opticalPrograms.bu=Object.fromEntries(['source','stepUV','extract'].map(k=>[k,gl.getUniformLocation(blurProgram,k)]));opticalPrograms.cu=Object.fromEntries(['scene','halo','strength','depthMap','contact','pixelSize','focal','glowTint','exposure','economy','waveA','waveB'].map(k=>[k,gl.getUniformLocation(compProgram,k)]));}catch(e){gl.deleteProgram(blurProgram);throw e}}
    Object.assign(post,opticalPrograms);
    function target(tw,th,depth){
     const t={tex:gl.createTexture(),fbo:gl.createFramebuffer()};post.targets.push(t);
@@ -545,10 +547,16 @@ export function createRenderer(canvas,groups,meshFactory){
   for(const b of batch){const a=b.active,n=b.visibleCount;if(!n)continue;gl.bindVertexArray(a.vao);const motion=motionProgram&&a.motionVao?1:0,sprite=a.sprite?1:0;if(motion!==lastMotion){gl.uniform1i(u.uCachedMotion,motion);lastMotion=motion;}if(sprite!==lastSprite){gl.uniform1i(u.uSprite,sprite);lastSprite=sprite;}if(a.species!==lastSpecies){gl.uniform1f(u.uSpecies,a.species);lastSpecies=a.species;}gl.drawElementsInstanced(gl.TRIANGLES,a.count,gl.UNSIGNED_SHORT,0,n);calls++;submitted+=n;submittedTriangles+=a.count/3*n;}
   gl.bindVertexArray(null);
   if(terrainLast){if(optics.terrain&&!meadowFailed){try{meadow??=createMeadow(gl,shader);groundTriangles=meadow.draw(cam,time,neon,exhibitLight,moonLight,moonCover)}catch(e){meadow?.dispose();meadow=null;meadowFailed=true}}}
+  if(moonLight>0&&pollenAmount>0&&!petalsFailed){
+   try{
+    petals??=createPetalFlight(gl,linkProgram);
+    petals.draw(cam,time,moonLight*.96,moonCover);
+   }catch(e){petals?.dispose();petals=null;petalsFailed=true;console.warn('Petal flight disabled',e)}
+  }
   if(pollenAmount>0&&!pollenFailed){try{pollen??=createPollen(gl,shader);pollen.draw(cam,time,pollenAmount,optics.meadowWake||[0,0])}catch{pollen?.dispose();pollen=null;pollenFailed=true}}
   if(optical)finishPost(strength,contact,cam,neon,optics);if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(++drawCount===1||(gpuTimer&&drawCount%120===0)){const err=gl.getError();if(err!==gl.NO_ERROR)throw Error('WebGL error '+err);}return {envelope,cpuSubmitMs:performance.now()-cpuStart,gpuMs,cullScans,instanceUploads,motionInstances,motionEnabled:!!motionProgram,boardRebuilds:(boards?.rebuilds??0)+(installations?.builds??0),calls,triangles,instances,submitted,submittedTriangles,cpuCull,cullCacheReuse:cacheReuse,allocatedBuffers,bloom:!!optical&&strength>0,contact:!!optical&&contact>0,postCalls:optical?(strength>0?3:1):0,haloPixels:optical?post.bw*post.bh:0,pollen:!!pollen&&pollenAmount>0?180:0,groundTriangles,boardTriangles,boardsReady:!!(boards||installations),exhibitTextureReady:boardTriangles>0&&gallery>=0&&!!installations?.ready,boardsFailed};
  }
  function warmCases(screenLimit){if(gl.isContextLost()||boardsFailed)return true;try{installations??=createInstallationRenderer(gl,shader);return installations.warmOne(screenLimit);}catch{return true;}}
- function dispose(){if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(pendingQuery){gl.deleteQuery(pendingQuery);pendingQuery=null;}installations?.dispose();installations=null;boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}if(motionProgram)gl.deleteProgram(motionProgram);if(feedback)gl.deleteTransformFeedback(feedback);gl.deleteProgram(prog)}
+ function dispose(){if(queryActive){gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);queryActive=false;}if(pendingQuery){gl.deleteQuery(pendingQuery);pendingQuery=null;}installations?.dispose();installations=null;boards?.dispose();boards=null;meadow?.dispose();meadow=null;pollen?.dispose();pollen=null;petals?.dispose();petals=null;freePost();if(opticalPrograms){gl.deleteProgram(opticalPrograms.blur);gl.deleteProgram(opticalPrograms.comp);gl.deleteVertexArray(opticalPrograms.vao);opticalPrograms=null}for(const [kind,obj] of resources){if(kind==='vao')gl.deleteVertexArray(obj);else gl.deleteBuffer(obj)}if(motionProgram)gl.deleteProgram(motionProgram);if(feedback)gl.deleteTransformFeedback(feedback);gl.deleteProgram(prog)}
  return {draw,dispose,warmCases};
 }
