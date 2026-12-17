@@ -1,12 +1,39 @@
 const $=s=>document.querySelector(s);
 const menu=$('#menu-toggle'),nav=$('#site-nav'),motion=$('#motion-control');
+const navMotion=$('.nav-motion'),locationLabel=$('.nav-location');
 if(menu&&nav){
- const close=()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰';menu.setAttribute('aria-label','Открыть меню')};
- menu.hidden=false;menu.addEventListener('click',()=>{if(nav.classList.contains('open'))close();else{nav.classList.add('open');menu.setAttribute('aria-expanded','true');menu.textContent='×';menu.setAttribute('aria-label','Закрыть меню')}});
- nav.addEventListener('click',e=>{if(e.target.closest('a'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){close();menu.focus()}});
- document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))close()});matchMedia('(min-width:701px)').addEventListener?.('change',close);
+ const desktop=matchMedia('(min-width:701px)');
+ const setMenu=open=>{
+  if(nav.classList.contains('open')===open)return;
+  nav.classList.toggle('open',open);
+  menu.setAttribute('aria-expanded',String(open));
+  menu.textContent=open?'×':'☰';
+  menu.setAttribute('aria-label',open?'Закрыть меню':'Открыть меню');
+  if(open)nav.scrollTop=0;
+ };
+ const close=()=>setMenu(false);
+ menu.hidden=false;
+ menu.addEventListener('click',()=>setMenu(!nav.classList.contains('open')));
+ nav.addEventListener('click',e=>{if(e.target.closest('a'))close()});
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&nav.classList.contains('open')){close();menu.focus({preventScroll:true})}
+ });
+ const outside=e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))close()};
+ document.addEventListener('pointerdown',outside);
+ document.addEventListener('focusin',outside);
+ desktop.addEventListener?.('change',close);
  const links=[...nav.querySelectorAll('a[href^="#"]')],progress=$('#header .reading-progress');
  let raf=0,current;
+ function followLink(){
+  const link=links.find(a=>a.hash===current);
+  if(locationLabel)locationLabel.textContent=link?.classList.contains('pill')?'Контакты':link?.textContent||'';
+  if(!desktop.matches)return;
+  if(!link||link.classList.contains('pill')){nav.style.setProperty('--nav-on','0');return}
+  nav.style.setProperty('--nav-x',link.offsetLeft+'px');
+  nav.style.setProperty('--nav-width',link.offsetWidth+'px');
+  nav.style.setProperty('--nav-on','1');
+ }
+ if(typeof ResizeObserver==='function')new ResizeObserver(followLink).observe(nav);
  function update(){
   raf=0;
   if(document.documentElement.dataset.navigation==='stage')return;
@@ -24,12 +51,44 @@ if(menu&&nav){
    if(a.hash===active)a.setAttribute('aria-current','location');
    else a.removeAttribute('aria-current');
   }
+  followLink();
  }
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(update)};
  for(const event of ['scroll','resize','scene-layout-change'])addEventListener(event,schedule,{passive:true});
  update();
 }
-if(motion){motion.hidden=false;let paused=false;const apply=()=>{document.documentElement.dataset.motion=paused?'paused':'auto';motion.setAttribute('aria-pressed',String(paused));motion.textContent=paused?'Возобновить графику':'Остановить графику';dispatchEvent(new Event('scene-motion-change'))};motion.addEventListener('click',()=>{paused=!paused;apply()});apply()}
+if(motion){
+ motion.hidden=false;
+ let paused=false;
+ function apply(){
+  document.documentElement.dataset.motion=paused?'paused':'auto';
+  motion.setAttribute('aria-pressed',String(paused));
+  motion.textContent=paused?'Возобновить графику':'Остановить графику';
+  navMotion?.setAttribute('aria-checked',String(!paused));
+  dispatchEvent(new Event('scene-motion-change'));
+ }
+ function toggle(){
+  // The static cards and cinematic installations have different heights.
+  // Keep the same point in the visible case or chapter under the reader.
+  const native=document.documentElement.dataset.navigation==='continuous';
+  const y=innerHeight*.45;
+  const anchor=native&&[...document.querySelectorAll('#works [data-gallery],main>section,footer')]
+   .filter(el=>{const r=el.getBoundingClientRect();return r.top<=y&&r.bottom>y})
+   .at(-1);
+  const old=anchor&&anchor.getBoundingClientRect();
+  const bottom=native&&innerHeight+scrollY>=document.documentElement.scrollHeight-2;
+  paused=!paused;apply();
+  if(bottom)scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});
+  else if(old){
+   const next=anchor.getBoundingClientRect();
+   const shift=next.top+next.height*((y-old.top)/old.height)-y;
+   if(Math.abs(shift)>1)scrollBy({top:shift,behavior:'instant'});
+  }
+ }
+ motion.addEventListener('click',toggle);
+ if(navMotion){navMotion.hidden=false;navMotion.addEventListener('click',toggle)}
+ apply();
+}
 for(const link of document.querySelectorAll('.service-more a'))link.addEventListener('click',()=>{const detail=link.closest('details');if(detail)detail.open=false});
 
 // Scroll-bound choreography; no perpetual animation loop after the garden stops.
