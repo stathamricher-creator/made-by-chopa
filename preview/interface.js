@@ -8,12 +8,13 @@ function openProject(id,trigger){
  if(!Object.hasOwn(projects,id))return;const p=projects[id];
  const repo=p.repo?'https://github.com/'+p.repo:'';
  const base='./assets/cases/'+(p.asset||id);
+ const initialFormat=matchMedia('(max-width:600px)').matches?'mobile':'desktop';
  const formats=[['desktop','Компьютер',1440,p.desktopHeight||900],['mobile','Телефон',390,844]];
  const media=`<div class="case-detail">
    <div class="case-formats" role="group" aria-label="Версия сайта">
-    ${formats.map(([key,label])=>`<button type="button" aria-controls="shot-${key}" aria-pressed="${key==='desktop'}">${label}</button>`).join('')}
+    ${formats.map(([key,label])=>`<button type="button" aria-controls="shot-${key}" aria-pressed="${key===initialFormat}">${label}</button>`).join('')}
    </div>
-   ${formats.map(([key,label,w,h])=>`<figure id="shot-${key}" ${key==='mobile'?'hidden':''}>
+   ${formats.map(([key,label,w,h])=>`<figure id="shot-${key}" ${key!==initialFormat?'hidden':''}>
     <a href="${base}-${key}.jpg" target="_blank" rel="noopener noreferrer" aria-label="Увеличить снимок в новой вкладке · ${label}">
      <img src="${base}-${key}.jpg" width="${w}" height="${h}" alt="${p.title} · ${label}">
     </a>
