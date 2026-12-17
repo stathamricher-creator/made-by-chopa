@@ -1,3 +1,4 @@
+import {MIST} from './weather.mjs?v=0900';
 // A continuous world-space meadow surface. Indexed static geometry and procedural
 // material; no texture download, no CPU work per frame. The plant roots use the same height.
 import {cinematicHeight} from './field-layout.mjs?v=0892';
@@ -15,6 +16,7 @@ const FS=`#version 300 es
 precision highp float;
 in vec3 world;in float depth;
 uniform float time,amount;uniform vec4 exhibitLight;out vec4 outColor;
+${MIST}
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void main(){
@@ -40,7 +42,7 @@ void main(){
  col+=vec3(.014,.047,.124)*foreground*grain*(1.-broad);
  float veil=smoothstep(13.,42.,depth)*(1.-smoothstep(42.,86.,depth));
  col+=vec3(.023,.043,.095)*veil*(.67+.26*basin);
- outColor=vec4(col,1.);
+ outColor=vec4(valleyMist(col,world,depth,time),1.);
 }`;
 export function createMeadow(gl,compile){
  const program=gl.createProgram(),vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();

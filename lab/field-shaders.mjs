@@ -1,3 +1,4 @@
+import {WIND,MIST} from './weather.mjs?v=0900';
 // Shared by transform feedback and the vertex fallback. A tapered front
 // bends stems away from the flight path and lights their crowns together.
 const PASSAGE = `
@@ -38,6 +39,7 @@ uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
 uniform bool uSprite,uCull,uArtFinish;
+${WIND}
 out vec3 vNormal,vView,vWorld;
 out vec2 vUV;
 out float vDepth;flat out float vType,vColor,vAge,vPhase,vRipple,vResponse,vTwist,vFlow;
@@ -59,12 +61,13 @@ void main(){
  float gust,wave,local,proximity,wind,side,response,twist,cachedBreath;mat2 spin,tilt,yaw,bend;float elastic;
  if(uCachedMotion){wind=aMotion0.x;side=aMotion0.y;response=aMotion0.z;twist=aMotion0.w;gust=aMotion1.x;local=aMotion1.y;proximity=aMotion1.z;wave=aMotion1.w;cachedBreath=aMotion2.x;vFlow=aMotion2.y;vRipple=aMotion2.z;vResponse=response;vTwist=twist;spin=mat2(aMotion3.x,aMotion3.y,-aMotion3.y,aMotion3.x);bend=mat2(aMotion3.z,aMotion3.w,-aMotion3.w,aMotion3.z);tilt=mat2(aMotion4.x,aMotion4.y,-aMotion4.y,aMotion4.x);yaw=mat2(aMotion4.z,aMotion4.w,-aMotion4.w,aMotion4.z);elastic=aMotion2.w;}else{
  // Two travelling gust fronts, slow coherent wind and independent local flutter.
- gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
- wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25+(gust-.5)*.64);
+ vec2 front=windFront(aOrigin.xz,uTime);
+ gust=front.x;
+ wave=front.y;
  local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
  proximity=1.-smoothstep(8.,24.,aOrigin.z);
- wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
- side=(.022+.026*proximity)*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
+ wind=(.026+.093*gust+.074*proximity*gust)*wave+(.012+.018*proximity)*local;
+ side=(.022+.026*proximity)*(.68*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30)+.32*wave);
  vec3 origin=aOrigin.xyz+vec3(0.,aOrigin.w*.85,0.)-uCamera;
  float depth=origin.y*sp+origin.z*cp;
  vec2 screen=vec2(origin.x*uOptics.x,(origin.y*cp-origin.z*sp)*uOptics.y)/max(depth,.2);
@@ -164,6 +167,7 @@ uniform vec4 uExhibitLight;
 uniform vec3 uSpill;
 uniform float uTransmission,uOcclusion,uNeon,uTime;
 out vec4 outColor;
+${MIST}
 vec3 tint(float c){return mix(vec3(.025,.085,.54),vec3(.035,.30,.80),c/3.);}
 vec3 emissionTint(float c,float phase){return mix(vec3(.035,.18,.79),vec3(.10,.51,.91),.25+.18*c+.08*sin(phase));}
 float petals(float s){if(s<.5)return 5.;if(s<1.5)return 6.;if(s<2.5)return 5.;if(s<3.5)return 7.;if(s<4.5)return 6.;return 8.;}
@@ -257,6 +261,10 @@ void main(){
      color*=1.-close*relief*(.13*(1.-fiber)+.048*(1.-filament));
      color+=close*relief*thread*(keel*.18+feather*(.022+.08*sheen)+filament*.014);
      color+=close*(pearl*sheen+thread*rim*(.19+.24*thin)+vec3(.04,.24,.57)*through*(.34+.42*tip));
+     // Dim the overlap where a cupped petal tucks under its neighbour.
+     float overlap=smoothstep(.28,.92,across)*(1.-smoothstep(.24,.84,u));
+     color*=1.-close*overlap*(.31+.18*(1.-lunar));
+     color+=close*relief*thread*(.053*feather+.042*keel)*outer;
      // Cool light reflected by the white heart, strongest under the anthers.
      float throat=1.-smoothstep(0.,.29,u);
      color+=close*throat*mix(vec3(.20,.35,.79),vec3(.43,.64,1.),fiber)*(.49+.23*diff);
@@ -396,7 +404,7 @@ void main(){
    color*=1.-uMoon.w*.19*ridge*(1.-shaft);
    color+=uMoon.w*(vec3(.055,.122,.19)*shaft*ridge+vec3(.075,.132,.21)*mist*(.26+.74*shaft));
   }
-  // A low band of blue hour haze hangs over the middle ridge.
+  color=valleyMist(color,vWorld,vDepth,uTime);
   float veil=smoothstep(13.,42.,vDepth)*(1.-smoothstep(42.,86.,vDepth));
   color+=vec3(.023,.043,.095)*veil*(.80+.13*sin(vWorld.z*.19+sin(vWorld.x*.21)*1.6));
  }
@@ -426,17 +434,19 @@ uniform vec4 uRipple,uRipple2; // origin in NDC, age, strength
 uniform float uSpecies;
 uniform vec3 uInteraction; // normalized screen coordinates, smoothly decaying strength
 uniform bool uSprite,uCull,uArtFinish;
+${WIND}
 out vec4 tfMotion0,tfMotion1,tfMotion2,tfMotion3,tfMotion4;
 float vRipple,vResponse,vTwist,vFlow;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  // Two travelling gust fronts, slow coherent wind and independent local flutter.
- float gust=.5+.5*sin(uTime*.49-aOrigin.z*.20+aOrigin.x*.09);
- float wave=sin(uTime*.91-aOrigin.z*.44+aOrigin.x*.25+(gust-.5)*.64);
+ vec2 front=windFront(aOrigin.xz,uTime);
+ float gust=front.x;
+ float wave=front.y;
  float local=sin(uTime*1.72+aPose.z+aOrigin.x*.16);
  float proximity=1.-smoothstep(8.,24.,aOrigin.z);
- float wind=(.035+.065*gust*gust+.075*proximity*gust)*wave+(.022+.026*proximity)*local;
- float side=(.022+.026*proximity)*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30);
+ float wind=(.026+.093*gust+.074*proximity*gust)*wave+(.012+.018*proximity)*local;
+ float side=(.022+.026*proximity)*(.68*sin(uTime*.64-aOrigin.z*.31+aPose.z*.30)+.32*wave);
  float cp=uCameraTrig.x,sp=uCameraTrig.y;
  vec3 origin=aOrigin.xyz+vec3(0.,aOrigin.w*.85,0.)-uCamera;
  float depth=origin.y*sp+origin.z*cp;

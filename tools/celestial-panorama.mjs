@@ -26,6 +26,21 @@ function clouds(x,y,layers){
  }
  return value;
 }
+// node tools/celestial-panorama.mjs --veil | ffmpeg -y -f rawvideo -pix_fmt rgba -s 960x400 -i - -frames:v 1 -c:v libwebp -quality 83 preview/assets/veil.webp
+if(process.argv.includes('--veil')){
+ const w=960,h=400,rgba=Buffer.alloc(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=x/w,v=y/h,i=(x+w*y)*4;
+  const warp=clouds(u*4,v*3,5);
+  const height=v-.5-.14*Math.sin(7*u+.14)-.21*warp;
+  const filaments=clouds(u*8+9,height*9+warp,6);
+  const density=gaussian(height*5.7)*clamp(.24+filaments)*Math.sin(Math.PI*v)**2;
+  const violet=.5+.5*Math.sin(6*u+warp*2);
+  rgba[i]=66+94*violet;rgba[i+1]=172-57*violet;rgba[i+2]=255;
+  rgba[i+3]=Math.round(155*density);
+ }
+ process.stdout.write(rgba);
+}else{
 const axis=u=>.375-.106*Math.sin(u*6.28-1.3)+.135*Math.sin(u*6.28+.5)-.12*Math.sin(u*10.4-1.25);
 for(let y=0;y<height;y++)for(let x=0;x<width;x++){
  const i=3*(y*width+x),u=x/width,v=y/height;
@@ -83,3 +98,5 @@ const output=Buffer.allocUnsafe(pixel.length);
 for(let i=0;i<output.length;i++)output[i]=Math.round(Math.min(255,Math.max(0,pixel[i])));
 process.stdout.write('P6\n'+width+' '+height+'\n255\n');
 process.stdout.write(output);
+
+}

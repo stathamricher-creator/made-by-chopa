@@ -232,3 +232,20 @@ html[data-navigation=continuous] .celestial-panorama::after{
   16%,100%{transform:rotate(85deg)}
  }
 }
+
+/* A translucent near cloud drifts separately from the fixed stars. */
+html[data-navigation=continuous] .celestial-panorama::before{
+ content:"";position:absolute;inset:1% -9% 31%;
+ background:url('./assets/veil.webp') 50% 50% / cover no-repeat;
+ opacity:.54;pointer-events:none
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-navigation=continuous]:not([data-motion=paused]) .celestial-panorama::before{
+  animation:cloud-drift 24s ease-in-out infinite alternate
+ }
+ html[data-navigation=continuous] body:has(#modal[open]) #night-sky .celestial-panorama::before{animation-play-state:paused}
+}
+@keyframes cloud-drift{
+ from{transform:translate3d(-4%,2%,0) scale(1.02);opacity:.43}
+ to{transform:translate3d(4%,-3%,0) scale(1.08);opacity:.71}
+}
