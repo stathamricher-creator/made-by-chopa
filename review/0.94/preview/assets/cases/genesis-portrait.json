@@ -1,0 +1,17 @@
+{
+  "source_commit": "b3e3db69aa3d2da61d8ccda08885f6c55c1664dd",
+  "workflow_run": 49535900538,
+  "artifact": 16877394253,
+  "images": {
+    "chopa-genesis-desktop.jpg": {
+      "width": 1440,
+      "height": 810,
+      "sha256": "2fe4a577e2f7d5bd45e528a73778cd4a74883c08599f7a0c28f07155e7f1e5ea"
+    },
+    "chopa-genesis-mobile.jpg": {
+      "width": 1170,
+      "height": 2532,
+      "sha256": "614600328dbf47b4999383ebced3bf0253fb7f18a6b17bc478d6116f8c0d8e4e"
+    }
+  }
+}
