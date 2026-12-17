@@ -17,6 +17,8 @@ with sync_playwright() as p:
     page.goto(URL,wait_until='load')
     page.locator('html[data-garden-ready=true]').wait_for(state='attached',timeout=30000)
     assert page.locator('.hero h1').is_visible()
+    assert not [url for _,url in requests if '/lab/' in url or '/assets/cases/' in url],requests
+    assert page.locator('#garden-floor img').evaluate('i=>i.decode().then(()=>i.naturalWidth>0)')
     assert page.locator('meta[http-equiv="Content-Security-Policy"]').count()==1
     assert page.locator('.chopa-cover').count()==1
     projects={'account':('БУХ-ИННОВАЦИЯ','buh-innovacia','db3ac17f91a7028d2d6d2e296a993584bd930f0a'),'nails':('ATELIER NOIR','krdnails-','12a28032e8e7844293435f3519d02a5e1c613fea'),'chopa':('MADE BY CHOPA','made-by-chopa','b3e3db69aa3d2da61d8ccda08885f6c55c1664dd')}
@@ -33,7 +35,13 @@ with sync_playwright() as p:
         assert links.nth(1).get_attribute('href')==base
         assert links.nth(2).get_attribute('href')==base+'/tree/'+sha
         assert all({'noopener','noreferrer'}.issubset(set(links.nth(i).get_attribute('rel').split())) for i in [0,1,2])
-        page.locator('dialog .case-detail img').first.wait_for(state='visible')
+        for device in ('mobile','desktop'):
+            if device=='desktop':
+                page.locator('.case-formats [aria-controls=shot-desktop]').click()
+            shot=page.locator('#shot-'+device+' img')
+            shot.wait_for(state='visible')
+            assert shot.evaluate('i=>i.decode().then(()=>i.naturalWidth>0)')
+            assert page.locator('#shot-'+device+' img').get_attribute('src').endswith(device+'.jpg')
         if key=='chopa':page.screenshot(path=str(OUT/'csp-case-chopa.png'))
         page.locator('dialog .close').click()
     row=page.locator('#services details').first

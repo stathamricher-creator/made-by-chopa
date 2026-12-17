@@ -28,6 +28,10 @@ with sync_playwright() as p:
             page.locator('dialog[open] #modal-title').wait_for(state='visible',timeout=10000)
             assert page.locator('#modal-title').inner_text()==title
             assert page.locator('dialog .case-detail img').count()==2
+            first,other=('mobile','desktop') if width<=600 else ('desktop','mobile')
+            assert page.locator('#shot-'+first+' img').is_visible()
+            page.locator('.case-formats [aria-controls=shot-'+other+']').click()
+            assert page.locator('#shot-'+other+' img').is_visible()
             deadline=time.monotonic()+15
             while not page.evaluate("[...document.querySelectorAll('dialog .case-detail img')].every(i=>i.complete&&i.naturalWidth>0)"):
                 assert time.monotonic()<deadline,'Case image decode timeout'

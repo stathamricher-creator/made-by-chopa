@@ -4,6 +4,21 @@ account:{title:'БУХ-ИННОВАЦИЯ',type:'Корпоративный са
 nails:{title:'ATELIER NOIR',type:'Демонстрационный веб-сервис',desc:'Концепция цифрового сервиса для студии маникюра.',task:'Помочь гостю выбрать услугу по примерам работ и перейти к записи.',solution:'Объединили галерею работ, каталог услуг и демоверсию записи на одной странице.',features:['Портфолио','Выбор услуг','Демо онлайн-записи'],live:'https://stathamricher-creator.github.io/krdnails-/#booking',repo:'stathamricher-creator/krdnails-',commit:'12a28032e8e7844293435f3519d02a5e1c613fea'},
 chopa:{title:'MADE BY CHOPA',type:'Авторский интерактивный сайт',desc:'Continuous Meadow — живое цифровое портфолио с оригинальным цветочным полем.',task:'Связать проекты одной сценой и оставить посетителю контроль над движением.',solution:'Камера движется над цветами при прокрутке. Прикосновение к полю запускает волну света.',features:['WebGL-графика','Реакция на касания','Скролл-хореография'],live:'https://stathamricher-creator.github.io/made-by-chopa/review/0.80/preview/',repo:'stathamricher-creator/made-by-chopa',commit:'b3e3db69aa3d2da61d8ccda08885f6c55c1664dd',desktopHeight:810,asset:'chopa-genesis'}
 };
+// The static gallery sits within the browser's native lazy-load margin at
+// startup. Only request its images near the viewport and while it is visible.
+const covers=document.querySelectorAll('#works [data-src]');
+function revealCover(img){
+ img.setAttribute(img instanceof SVGElement?'href':'src',img.dataset.src);
+ img.removeAttribute('data-src');
+}
+if('IntersectionObserver' in window){
+ const loader=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   revealCover(entry.target);loader.unobserve(entry.target);
+  }
+ },{rootMargin:'90px 0px'});
+ covers.forEach(img=>loader.observe(img));
+}else covers.forEach(revealCover);
 function openProject(id,trigger,format){
  if(!Object.hasOwn(projects,id))return;const p=projects[id];
  const repo=p.repo?'https://github.com/'+p.repo:'';
@@ -16,7 +31,7 @@ function openProject(id,trigger,format){
    </div>
    ${formats.map(([key,label,w,h])=>`<figure id="shot-${key}" ${key!==initialFormat?'hidden':''}>
     <a href="${base}-${key}.jpg" target="_blank" rel="noopener noreferrer" aria-label="Увеличить снимок в новой вкладке · ${label}">
-     <img src="${base}-${key}.jpg" width="${w}" height="${h}" alt="${p.title} · ${label}">
+     <img ${key===initialFormat?'src':'data-src'}="${base}-${key}.jpg" width="${w}" height="${h}" alt="${p.title} · ${label}">
     </a>
    </figure>`).join('')}
   </div>`;
@@ -35,7 +50,10 @@ function openProject(id,trigger,format){
  for(const control of switches)control.onclick=()=>{
   for(const item of switches){
    item.setAttribute('aria-pressed',String(item===control));
-   document.getElementById(item.getAttribute('aria-controls')).hidden=item!==control;
+   const figure=document.getElementById(item.getAttribute('aria-controls'));
+   const image=figure.querySelector('img[data-src]');
+   if(image&&item===control)revealCover(image);
+   figure.hidden=item!==control;
   }
  };
  $('#go-contact').onclick=()=>{lastFocus=null;modal.close();location.hash='contact';requestAnimationFrame(()=>$('#brief').focus({preventScroll:true}))}

@@ -43,6 +43,7 @@ while pending:
         continue
     used.add(url)
     module=(root/urlparse(url).path.lstrip('/')).read_text()
+    pending.extend(urljoin(url,src) for src in re.findall(r"import\(['\"]([.][^'\"]+)['\"]\)",module))
     pending.extend(urljoin(url,src) for src in re.findall(r"from ['\"]([.][^'\"]+)['\"]",module))
 assert not set(page.preloads)-used, 'unused module preload'
 assert len(page.preloads)==len(set(page.preloads)), 'duplicate module preload'
@@ -50,7 +51,7 @@ assert len(page.preloads)==len(set(page.preloads)), 'duplicate module preload'
 for directive in ["script-src 'self'","object-src 'none'","form-action 'none'","base-uri 'none'","connect-src 'self'"]:
     assert directive in html,directive
 assert 'navigator.clipboard.writeText(txt)' in app
-runtime=[root/'preview'/p for p in ['boot.js','interface.js','experience.mjs','stage.mjs']]+[root/'lab'/p for p in ['cinematic-controller.mjs','field-renderer.mjs','field-frustum.mjs','field-shaders.mjs','field-layout.mjs','meadow.mjs','pollen.mjs','botanical-mesh.mjs','installation-mesh.mjs','installation-shaders.mjs','installation-renderer.mjs']]
+runtime=[root/'preview'/p for p in ['boot.js','scene.mjs','interface.js','experience.mjs','stage.mjs']]+[root/'lab'/p for p in ['cinematic-controller.mjs','field-renderer.mjs','field-frustum.mjs','field-shaders.mjs','field-layout.mjs','meadow.mjs','pollen.mjs','botanical-mesh.mjs','installation-mesh.mjs','installation-shaders.mjs','installation-renderer.mjs']]
 for p in runtime:
     s=p.read_text()
     assert not re.search(r'\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket)\s*\(',s),p

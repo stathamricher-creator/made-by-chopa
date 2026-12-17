@@ -27,6 +27,13 @@ export function phoneTier(tier,p95,good,slow){
 export function readingInterval(phone,idle,restMs){
  return phone&&idle&&restMs>2000?32:0;
 }
+// Preserve full-rate camera handoffs, the opening shot and every gesture.
+// A stationary mouse keeps its light, but need not keep a 120 Hz loop busy.
+export function settledInterval(phone,reading,hero,restMs){
+ if(reading&&restMs>3500)return 32;
+ if(phone&&hero&&restMs>8000)return 32;
+ return readingInterval(phone,reading,restMs);
+}
 export function accumulatePaintTime(pending,dt){return Math.min(.10,Math.max(0,pending)+Math.max(0,dt));}
 // The document view stops painting below the opening section. Keep its
 // easing symmetric when returning to the top, even on a slow renderer.
@@ -129,7 +136,7 @@ function mount(){
  let exhibitAnchors=null,exhibitIntent={index:-1,lift:0,approach:0},exhibitState={chapter:0,rise:0},exhibitApproach=0;
  let framedExhibit=-1,captionIndex=-1,captionAmount=-1;
  const studioSlots=[...document.querySelectorAll('[data-studio-slot]')];let studioAnchors=null,studioIntent={index:-1,lift:0,approach:0},studioState={chapter:0,rise:0},studioApproach=0,framedStudio=-1;
- function sampleStudio(){if(!continuous()||reduced()||!renderer||root.dataset.exhibitBroken==='true'||!studioSlots.length||!studioSlots[0].offsetHeight){studioIntent={index:-1,lift:0,approach:0};return;}const y=window.scrollY;studioAnchors??=studioSlots.map(el=>{const b=el.getBoundingClientRect();return b.top+y+b.height*.50;});studioIntent=exhibitStoryboard(y+innerHeight*.47,studioAnchors,innerHeight);}
+ function sampleStudio(){if(!continuous()||reduced()||!renderer||root.dataset.exhibitBroken==='true'||!studioSlots.length||(!studioAnchors&&!studioSlots[0].offsetHeight)){studioIntent={index:-1,lift:0,approach:0};return;}const y=window.scrollY;studioAnchors??=studioSlots.map(el=>{const b=el.getBoundingClientRect();return b.top+y+b.height*.50;});studioIntent=exhibitStoryboard(y+innerHeight*.47,studioAnchors,innerHeight);}
  function syncExhibitCaption(index,amount){
   if(index!==captionIndex&&captionIndex>=0){
    exhibitCards[captionIndex]?.style.removeProperty('--exhibit-caption');
@@ -222,11 +229,12 @@ function mount(){
  let ripple=[0,0,3,0],ripple2=[0,0,3,0],lastRipple=-Infinity,lastWaveX=0,lastWaveY=0;
  let canvas=gpuCanvas,fallbackCanvas=null,renderer=null,ctx=null,raf=0,last=null,time=0,progress=0,px=0,py=0,sx=0,sy=0,target=scrollState(window.scrollY,hero.offsetHeight,reduced()),lastPaint=-Infinity,lastPaintGPU=-Infinity,atlas=null,failed=false,quality=1,frames=[],frameCount=0,painted=0;
  let boardState={chapter:0,rise:0},pendingPaintTime=0,processProgress=0;
+ let lastInputAt=performance.now(),heroHeight=hero.offsetHeight;
  let shownMode='',anchorCache=null,pendingSize=null,warmPending=false,warmDone=false,warmAfter=0;const phone=matchMedia('(max-width:700px) and (pointer:coarse)').matches;let tier=phone?1:2,drawTimes=[],lastDrawAt=0,lastTierAt=0,goodWindows=0,slowWindows=0;
  function show(mode){if(shownMode===mode&&root.dataset.renderer===mode)return;shownMode=mode;root.dataset.renderer=mode;root.dataset.gardenReady='true';poster.classList.add('live');if(mode==='webgl2'){gpuCanvas.style.visibility='visible';fallbackCanvas?.remove();fallbackCanvas=null}}
  function setStyle(el,key,value){if(el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value)}
  function setData(key,value){if(root.dataset[key]!==value)root.dataset[key]=value}
- function invalidateLayout(){anchorCache=null;exhibitAnchors=null;studioAnchors=null;for(const group of sceneControls)group.bounds=null;onScroll()}
+ function invalidateLayout(){heroHeight=hero.offsetHeight;anchorCache=null;exhibitAnchors=null;studioAnchors=null;for(const group of sceneControls)group.bounds=null;onScroll()}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(invalidateLayout);for(const section of sections)observer.observe(section)}
  function makeAtlas(){return ['#175bff','#237bff','#189dff','#3eb7ff'].map(color=>Array.from({length:6},(_,k)=>{
   const a=document.createElement('canvas');a.width=a.height=96;const g=a.getContext('2d');if(!g)return a;
@@ -309,9 +317,13 @@ function mount(){
   // In settled secondary chapters the background stays alive at a bounded paint cadence.
   const idleStage=live&&chapter>.85&&travel<.025&&Math.abs(chapterTarget-chapterPosition)<.01&&weight<.03&&ripple[3]===0&&ripple2[3]===0;
   const profile=mobileRenderProfile(tier);
-  // Keep the hero, gestures and camera handoffs at display cadence.
-  const reading=idleStage&&tw===0&&Math.abs(exhibitApproach-exhibitIntent.approach)<.01&&Math.abs(studioApproach-studioIntent.approach)<.01;
-  const interval=native?readingInterval(phone,reading,performance.now()-lastScrollAt):idleStage?32:0;
+  const quiet=travel<.025&&Math.abs(chapterTarget-chapterPosition)<.001&&
+   Math.abs(tw-weight)<.004&&ripple[3]===0&&ripple2[3]===0;
+  const reading=quiet&&chapter>.85&&Math.abs(exhibitApproach-exhibitIntent.approach)<.01&&
+   Math.abs(studioApproach-studioIntent.approach)<.01;
+  const atHome=quiet&&chapter<.01&&shotClock>6;
+  const rest=ms-Math.max(lastInputAt,lastScrollAt);
+  const interval=native?settledInterval(phone,reading,atHome,rest):idleStage?32:0;
   if(renderer&&!still&&!pendingSize&&ms-lastPaintGPU<interval){schedule();return}lastPaintGPU=ms;
   // Changing a canvas dimension clears its pixels; only do it inside the same paint.
   if(pendingSize){const [w,h]=pendingSize;pendingSize=null;canvas.width=w;canvas.height=h;}
@@ -409,8 +421,9 @@ function mount(){
   if(renderer&&!still&&!native&&progress<.95&&raw>0&&raw<1000){frames.push(raw);if(frames.length>90)frames.shift();if(++frameCount%45===0&&frames.length>=40){const sorted=[...frames].sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],next=qualityStep(quality,p95);root.dataset.sceneFrameP95=p95.toFixed(1);if(next!==quality&&(!native||travel<.08)){quality=next;frames=[];resize()}}}
   // Measure actual rendered-frame cadence, not skipped rAF callbacks.
   if(renderer&&native&&!still){
-   const now=performance.now(),delta=lastDrawAt?now-lastDrawAt:0;lastDrawAt=now;
-   if(delta>0&&delta<1000&&!idleStage){drawTimes.push(delta);if(drawTimes.length>=24){
+   // Deliberate idle gaps must never trigger the adaptive scale governor.
+   const now=performance.now(),delta=lastDrawAt?now-lastDrawAt:0;lastDrawAt=interval?0:now;
+   if(delta>0&&delta<1000&&!idleStage&&!interval){drawTimes.push(delta);if(drawTimes.length>=24){
     const sorted=drawTimes.slice().sort((a,b)=>a-b),p95=sorted[Math.floor((sorted.length-1)*.95)],median=sorted[Math.floor(sorted.length/2)];
     setData('sceneFrameP95',p95.toFixed(1));setData('sceneRenderedFPS',(1000/median).toFixed(1));
     goodWindows=p95<19?goodWindows+1:0;slowWindows=p95>38?slowWindows+1:0;drawTimes=[];
@@ -424,7 +437,7 @@ function mount(){
  }
  function onScroll(){
   const y=window.scrollY,now=performance.now();for(const group of sceneControls)group.bounds=null;
-  target=root.dataset.navigation==='stage'?{progress:Math.min(1,Number(root.dataset.scenePosition)||0)}:scrollState(y,hero.offsetHeight,reduced());
+  target=root.dataset.navigation==='stage'?{progress:Math.min(1,Number(root.dataset.scenePosition)||0)}:scrollState(y,heroHeight,reduced());
   if(continuous()){
    const anchors=anchorCache??=sections.map((s,i)=>i===0?0:Math.max(0,s.getBoundingClientRect().top+y-innerHeight*.20));
    chapterTarget=documentChapter(y,anchors,innerHeight);const signed=y-lastScroll,delta=Math.abs(signed);if(delta>1){scrollDirection=Math.sign(signed);scrollTravel=Math.min(1,Math.max(scrollTravel,delta/Math.max(1,now-lastScrollAt)/1.4));}
@@ -436,11 +449,12 @@ function mount(){
  function pulse(x,y,energy){ripple2=ripple;ripple=[x,y,0,energy];lastRipple=performance.now();lastWaveX=x;lastWaveY=y;schedule()}
  function point(e,down=false){
   if(reduced()||(target.progress>.85&&root.dataset.navigation!=='stage'&&!continuous())||dialogOpen)return;
+  lastInputAt=performance.now();
   tx=e.clientX/Math.max(1,gardenWidth)*2-1;ty=1-e.clientY/Math.max(1,gardenHeight)*2;
   if(e.pointerType==='mouse'){px=tx;py=-ty;tw=.65}else if(e.pointerType==='touch'||e.pointerType==='pen'){tw=1;if(root.dataset.navigation==='stage'||continuous()){px=tx;py=-ty;const elapsed=performance.now()-lastRipple,distance=Math.hypot((tx-lastWaveX)*gardenWidth/Math.max(1,gardenHeight),ty-lastWaveY);if(down||elapsed>285&&distance>.19)pulse(tx,ty,down?1:natureGesture(distance,elapsed))}}
   schedule()
  }
- function release(){tw=0;px=py=0;schedule()}
+ function release(){lastInputAt=performance.now();tw=0;px=py=0;schedule()}
  window.addEventListener('pointermove',e=>point(e),{passive:true});
  window.addEventListener('pointerdown',e=>{point(e,true);if(!reduced()&&(root.dataset.navigation==='stage'||continuous())&&e.pointerType==='mouse'&&!dialogOpen)pulse(tx,ty,.75)},{passive:true});
  window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')release()},{passive:true});
@@ -455,7 +469,7 @@ function mount(){
   else {invalidateLayout();resize();}
  }).observe(modal,{attributes:true,attributeFilter:['open']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=null;lastDrawAt=0;goodWindows=slowWindows=0;drawTimes=[]}else{onScroll();resize()}});
- function motionChange(){last=null;exhibitAnchors=null;if(reduced()){setData('exhibitMode','fallback');placeSceneControls(null,boardState,false);tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0];ripple2=[0,0,3,0]}if(!reduced()&&renderer&&root.dataset.exhibitBroken!=='true')setData('exhibitMode',continuous()?'cinematic':'fallback');onScroll();if(!reduced()&&!renderer)initGPU()}
+ function motionChange(){last=null;lastInputAt=performance.now();exhibitAnchors=studioAnchors=null;if(reduced()){setData('exhibitMode','fallback');placeSceneControls(null,boardState,false);tw=weight=0;px=py=0;shotClock=4.2;ripple=[0,0,3,0];ripple2=[0,0,3,0]}if(!reduced()&&renderer&&root.dataset.exhibitBroken!=='true')setData('exhibitMode',continuous()?'cinematic':'fallback');onScroll();if(!reduced()&&!renderer)initGPU()}
  media.addEventListener?.('change',motionChange);window.addEventListener('scene-motion-change',motionChange);
  gpuCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer)fallback()});gpuCanvas.addEventListener('webglcontextrestored',()=>{if(!initGPU())fallback()});
  root.dataset.renderer='boot';onScroll();if(!initGPU())fallback();

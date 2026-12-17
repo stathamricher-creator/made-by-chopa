@@ -312,7 +312,7 @@ html[data-navigation=continuous][data-motion=paused] [data-layer],html[data-navi
 /* 0.25 — a clean first frame; the old bitmap garden is no longer embedded.
    Show only a midnight optical field until a live frame or an explicit fallback. */
 /* Startup must never show the obsolete illustrated meadow. The live GPU frame owns the flowers. */
-html[data-renderer=boot] #garden-poster,html[data-renderer=webgl2] #garden-poster,html[data-renderer=canvas2d] #garden-poster{background-image:radial-gradient(ellipse at 50% 77%,#07142e 0%,#03091a 38%,#02040d 76%)!important;filter:none!important}
+html[data-navigation=continuous][data-renderer=poster] #garden-poster.live,html[data-renderer=boot] #garden-poster,html[data-renderer=webgl2] #garden-poster,html[data-renderer=canvas2d] #garden-poster{background-image:radial-gradient(ellipse at 50% 77%,#07142e 0%,#03091a 38%,#02040d 76%)!important;filter:none!important}
 html[data-renderer=boot] #garden-poster{opacity:1;transition:none}
 html[data-renderer=boot] #garden{opacity:0}
 html[data-renderer=webgl2] #garden{opacity:1;transition:none}

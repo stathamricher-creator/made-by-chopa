@@ -71,7 +71,7 @@ for(const ms of [20,100,250,500]){
 }
 console.log('Document easing is independent of frame duration up to the catch-up bound');
 
-import {phoneTier,readingInterval} from './cinematic-controller.mjs';
+import {phoneTier,readingInterval,settledInterval} from './cinematic-controller.mjs';
 assert.equal(phoneTier(2,52,0,1),2);
 assert.equal(phoneTier(2,52,0,2),1);
 assert.equal(phoneTier(1,52,0,5),1);
@@ -91,3 +91,12 @@ for(const [w,h] of [[390,844],[1440,810],[844,390]]){
   assert.equal(Math.sign(dx),-mirror);
  }
 }
+
+assert.equal(settledInterval(true,false,true,8000),0);
+assert.equal(settledInterval(true,false,true,8100),32);
+assert.equal(settledInterval(true,true,false,2300),32);
+assert.equal(settledInterval(false,true,false,3800),32);
+assert.equal(settledInterval(false,false,true,9000),0);
+assert.equal(settledInterval(true,false,false,20000),0);
+assert.equal(settledInterval(true,false,true,10),0);
+console.log('Idle paint budget preserves the opening, camera movement and touch response');

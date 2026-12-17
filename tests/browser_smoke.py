@@ -177,6 +177,8 @@ with sync_playwright() as p:
             page.screenshot(path=str(OUT/"real-cases-mobile.png"))
             page.locator("[data-project=account]").tap()
             assert page.locator("dialog").is_visible()
+            assert page.locator('#shot-mobile img').is_visible()
+            page.locator('.case-formats [aria-controls=shot-desktop]').click()
             page.wait_for_function("[...document.querySelectorAll(\'.case-detail img\')].length===2 && [...document.querySelectorAll(\'.case-detail img\')].every(i=>i.complete&&i.naturalWidth>0)")
             page.keyboard.press("Escape")
             assert not page.locator("dialog").is_visible()
