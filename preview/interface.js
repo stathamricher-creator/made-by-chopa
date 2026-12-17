@@ -4,11 +4,11 @@ account:{title:'БУХ-ИННОВАЦИЯ',type:'Корпоративный са
 nails:{title:'ATELIER NOIR',type:'Демонстрационный веб-сервис',desc:'Концепция цифрового сервиса для студии маникюра.',task:'Помочь гостю выбрать услугу по примерам работ и перейти к записи.',solution:'Объединили галерею работ, каталог услуг и демоверсию записи на одной странице.',features:['Портфолио','Выбор услуг','Демо онлайн-записи'],live:'https://stathamricher-creator.github.io/krdnails-/#booking',repo:'stathamricher-creator/krdnails-',commit:'12a28032e8e7844293435f3519d02a5e1c613fea'},
 chopa:{title:'MADE BY CHOPA',type:'Авторский интерактивный сайт',desc:'Continuous Meadow — живое цифровое портфолио с оригинальным цветочным полем.',task:'Связать проекты одной сценой и оставить посетителю контроль над движением.',solution:'Камера движется над цветами при прокрутке. Прикосновение к полю запускает волну света.',features:['WebGL-графика','Реакция на касания','Скролл-хореография'],live:'https://stathamricher-creator.github.io/made-by-chopa/review/0.80/preview/',repo:'stathamricher-creator/made-by-chopa',commit:'b3e3db69aa3d2da61d8ccda08885f6c55c1664dd',desktopHeight:810,asset:'chopa-genesis'}
 };
-function openProject(id,trigger){
+function openProject(id,trigger,format){
  if(!Object.hasOwn(projects,id))return;const p=projects[id];
  const repo=p.repo?'https://github.com/'+p.repo:'';
  const base='./assets/cases/'+(p.asset||id);
- const initialFormat=matchMedia('(max-width:600px)').matches?'mobile':'desktop';
+ const initialFormat=format||(matchMedia('(max-width:600px)').matches?'mobile':'desktop');
  const formats=[['desktop','Компьютер',1440,p.desktopHeight||900],['mobile','Телефон',390,844]];
  const media=`<div class="case-detail">
    <div class="case-formats" role="group" aria-label="Версия сайта">
@@ -40,7 +40,21 @@ function openProject(id,trigger){
  };
  $('#go-contact').onclick=()=>{lastFocus=null;modal.close();location.hash='contact';requestAnimationFrame(()=>$('#brief').focus({preventScroll:true}))}
 }
-document.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>openProject(b.dataset.project,b));
+document.querySelectorAll('[data-project]').forEach(b=>{
+ const project=projects[b.dataset.project];
+ b.onclick=()=>openProject(b.dataset.project,b);
+ if(!project||!b.closest('#works .info'))return;
+ const actions=document.createElement('div'),link=document.createElement('a');
+ actions.className='case-actions';
+ link.className='case-direct';link.href=project.live;link.target='_blank';link.rel='noopener noreferrer';
+ link.setAttribute('aria-label','Открыть сайт '+project.title+' в новой вкладке');
+ link.innerHTML='На сайт <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg>';
+ b.before(actions);actions.append(b,link);
+});
+document.addEventListener('case-device-open',e=>{
+ const button=e.target;
+ if(button.matches?.('button.device-target:not([hidden])'))openProject(button.dataset.caseId,button,button.dataset.format);
+});
 document.addEventListener('meadow-case-open',e=>{
  const trigger=e.target;if(!(trigger instanceof HTMLButtonElement)||!trigger.isConnected||trigger.hidden)return;
  if(trigger.closest('#meadow-case-controls'))openProject(trigger.dataset.meadowCase,trigger);

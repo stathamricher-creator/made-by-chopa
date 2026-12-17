@@ -159,6 +159,8 @@ function screens(s,id){
   block(monitor,.02,w+.164,h+.164,.134,.103,.034,silver);
   block(monitor,-.043,w+.121,h+.121,.032,.085,.014,ink);
   block(monitor,-.061,w+.004,h+.004,.008,.038,.002,desktop,ink);
+  // Share the two screen planes with the accessible HTML controls.
+  const quad=(tr,w,h,z)=>[[-1,1],[1,1],[1,-1],[-1,-1]].map(([i,j])=>tr([i*w/2,j*h/2,z]));
   // A low milled edge and a recessed opening in the front of the notebook.
   s.place(frame([x,.07-h*.5-.125,-.29],[0,-dir*.044,0]));
   s.tile(w+.29,.115,1.04,.046,.026,silver);
@@ -177,6 +179,7 @@ function screens(s,id){
     s.place(combine(handset,frame([x*(mw*.5+.061),y,0])),1);
     s.tile(.022,l,.042,.01,.006,silver,silver,2);
   }
+  return [quad(monitor,w,h,-.065),quad(handset,mw,mh,-.09)];
 }
 
 // A polished radial cut. In contrast to smooth surfaces the facets have
@@ -357,6 +360,10 @@ const models=[signature,stair,modules,motion,blossom,aperture,compass,stack,jewe
 export function installationMesh(id){
   if(!Number.isInteger(id)||id<0||id>=models.length+3)throw RangeError('Unknown exhibit');
   const studio=workshop();
-  if(id<3)screens(studio,id);else models[id-3](studio);
+  if(id<3){
+    const planes=screens(studio,id);
+    return {...studio.finish(),planes};
+  }
+  models[id-3](studio);
   return studio.finish();
 }

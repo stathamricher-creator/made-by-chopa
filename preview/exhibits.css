@@ -161,3 +161,74 @@ html[data-exhibit-mode=cinematic][data-navigation=continuous] #services .split-h
   content:"Смотреть кейс";font-size:14px
  }
 }
+
+/* The two controls trace the visible glass of the current installation. */
+.device-target{
+ position:fixed;z-index:4;border:0;padding:0;background:transparent;
+ cursor:zoom-in;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent
+}
+.device-target[hidden],html:not([data-exhibit-mode=cinematic]) .device-target{display:none!important}
+.device-target:focus-visible{background:#97cbff21;box-shadow:inset 0 0 0 8px #cbedff}
+@media (hover:hover){
+ .device-target:hover{background:linear-gradient(120deg,#fff1,transparent 58%,#b0d7ff21)}
+}
+.case-actions{display:contents}
+.case-direct{display:none}
+
+@media (prefers-reduced-motion:no-preference){
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project:not(.case-visible) .info:not(:focus-within) .case-actions{
+  pointer-events:none
+ }
+ /* The sky behind each pair of devices picks up its screen colours. */
+ html[data-scene-exhibit="0"] #night-sky{--screen-glow:88 176 255}
+ html[data-scene-exhibit="1"] #night-sky{--screen-glow:248 148 113}
+ html[data-scene-exhibit="2"] #night-sky{--screen-glow:143 117 255}
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #night-sky::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 52% 64% at 50% 67%,rgb(var(--screen-glow)/.42),transparent 90%);
+  opacity:var(--screen-light,0)
+ }
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{
+  width:min(100%,46rem);padding-right:294px;box-sizing:border-box
+ }
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .meta{
+  color:rgb(var(--gallery-color));gap:7px;letter-spacing:.11em
+ }
+ html[data-exhibit-mode=cinematic] #works .info .meta::before{display:none}
+ html[data-exhibit-mode=cinematic] #works .studio-case-no::after{content:" / 03";opacity:.73}
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .case-actions{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  position:absolute;right:0;top:50%;translate:0 -50%
+ }
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .case-actions :is(.round,.case-direct){
+  position:static;translate:none;transform:none;width:auto;height:44px;
+  border:1px solid rgb(var(--gallery-color)/.52);border-radius:24px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding-inline:16px;white-space:nowrap;text-decoration:none;
+  color:#eef6ff;font:600 14px/1 system-ui;letter-spacing:0;
+  background:#06112bd9;box-shadow:0 6px 21px #0107164d;text-shadow:none
+ }
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .case-actions .round{
+  background:linear-gradient(128deg,#f4fbff,rgb(var(--gallery-color)));color:#09132a
+ }
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .case-actions .round::after{
+  content:"Смотреть кейс";font:inherit
+ }
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .case-actions .round svg{
+  width:16px;height:16px;rotate:0deg;margin:0
+ }
+ #works .case-direct svg{color:rgb(var(--gallery-color))}
+ #works .case-actions :is(a,button):focus-visible{outline:2px solid white;outline-offset:3px}
+ #works .case-actions :is(a,button):hover{filter:brightness(1.13)}
+}
+@media (max-width:700px) and (prefers-reduced-motion:no-preference){
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info{
+  padding-right:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px
+ }
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .case-actions{
+  position:static;translate:none;margin-top:4px;gap:8px
+ }
+ html[data-exhibit-mode=cinematic][data-navigation=continuous]:not([data-motion=paused]) #works .project .info .case-actions :is(.round,.case-direct){
+  padding-inline:clamp(10px,3.8vw,15px);font-size:clamp(12px,3.55vw,14px)
+ }
+}

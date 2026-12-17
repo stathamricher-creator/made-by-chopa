@@ -1,6 +1,6 @@
 import {createCinematicField,directedCamera,livingCamera,meadowCamera,passage,meadowRail,worldFlow,meadowFlow,meadowTrace,meadowFlight,exhibitStoryboard,exhibitCamera,meadowServicePoints,project,groupField,groupBotanicalField,natureWave,natureGesture,studioChapter,studioLensWeight,atmosphereLens} from './field-layout.mjs?v=0910';
 import {createFlowerMesh} from './botanical-mesh.mjs?v=0914';
-import {createRenderer} from './field-renderer.mjs?v=0916';
+import {createRenderer} from './field-renderer.mjs?v=0920';
 export function scrollState(scroll,heroHeight,reduced=false){
  const h=Math.max(1,heroHeight||1),p=Math.max(0,Math.min(1,scroll/(h*.92))),smooth=p*p*(3-2*p);
  return {progress:reduced?0:p,opacity:1-.83*smooth};
@@ -131,10 +131,49 @@ function mount(){
  const studioSlots=[...document.querySelectorAll('[data-studio-slot]')];let studioAnchors=null,studioIntent={index:-1,lift:0,approach:0},studioState={chapter:0,rise:0},studioApproach=0,framedStudio=-1;
  function sampleStudio(){if(!continuous()||reduced()||!renderer||root.dataset.exhibitBroken==='true'||!studioSlots.length||!studioSlots[0].offsetHeight){studioIntent={index:-1,lift:0,approach:0};return;}const y=window.scrollY;studioAnchors??=studioSlots.map(el=>{const b=el.getBoundingClientRect();return b.top+y+b.height*.50;});studioIntent=exhibitStoryboard(y+innerHeight*.47,studioAnchors,innerHeight);}
  function syncExhibitCaption(index,amount){
-  if(index!==captionIndex&&captionIndex>=0)exhibitCards[captionIndex]?.style.removeProperty('--exhibit-caption');
+  if(index!==captionIndex&&captionIndex>=0){
+   exhibitCards[captionIndex]?.style.removeProperty('--exhibit-caption');
+   exhibitCards[captionIndex]?.classList.remove('case-visible');
+  }
   const q=Math.round(amount*120)/120;
-  if(index>=0&&(index!==captionIndex||q!==captionAmount))exhibitCards[index]?.style.setProperty('--exhibit-caption',String(q));
+  if(index>=0&&(index!==captionIndex||q!==captionAmount)){
+   exhibitCards[index]?.style.setProperty('--exhibit-caption',String(q));
+   exhibitCards[index]?.classList.toggle('case-visible',q>.5);
+  }
+  if(sky&&q!==captionAmount)setStyle(sky.parentElement,'--screen-light',String(q));
   captionIndex=index;captionAmount=q;
+ }
+ // The projected controls follow the real device faces, including the
+ // extra canvas area under Safari's toolbar. The phone sits in front.
+ const screenButtons=['desktop','mobile'].map(format=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='device-target';button.hidden=true;
+  button.dataset.format=format;button.setAttribute('aria-haspopup','dialog');
+  button.addEventListener('click',()=>button.dispatchEvent(new Event('case-device-open',{bubbles:true})));
+  document.body.append(button);
+  return button;
+ });
+ function placeScreens(index,points){
+  const card=exhibitCards[index];
+  for(let i=0;i<2;i++){
+   const button=screenButtons[i],p=points?.[i];
+   if(!card||!p){
+    if(document.activeElement===button)exhibitCards[button.dataset.index]?.querySelector('.open-project')?.focus({preventScroll:true});
+    if(!button.hidden)button.hidden=true;
+    continue;
+   }
+   if(button.dataset.index!==String(index)){
+    button.dataset.index=String(index);button.dataset.caseId=card.dataset.gallery;
+    button.setAttribute('aria-label',card.querySelector('h3').textContent+(i?' · Телефон':' · Компьютер'));
+   }
+   const x=j=>Math.round(p[2*j]*gardenWidth),y=j=>Math.round(p[2*j+1]*gardenHeight);
+   const left=Math.min(x(0),x(3)),top=Math.min(y(0),y(1));
+   const width=Math.max(x(1),x(2))-left,height=Math.max(y(2),y(3))-top;
+   setStyle(button,'left',left+'px');setStyle(button,'top',top+'px');
+   setStyle(button,'width',width+'px');setStyle(button,'height',height+'px');
+   setStyle(button,'clip-path','polygon('+[0,1,2,3].map(j=>(x(j)-left)+'px '+(y(j)-top)+'px').join(',')+')');
+   if(button.hidden)button.hidden=false;
+  }
  }
  function sampleExhibits(){
   if(!continuous()||reduced()||!renderer||root.dataset.exhibitBroken==='true'){exhibitIntent={index:-1,lift:0,approach:0};return;}
@@ -221,6 +260,7 @@ function mount(){
   surfaceObserver.observe(gpuCanvas);
  }
  function fallback(){
+  placeScreens(-1,null);
   setData('exhibitMode','fallback');
   placeSceneControls(null,boardState,false);
   if(raf)cancelAnimationFrame(raf);raf=0;
@@ -354,7 +394,7 @@ function mount(){
   // Couple gesture response to the existing wake, without another draw or timer.
   const gestureWake=native&&!still?Math.min(.12,Math.abs(weight)*flow.energy*.12)*keyTurn:0;
   setData('sceneBoardChapter',String(boardChapter));setData('sceneBoardRise',boardRise.toFixed(3));
-  try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,cacheCull:native,artFinish:native,moonY:1-.39*cam.cssHeight/gardenHeight,moonLight,moonCover:cover,passage:pass,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[Math.min(1,wake+emergence+gestureWake),windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise,exhibit:exhibitState.rise>.003?exhibit:-1,studio:studioVisible&&exhibitState.rise<=.003?studio:-1,processProgress},economy:native&&phone&&profile.economy,compactHalo:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:sceneLight});gpuExposure=native&&stats.bloom;setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneCullCache',String(stats.cullCacheReuse));if(painted%24===0){setData('sceneCpuSubmitMs',stats.cpuSubmitMs.toFixed(2));setData('sceneCullScans',String(stats.cullScans));setData('sceneInstanceUploads',String(stats.instanceUploads));setData('sceneMotionInstances',String(stats.motionInstances));setData('sceneBoardRebuilds',String(stats.boardRebuilds));setData('sceneMotionEngine',stats.motionEnabled?'instance':'vertex');if(stats.gpuMs!==null)setData('sceneGpuMs',stats.gpuMs.toFixed(2));}setData('sceneHaloPixels',String(stats.haloPixels));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));setData('sceneExhibitTexture',String(stats.exhibitTextureReady));if(stats.boardsFailed){setData('exhibitBroken','true');setData('exhibitMode','fallback');}placeSceneControls(cam,boardState,!useStudio&&native&&!still&&exhibitState.rise<=.003&&stats.boardTriangles>0&&stats.boardsReady&&!stats.boardsFailed);setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
+  try{if(renderer){const stats=renderer.draw(cam,still?0:time,native?'hybrid':quality<.85?'near':'hybrid',{interaction:[ix,iy,weight*(live?1-.22*progress:1-progress)],ripple:still?[0,0,0,0]:ripple,ripple2:still?[0,0,0,0]:ripple2,neon:.90-(native?.14:.30)*progress,bloom:(native?.43:.57)-(native?.10:.23)*progress+glowLift,adaptiveGlow:true,cull:native,cpuCull:native,cacheCull:native,artFinish:native,moonY:1-.39*cam.cssHeight/gardenHeight,moonLight,moonCover:cover,passage:pass,sceneFlow:[flow.phase,flow.energy,flow.sign],meadowWake:[Math.min(1,wake+emergence+gestureWake),windDirection],botanical:native,boards:{chapter:boardChapter,rise:boardRise,exhibit:exhibitState.rise>.003?exhibit:-1,studio:studioVisible&&exhibitState.rise<=.003?studio:-1,processProgress},economy:native&&phone&&profile.economy,compactHalo:native&&phone&&profile.economy,exposure:native?opacity:1,terrain:true,pollen:still?0:live?.18+.57*(1-progress) +travel*.12+flow.energy*.22:.75*(1-progress),light:sceneLight});gpuExposure=native&&stats.bloom;placeScreens(!still&&native&&caption>.60?exhibit:-1,stats.screenPoints);setData('sceneTriangles',String(stats.triangles));setData('sceneSubmitted',String(stats.submitted));setData('sceneSubmittedTriangles',String(stats.submittedTriangles));setData('sceneCullCache',String(stats.cullCacheReuse));if(painted%24===0){setData('sceneCpuSubmitMs',stats.cpuSubmitMs.toFixed(2));setData('sceneCullScans',String(stats.cullScans));setData('sceneInstanceUploads',String(stats.instanceUploads));setData('sceneMotionInstances',String(stats.motionInstances));setData('sceneBoardRebuilds',String(stats.boardRebuilds));setData('sceneMotionEngine',stats.motionEnabled?'instance':'vertex');if(stats.gpuMs!==null)setData('sceneGpuMs',stats.gpuMs.toFixed(2));}setData('sceneHaloPixels',String(stats.haloPixels));setData('sceneInstances',String(stats.instances));setData('sceneBloom',String(stats.bloom));setData('sceneNeon',(.90-(native?.14:.30)*progress).toFixed(2));setData('scenePollen',String(stats.pollen));setData('sceneGroundTriangles',String(stats.groundTriangles));setData('sceneBoardTriangles',String(stats.boardTriangles));setData('sceneBoardsReady',String(stats.boardsReady&&!stats.boardsFailed));setData('sceneExhibitTexture',String(stats.exhibitTextureReady));if(stats.boardsFailed){setData('exhibitBroken','true');setData('exhibitMode','fallback');}placeSceneControls(cam,boardState,!useStudio&&native&&!still&&exhibitState.rise<=.003&&stats.boardTriangles>0&&stats.boardsReady&&!stats.boardsFailed);setData('sceneContact',String(stats.contact));show('webgl2')}else if(ctx){if(!paint2D(cam,still?0:time,flow,wake,windDirection))throw Error('No visible plants');show('canvas2d')}}catch{if(renderer){fallback();return}failed=true;poster.classList.remove('live');root.dataset.renderer='poster';canvas.style.visibility='hidden';return}
   setData('sceneIllumination',opacity.toFixed(3));
   setStyle(canvas,'transform',!live&&shot.lift>0?'translate3d(0,'+(-36*shot.lift).toFixed(2)+'%,0)':'none');
   setData('sceneLift',(native?0:shot.lift).toFixed(3));

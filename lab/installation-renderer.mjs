@@ -1,6 +1,6 @@
-import {installationMesh,FLOATS_PER_VERTEX} from './installation-mesh.mjs?v=0910';
+import {installationMesh,FLOATS_PER_VERTEX} from './installation-mesh.mjs?v=0920';
 import {INSTALLATION_VERTEX,INSTALLATION_FRAGMENT} from './installation-shaders.mjs';
-import {exhibitEase,meadowExhibit,galleryArt} from './field-layout.mjs?v=0910';
+import {project,exhibitEase,meadowExhibit,galleryArt} from './field-layout.mjs?v=0910';
 
 const CAPTURES=[
   ['account-desktop.jpg','account-mobile.jpg'],
@@ -67,7 +67,20 @@ export function createInstallationRenderer(gl,compile){
   const anisotropy=gl.getExtension('EXT_texture_filter_anisotropic');
   const strength=anisotropy?Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):0;
   const cube=new Float32Array(9),meshes=new Map();
-  let ready=false;
+  let ready=false,screenPoints=null;
+  // Only fully raised screens are clickable, so there is no departure rotation.
+  const points=[new Float32Array(8),new Float32Array(8)];
+  function projectScreens(cam,pose,planes){
+    for(let i=0;i<2;i++)for(let j=0;j<4;j++){
+      const [x,y,z]=planes[i][j],m=pose.basis;
+      const p=project(cam,pose.x+pose.size*(m[0]*x+m[3]*y+m[6]*z),
+        pose.y+pose.size*(m[1]*x+m[4]*y+m[7]*z),
+        pose.z+pose.size*(m[2]*x+m[5]*y+m[8]*z));
+      if(!p)return null;
+      points[i][2*j]=p[0]/cam.width;points[i][2*j+1]=p[1]/cam.height;
+    }
+    return points;
+  }
   gl.useProgram(program);
   gl.uniform1i(u.wideImage,0);
   gl.uniform1i(u.tallImage,1);
@@ -129,7 +142,7 @@ export function createInstallationRenderer(gl,compile){
       gl.vertexAttribPointer(loc,dim,gl.FLOAT,false,FLOATS_PER_VERTEX*4,off*4);
     }
     gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
-    const mesh={vao,vb,ib,count:data.indices.length};
+    const mesh={vao,vb,ib,count:data.indices.length,planes:data.planes};
     meshes.set(id,mesh);
     return mesh;
   }
@@ -153,6 +166,7 @@ export function createInstallationRenderer(gl,compile){
       upload(item);
     }
     ready=!images||images.every(x=>x.texture);
+    screenPoints=ready&&obj.planes&&rise>=.999?projectScreens(cam,pose,obj.planes):null;
     // Wait until this case is actually visible before starting its successor.
     if(prefetch&&images&&ready&&rise>.48)requestScreens(id+1);
     gl.useProgram(program);
@@ -183,5 +197,5 @@ export function createInstallationRenderer(gl,compile){
     }
     screens.clear();meshes.clear();
   }
-  return {draw,dispose,warmOne,get ready(){return ready},get builds(){return meshes.size}};
+  return {draw,dispose,warmOne,get screenPoints(){return screenPoints},get ready(){return ready},get builds(){return meshes.size}};
 }
