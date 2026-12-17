@@ -107,6 +107,17 @@ $('#brief').onclick=()=>{
   }
  };
 };
-if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('.reveal').forEach(e=>io.observe(e));document.documentElement.classList.add('js')}let scroll=0;function onScroll(){scroll=window.scrollY;header.classList.toggle('scrolled',scroll>35);const p=$('#garden-poster');if(p)p.style.filter='brightness('+Math.max(.15,1-scroll/Math.max(1,innerHeight)*.85)+')'}addEventListener('scroll',onScroll,{passive:true});onScroll();
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('.reveal').forEach(e=>io.observe(e));document.documentElement.classList.add('js')}
+const fieldLayer=$('#garden-layer');
+const portraitField=CSS.supports('(-webkit-touch-callout:none)')&&matchMedia('(max-width:767px) and (orientation:portrait)');
+function followField(y){
+ if(!portraitField.matches||!fieldLayer||document.documentElement.dataset.navigation!=='continuous')return;
+ // Hand off to native sticky scrolling once the opening shot leaves.
+ const pastHero=y>=innerHeight;
+ fieldLayer.classList.toggle('past-hero',pastHero);
+ if(!pastHero)fieldLayer.style.setProperty('--garden-shift',y>0?'translateY('+y+'px)':'none');
+}
+if(portraitField)addEventListener('resize',()=>followField(window.scrollY),{passive:true});
+let scroll=0;function onScroll(){scroll=window.scrollY;followField(scroll);header.classList.toggle('scrolled',scroll>35);const p=$('#garden-poster');if(p)p.style.filter='brightness('+Math.max(.15,1-scroll/Math.max(1,innerHeight)*.85)+')'}addEventListener('scroll',onScroll,{passive:true});onScroll();
 })();
 

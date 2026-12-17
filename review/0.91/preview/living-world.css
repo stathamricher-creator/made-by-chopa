@@ -156,9 +156,8 @@ html[data-navigation=continuous] #garden-floor{
 }
 html[data-navigation=continuous] .veil{bottom:auto;height:var(--garden-screen)}
 html[data-navigation=continuous]:is([data-renderer=webgl2],[data-renderer=canvas2d]) #garden-floor{
- /* Once the first frame is ready only keep the strip under the toolbar. */
- clip-path:inset(100% 0 0);
- clip-path:inset(max(0px,100svh - 2px) 0 0)
+ /* Retire the entire loading frame together. Never splice it into the live view. */
+ visibility:hidden;transition:visibility 0s .45s
 }
 html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
  position:fixed;inset:0 auto auto 0;width:100%;height:var(--garden-screen)!important;
@@ -171,24 +170,19 @@ html[data-navigation=continuous] :is(#garden,#garden-fallback,#garden-poster){
   html[data-navigation=continuous]{
    --garden-screen:max(100vh,min(calc(100svh + 180px),var(--portrait-height,calc(100svh + 120px))))
   }
-  /* Safari can clip the entire sticky scene at its toolbar. Paint the
-     lower crop in normal document space as well. Mask the poster's horizon
-     so it cannot reappear in the sky during the first scroll. */
-  html[data-navigation=continuous] body{
-   background-color:#102958;
-   background-image:linear-gradient(var(--bg) 0 calc(100svh - 16px),transparent calc(100svh - 2px)),
-                    url('./assets/bloom-portrait.webp?v=0900');
-   background-size:100% var(--garden-screen),100% max(var(--garden-screen),122svh);
-   background-repeat:no-repeat
-  }
-  html[data-navigation=continuous] body:has(> #header.scrolled){background-image:none}
+  /* Keep the whole canvas in document space. Safari may crop fixed and
+     sticky layers at the toolbar even when their boxes are taller. */
   html[data-navigation=continuous] #garden-layer{
-   display:block;position:-webkit-sticky;position:sticky;top:0;z-index:0;
+   display:block;position:relative;z-index:0;
+   transform:var(--garden-shift,none);
    height:var(--garden-screen);margin-bottom:calc(0px - var(--garden-screen));
    width:100%;pointer-events:none
   }
+  html[data-navigation=continuous] #garden-layer.past-hero{
+   position:sticky;top:0;transform:none
+  }
   html[data-navigation=continuous] #garden-layer :is(#garden,#garden-fallback,#garden-floor){
-   position:absolute!important;inset:0!important;height:100%!important
+   position:absolute!important;inset:0!important;height:100%!important;contain:none
   }
   html[data-navigation=continuous] #home{
    min-height:var(--garden-screen);
