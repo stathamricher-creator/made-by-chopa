@@ -273,3 +273,52 @@ html[data-navigation=continuous] .finale-copy .brief-hint{
  html:not([data-motion=paused]) .format-picker svg{transition:transform .65s cubic-bezier(.16,.76,.25,1)}
  html:not([data-motion=paused]) .format-picker:is(:hover,:focus-visible) svg{transform:rotate(45deg)}
 }
+
+/* A short route past the four full-height studio scenes. */
+#process .process-skip{
+ display:inline-flex;align-items:center;gap:12px;min-height:44px;margin-top:12px;
+ font:600 14px/1.35 system-ui;color:#d9ecff;text-shadow:0 2px 6px #020916
+}
+#process .process-skip svg{color:#9bcfff;filter:drop-shadow(0 0 6px #5aafff8a)}
+#process .process-skip span:last-child{font-size:20px;color:#acd8ff}
+#process .process-skip:is(:hover,:focus-visible) span:first-of-type{text-decoration:underline;text-underline-offset:5px}
+#project-path,#project-path .step{scroll-margin-top:24px}
+#project-path:focus,#project-path .step:focus{outline:none}
+html[data-navigation=continuous] #project-path .step{
+ display:flex;flex-direction:column;min-width:0;gap:0;isolation:isolate;
+ background:linear-gradient(155deg,#10264ae8,#081229ed 62%,#091835f5)
+}
+html[data-navigation=continuous] #project-path .step:target{
+ border-color:#c3e6ff;box-shadow:0 0 28px #5a9cff4d,inset 0 1px 5px #a8d7ff21
+}
+html[data-navigation=continuous] #project-path .step h3{margin:8px 0}
+html[data-navigation=continuous] #project-path .step p{max-width:38ch;margin-bottom:20px;font-size:clamp(14px,1.05vw,16px);line-height:1.55}
+.step-outcome{
+ margin-top:auto;padding-top:14px;border-top:1px solid #99c5ff42;
+ font:540 15px/1.4 system-ui;letter-spacing:-.02em;color:#e3f1ff;text-wrap:pretty
+}
+.step-outcome span{display:block;color:#a6ceff;text-transform:uppercase;letter-spacing:.14em;font:650 10px/1.4 system-ui;margin-bottom:5px}
+@media (max-width:640px){
+ html[data-navigation=continuous] #process .steps{
+  grid-template-columns:1fr;gap:0;border:1px solid #91c4ff47;border-radius:20px;overflow:hidden;
+  background:linear-gradient(148deg,#101f3eef,#06132ef5 70%);box-shadow:0 20px 50px #01061366
+ }
+ html[data-navigation=continuous] #project-path .step{
+  display:grid;grid-template-columns:clamp(62px,18vw,108px) minmax(0,1fr);grid-template-rows:auto auto 1fr;
+  align-items:start;gap:0 16px;min-height:0;padding:24px clamp(13px,4vw,25px);
+  border:none;border-radius:0;background:none;box-shadow:none
+ }
+ html[data-navigation=continuous] #project-path .step+.step{border-top:1px solid #a2c9ff45}
+ html[data-navigation=continuous] #project-path .step:target{background:linear-gradient(110deg,#27578f80,transparent);box-shadow:inset 3px 0 #b8e4ff}
+ html[data-navigation=continuous] #project-path .step::before,
+ html[data-navigation=continuous] #project-path .step::after{display:none}
+ html[data-navigation=continuous] #project-path .step strong{font-size:24px;line-height:1.15;letter-spacing:-.05em;grid-row:1;grid-column:1}
+ html[data-navigation=continuous] #project-path .step .process-diagram{grid-row:2/4;grid-column:1;align-self:start;margin-top:15px}
+ #project-path .process-diagram svg{stroke-width:2}
+ html[data-navigation=continuous] #project-path .step h3{grid-row:1;grid-column:2;font-size:18px;margin:2px 0 8px;line-height:1.16}
+ html[data-navigation=continuous] #project-path .step p{grid-row:2;grid-column:2;margin:0 0 13px}
+ #project-path .step-outcome{grid-row:3;grid-column:2;margin:0;font-size:14px;padding-top:11px}
+}
+@media (min-width:641px){
+ #project-path .step-outcome{min-height:76px}
+}
