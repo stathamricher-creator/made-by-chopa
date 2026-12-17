@@ -1,5 +1,17 @@
 
-(()=>{'use strict';const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const $=s=>document.querySelector(s);const header=$('#header');const modal=$('#modal'),body=$('#modal-content');let lastFocus;function show(html,kind='brief',trigger=document.activeElement){if(modal.open)return;lastFocus=trigger;body.innerHTML=html;modal.dataset.kind=kind;const heading=body.querySelector('h2');if(heading)heading.id='modal-title';modal.showModal();modal.scrollTop=0;document.body.style.overflow='hidden'}modal.querySelector('.close').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});modal.addEventListener('close',()=>{if(modal.open)return;document.body.style.overflow='';const trigger=lastFocus;lastFocus=null;if(trigger?.isConnected&&!trigger.hidden)trigger.focus({preventScroll:true});else if(trigger?.dataset.meadowService)document.querySelector('#services [data-service-group="'+trigger.dataset.meadowService+'"] summary')?.focus({preventScroll:true})});const projects={
+(()=>{'use strict';const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const $=s=>document.querySelector(s);const header=$('#header');const modal=$('#modal'),body=$('#modal-content');let lastFocus;
+// Keep one dialog and one return target while a visitor moves between views.
+function show(html,kind='brief',trigger=document.activeElement){
+ const switching=modal.open;
+ if(!switching)lastFocus=trigger;
+ body.innerHTML=html;modal.dataset.kind=kind;
+ const heading=body.querySelector('h2');
+ if(heading){heading.id='modal-title';heading.tabIndex=-1}
+ if(!switching){modal.showModal();document.body.style.overflow='hidden'}
+ else queueMicrotask(()=>heading?.focus({preventScroll:true}));
+ modal.scrollTop=0;
+}
+modal.querySelector('.close').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});modal.addEventListener('close',()=>{if(modal.open)return;document.body.style.overflow='';const trigger=lastFocus;lastFocus=null;if(trigger?.isConnected&&!trigger.hidden)trigger.focus({preventScroll:true});else if(trigger?.dataset.meadowService)document.querySelector('#services [data-service-group="'+trigger.dataset.meadowService+'"] summary')?.focus({preventScroll:true})});const projects={
 account:{title:'БУХ-ИННОВАЦИЯ',type:'Корпоративный сайт',desc:'Сайт бухгалтерской компании для предпринимателей.',task:'Представить бухгалтерские услуги и дать предпринимателю понятный путь к обращению.',solution:'Разделили услуги по задачам бизнеса и вывели кнопку обращения на первый экран.',features:['Презентация услуг','Адаптивная композиция','Путь к обращению'],live:'https://stathamricher-creator.github.io/buh-innovacia/',repo:'stathamricher-creator/buh-innovacia',commit:'db3ac17f91a7028d2d6d2e296a993584bd930f0a'},
 nails:{title:'ATELIER NOIR',type:'Демонстрационный веб-сервис',desc:'Концепция цифрового сервиса для студии маникюра.',task:'Помочь гостю выбрать услугу по примерам работ и перейти к записи.',solution:'Объединили галерею работ, каталог услуг и демоверсию записи на одной странице.',features:['Портфолио','Выбор услуг','Демо онлайн-записи'],live:'https://stathamricher-creator.github.io/krdnails-/#booking',repo:'stathamricher-creator/krdnails-',commit:'12a28032e8e7844293435f3519d02a5e1c613fea'},
 chopa:{title:'MADE BY CHOPA',type:'Авторский интерактивный сайт',desc:'Continuous Meadow — живое цифровое портфолио с оригинальным цветочным полем.',task:'Связать проекты одной сценой и оставить посетителю контроль над движением.',solution:'Камера движется над цветами при прокрутке. Прикосновение к полю запускает волну света.',features:['WebGL-графика','Реакция на касания','Скролл-хореография'],live:'https://stathamricher-creator.github.io/made-by-chopa/review/0.80/preview/',repo:'stathamricher-creator/made-by-chopa',commit:'b3e3db69aa3d2da61d8ccda08885f6c55c1664dd',desktopHeight:810,asset:'chopa-genesis'}
@@ -95,11 +107,61 @@ document.addEventListener('meadow-service-open',e=>{
   lastFocus=null;modal.close();location.hash='contact';requestAnimationFrame(()=>$('#brief').focus({preventScroll:true}));
  };
 });
+const services=[...document.querySelectorAll('#services details[data-goal]')];
+const picker=$('.format-picker');
+const serviceTitle=row=>row.querySelector('summary h3').textContent;
+function chooseFormat(){
+ show(`<div class="meta">Подбор формата</div><h2>Какая задача?</h2>
+  <div class="format-list"></div>`,'formats',picker);
+ const list=body.querySelector('.format-list');
+ for(const row of services){
+  const button=document.createElement('button');
+  button.type='button';
+  const art=row.querySelector('.service-visual-art').cloneNode(true);
+  art.setAttribute('aria-hidden','true');
+  const label=document.createElement('span');
+  label.textContent=row.dataset.goal;
+  button.append(art,label);
+  button.onclick=()=>describeFormat(row);
+  list.append(button);
+ }
+}
+function describeFormat(row){
+ show(`<div class="meta">Подходящий формат</div><h2></h2>
+  <div class="format-preview"></div><p></p>
+  <div class="format-actions">
+   <button class="pill" type="button">Составить бриф <span class="direction-arrow" aria-hidden="true"></span></button>
+   <button class="format-back" type="button">Другой формат</button>
+  </div>`,'formats');
+ body.querySelector('h2').textContent=serviceTitle(row);
+ body.querySelector('p').textContent=row.querySelector('.format-text').textContent;
+ body.querySelector('.format-preview').append(row.querySelector('.service-visual').cloneNode(true));
+ body.querySelector('.format-actions .pill').onclick=()=>openBrief(row);
+ body.querySelector('.format-back').onclick=()=>{
+  chooseFormat();
+  queueMicrotask(()=>body.querySelector('.format-list').children[services.indexOf(row)].focus({preventScroll:true}));
+ };
+}
+if(picker&&services.length){
+ picker.hidden=false;
+ picker.onclick=chooseFormat;
+ for(const row of services){
+  const link=row.querySelector('.service-detail-copy a');
+  link.setAttribute('aria-haspopup','dialog');
+  link.onclick=e=>{
+   if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+   e.preventDefault();openBrief(row,link);
+  };
+ }
+}
+
 let draft;
-$('#brief').onclick=()=>{
+$('#brief').onclick=()=>openBrief(null,$('#brief'));
+function openBrief(row,trigger){
  show(`<div class="meta">Бриф проекта</div><h2>Что создаём?</h2>
-  <p>Заполни три поля и сохрани текст для отправки. Данные остаются у тебя.</p>
+  <p>Укажи контакт и опиши идею. Текст останется у тебя.</p>
   <form id="brief-form">
+   <label>Формат проекта<select name="service"><option value="">Пока выбираю</option></select></label>
    <label>Имя<input name="name" maxlength="100" autocomplete="name" placeholder="Как к тебе обращаться?" required></label>
    <label>Контакт<input name="contact" maxlength="160" autocomplete="off" placeholder="Telegram или email" required></label>
    <label>Идея проекта<textarea name="idea" maxlength="3000" rows="4" placeholder="Для кого проект, что он должен делать и когда нужен?" required></textarea></label>
@@ -108,13 +170,16 @@ $('#brief').onclick=()=>{
     <button class="pill dark" type="button" value="download">Скачать .txt</button>
    </div>
    <div class="notice" role="status" id="status">Отправка пока не подключена.</div>
-  </form>`);
+  </form>`,'brief',trigger);
  const form=$('#brief-form'),status=$('#status');
+ for(const service of services)form.elements.service.add(new Option(serviceTitle(service),serviceTitle(service)));
  if(draft)for(const [name,value] of draft)form.elements.namedItem(name).value=value;
+ if(row)form.elements.service.value=serviceTitle(row);
+ draft=new FormData(form);
  form.oninput=()=>{draft=new FormData(form);status.textContent=''};
  function briefText(){
   const data=new FormData(form);
-  return `Новый проект\nИмя: ${data.get('name')}\nКонтакт: ${data.get('contact')}\nИдея: ${data.get('idea')}`;
+  return `Новый проект${data.get('service')?'\nФормат: '+data.get('service'):''}\nИмя: ${data.get('name')}\nКонтакт: ${data.get('contact')}\nИдея: ${data.get('idea')}`;
  }
  form.querySelector('[value=download]').onclick=()=>{
   if(!form.reportValidity())return;

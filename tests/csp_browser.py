@@ -48,7 +48,20 @@ with sync_playwright() as p:
     row.locator('summary').click()
     row.locator('.service-visual').wait_for(state='visible')
     row.locator('summary').click()
+    page.locator('.format-picker').click()
+    choices=page.locator('.format-list button')
+    assert choices.count()==5
+    assert choices.first.locator('svg').evaluate("e=>getComputedStyle(e).fill==='none'")
+    choices.nth(3).click()
+    assert page.locator('#modal-title').inner_text()=='3D и анимация'
+    page.locator('.format-back').click()
+    choices.nth(2).click()
+    page.locator('.format-actions .pill').click()
+    assert page.locator('select[name=service]').input_value()=='Веб-сервис'
+    page.keyboard.press('Escape')
+    page.locator('.format-picker:focus').wait_for()
     page.locator('#brief').click()
+    assert page.locator('select[name=service]').input_value()=='Веб-сервис'
     page.locator('#brief-form input[name=name]').fill('QA private')
     page.locator('#brief-form input[name=contact]').fill('qa@example.invalid')
     page.locator('#brief-form textarea[name=idea]').fill('<img src="https://invalid.example/test">')
