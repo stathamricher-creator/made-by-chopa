@@ -1,0 +1,78 @@
+/* Only the opening sky. Its diffuse light is aligned to the principal
+   bodies in the WebGL garden and vanishes with the existing header cue. */
+html[data-navigation=continuous] #night-sky .celestial-panorama::after{
+  mix-blend-mode:screen;
+  background:
+    url('./assets/ribbons.webp') center top / 100% 100% no-repeat,
+    radial-gradient(ellipse 29% 56% at 73% 30%,#7db7ff2e,transparent 65%),
+    radial-gradient(ellipse 49% 24% at 68% 88%,#438fff55,transparent),
+    radial-gradient(ellipse 44% 34% at 10% 76%,#6158dd47,transparent)
+}
+html[data-navigation=continuous] #night-sky .lunar-disc{
+  width:clamp(197px,min(60vw,35svh),498px);
+  background:
+    url('../../1.0/preview/assets/moon.webp') center / 21.3% auto no-repeat,
+    radial-gradient(circle closest-side at 54% 46%,#d1f6ffa3 5%,#92c4ff52 21%,#5797ee26 39%,#287de511 57%,transparent)
+}
+html[data-navigation=continuous] #night-sky .lunar-disc::after{
+  background:radial-gradient(ellipse 33% 48% at 75% 39%,#d6ecff6b 0%,#a1cbff2b 40%,transparent 93%);
+  transform:rotate(-25deg);
+}
+html[data-navigation=continuous] #home .hero-content h1{
+  color:#f4f8ff;
+  text-shadow:0 2px 15px #03071a99,0 0 42px #6698ff26;
+}
+@media(min-height:680px) and (min-width:701px){
+  html[data-navigation=continuous] #home .hero-content{transform:translateY(-18svh)}
+}
+/* Small compass rose borrowed from the studio wordmark. */
+html[data-navigation=continuous] #home .odyssey-signal{
+  position:relative;width:5px;height:5px;color:#dcf4ff;
+  box-shadow:0 0 6px 2px #a0dbff94,0 0 14px 5px #538eff52;
+  margin-inline:4px;
+}
+#home .odyssey-signal::before,#home .odyssey-signal::after{
+  content:"";position:absolute;inset:-5px;
+  background:currentColor;
+  clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);
+}
+#home .odyssey-signal::after{transform:rotate(45deg) scale(.73);opacity:.73}
+@supports (background-clip:text) or (-webkit-background-clip:text){
+  @media(forced-colors:none){
+    html[data-navigation=continuous] #home .hero-content h1{
+      background:linear-gradient(175deg,#fff 15%,#f3f8ff 55%,#c1d9ff 94%);
+      background-clip:text;-webkit-background-clip:text;
+      padding-block-end:.18em;margin-block-end:-.18em;
+      color:transparent;text-shadow:0 0 32px #7bb4ff1c
+    }
+  }
+}
+html[data-navigation=continuous] #home .work-entry{
+  background:linear-gradient(160deg,#254675ce 0%,#102445ed 38%,#0d1d39ef);
+  color:#f1f8ff;border-color:#a4d5ff78;
+  box-shadow:0 6px 24px #02061378,inset 0 1px 1px #ddedff32,0 0 18px #3a85ff1c;
+  gap:12px;padding-inline:21px;
+}
+@media(hover:hover){
+  html[data-navigation=continuous] #home .work-entry:hover{
+    background:linear-gradient(160deg,#31558de6,#183968ef 75%);
+    border-color:#c3e6ffd9
+  }
+}
+@media(max-aspect-ratio:3/4){
+  html[data-navigation=continuous] #night-sky .celestial-panorama::after{
+    background-size:152% 84%,auto,auto,auto;
+    background-position:56% 0,center,center,center;
+  }
+}
+/* The phone frame was rendered with a 154px toolbar allowance on 852px.
+   Align that horizon to the visible viewport. Keep a single continuous
+   picture on the full Safari surface, with no second strip at the bottom. */
+@media(orientation:portrait){
+  html[data-navigation=continuous] #garden-floor img{height:100%}
+}
+@media(max-aspect-ratio:2/3){
+  html[data-navigation=continuous] #garden-floor img{
+    transform:translateY(clamp(0px,calc(50svh - 40.96%),9.04%))
+  }
+}
