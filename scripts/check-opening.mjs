@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {createCinematicField, groupBotanicalField, meadowCamera, meadowFlight}
   from '../release/1.0/lab/field-layout.mjs';
-import {openingBounds, openingGroups, openingWeight, steadyCamera}
-  from '../release/1.2/lab/opening.mjs';
+import {openingBounds, openingGroups, openingWeight, steadyCamera, MAX_BEND, MAX_DEPTH_BEND}
+  from '../release/1.3/lab/opening.mjs';
 import {createFlowerMesh} from '../release/1.2/lab/botanical-mesh.mjs';
-import {fieldFragment} from '../release/1.2/lab/field-shaders.mjs';
+import {fieldFragment} from '../release/1.3/lab/field-shaders.mjs';
 import {petalMap} from '../release/1.2/lab/petal-map.mjs';
-import {phoneTier, mobileRenderProfile, settledInterval} from '../release/1.2/lab/cinematic-controller.mjs';
+import {phoneTier, mobileRenderProfile, settledInterval} from '../release/1.3/lab/cinematic-controller.mjs';
 
 const rows=createCinematicField();
 // The border is generated separately on each call. Check every property,
@@ -58,6 +58,8 @@ assert.ok(!fieldFragment(false).includes('discard'));
 assert.ok(fieldFragment(true).includes('discard'));
 assert.equal(openingWeight(0),1);
 assert.equal(openingWeight(.76),0);
+// The maximum radial displacement in openingBounds uses the longer axis.
+assert.ok(MAX_BEND>=MAX_DEPTH_BEND&&MAX_DEPTH_BEND>0);
 for(const [w,h] of [[390,844],[393,852],[1280,720]]){
   for(const [chapter,t] of [[0,0],[.76,3],[1,8],[2,5],[4,18]]){
     const original=meadowFlight(meadowCamera(w,h,0,0,chapter,t,false,true),chapter,t);
@@ -71,8 +73,10 @@ assert.equal(phoneTier(0,34,3,0),1);
 assert.equal(settledInterval(true,false,true,8001),32);
 assert.equal(settledInterval(true,false,false,9000),0);
 const root=new URL('../',import.meta.url);
-const html=readFileSync(new URL('index.html',root),'utf8');
-const files=new Set(html.match(/release\/1\.2\/[\w./-]+/g));
-assert.ok(files.has('release/1.2/preview/scene.mjs'));
-for(const path of files)assert.ok(existsSync(new URL(path,root)),path);
+for(const [version,page] of [['1.2','archive/1.2/index.html'],['1.3','index.html']]){
+  const html=readFileSync(new URL(page,root),'utf8');
+  const files=new Set(html.match(/release\/1\.\d+\/[\w./-]+/g));
+  assert.ok(files.has(`release/${version}/preview/scene.mjs`));
+  for(const path of files)assert.ok(existsSync(new URL(path,root)),path);
+}
 console.log('Opening OK · 11,694 original plants · 24 meshes · 103 detailed flowers · camera, material, cadence, assets');
