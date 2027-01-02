@@ -5,10 +5,10 @@ import {createCinematicField, groupBotanicalField, meadowCamera, meadowFlight}
   from '../release/1.0/lab/field-layout.mjs';
 import {openingBounds, openingGroups, openingWeight, steadyCamera, MAX_BEND, MAX_DEPTH_BEND}
   from '../release/1.3/lab/opening.mjs';
-import {createFlowerMesh} from '../release/1.2/lab/botanical-mesh.mjs';
-import {fieldFragment} from '../release/1.3/lab/field-shaders.mjs';
+import {createFlowerMesh} from '../release/1.4/lab/botanical-mesh.mjs';
+import {fieldFragment} from '../release/1.4/lab/field-shaders.mjs';
 import {petalMap} from '../release/1.2/lab/petal-map.mjs';
-import {phoneTier, mobileRenderProfile, settledInterval} from '../release/1.3/lab/cinematic-controller.mjs';
+import {phoneTier, mobileRenderProfile, settledInterval} from '../release/1.4/lab/cinematic-controller.mjs';
 
 const rows=createCinematicField();
 // The border is generated separately on each call. Check every property,
@@ -73,10 +73,19 @@ assert.equal(phoneTier(0,34,3,0),1);
 assert.equal(settledInterval(true,false,true,8001),32);
 assert.equal(settledInterval(true,false,false,9000),0);
 const root=new URL('../',import.meta.url);
-for(const [version,page] of [['1.2','archive/1.2/index.html'],['1.3','index.html']]){
+for(const [version,page] of [['1.2','archive/1.2/index.html'],['1.3','archive/1.3/index.html'],['1.4','index.html']]){
   const html=readFileSync(new URL(page,root),'utf8');
   const files=new Set(html.match(/release\/1\.\d+\/[\w./-]+/g));
   assert.ok(files.has(`release/${version}/preview/scene.mjs`));
+  if(page==='index.html'){
+    const hero=html.split('<section class="hero"')[1].split('</section>')[0];
+    assert.ok(!hero.includes('href="#works"')&&!hero.includes('Смотреть работы'));
+    assert.match(html,/<nav id="site-nav".*href="#works"/);
+  }
   for(const path of files)assert.ok(existsSync(new URL(path,root)),path);
+}
+const sky=new URL('release/1.4/preview/night-wind.css',root);
+for(const [,file] of readFileSync(sky,'utf8').matchAll(/url\(['"]?([^'")]+)['"]?\)/g)){
+  assert.ok(existsSync(new URL(file,sky)),file);
 }
 console.log('Opening OK · 11,694 original plants · 24 meshes · 103 detailed flowers · camera, material, cadence, assets');

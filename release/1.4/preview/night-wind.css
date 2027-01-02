@@ -1,0 +1,115 @@
+/* The upper cloud is slower than the fine veil crossing the lunar limb. */
+html[data-navigation=continuous] #night-sky .lunar-disc::before{
+ transform:translate3d(calc(1% + 13.5% * var(--cirrus,-.892)),calc(-1% - 4.5% * var(--cirrus,-.892)),0) rotate(-6deg);
+ opacity:calc(.58 + .32 * var(--cover,.205))
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-navigation=continuous]:not([data-motion=paused]) .celestial-panorama::before{
+  animation:night-cloud 10.8s ease-in-out -2.6s infinite alternate
+ }
+ html[data-navigation=continuous]:not([data-motion=paused]) #night-sky .sky-comet-flight{
+  animation:night-meteor 29s linear 2.45s infinite both
+ }
+ html[data-navigation=continuous]:not([data-motion=paused]) #night-sky .sky-comet-flight.alt{
+  animation-delay:16s
+ }
+ html[data-navigation=continuous] body:has(#modal[open]) #night-sky .celestial-panorama::before,
+ html[data-navigation=continuous] body:has(#modal[open]) #night-sky .sky-comet-flight{
+  animation-play-state:paused
+ }
+}
+@keyframes night-cloud{
+ from{transform:translate3d(-6%,2.5%,0) scale(1.02);opacity:.43}
+ to{transform:translate3d(6%,-4%,0) scale(1.08);opacity:.77}
+}
+@keyframes night-meteor{
+ 0%{opacity:0;transform:translate(0,0) scale(.71)}
+ .6%{opacity:.72}
+ 1.8%{opacity:1}
+ 3.75%{opacity:.45}
+ 5.2%,100%{opacity:0;transform:translate(-364px,126px) scale(1.05)}
+}
+/* Each of the four brightest stars has its own slow diffraction peak. */
+#night-sky :is(.night-glints,.night-meteors){opacity:calc(1 - var(--hero-depart,0))}
+.night-glints{position:absolute;inset:0;pointer-events:none}
+.night-glints i{
+ position:absolute;left:17%;top:26%;width:17px;height:17px;opacity:.38;
+ background:radial-gradient(circle,#fff 4%,#b4eaff 7%,#89caff4a 21%,transparent 68%),
+  linear-gradient(90deg,transparent,#c1dfff,transparent) center/79% 1px no-repeat,
+  linear-gradient(transparent,#f1fcff,transparent) center/1px 100% no-repeat
+}
+.night-glints i:nth-child(2){left:54%;top:14%;--period:7.8s;--lead:-5s}
+.night-glints i:nth-child(3){left:84%;top:37%;--period:5.7s;--lead:-1.9s}
+.night-glints i:nth-child(4){left:33%;top:34%;--period:8.6s;--lead:-3.2s}
+@media(prefers-reduced-motion:no-preference) and (min-height:536px){
+ html:not([data-motion=paused]) #night-sky .night-glints i{
+  animation:night-spark var(--period,6.4s) ease-in-out var(--lead,-.4s) infinite
+ }
+ html:not([data-motion=paused]) body:has(#modal[open]) #night-sky .night-glints i{animation-play-state:paused}
+}
+@keyframes night-spark{
+ 0%,32%,100%{opacity:.17;transform:scale(.48)}
+ 13%{opacity:.95;transform:scale(1.13)}
+ 59%{opacity:.41;transform:scale(.68)}
+}
+/* A still frame from the same shader. Only the poster requests this file.
+   Anchor it to the sky so Safari's extra flower coverage cannot shift it. */
+@supports(mix-blend-mode:screen){
+ @media(min-height:536px){
+  html[data-renderer=poster] #night-sky::after{
+   content:"";position:absolute;inset:0 0 auto;height:35vh;height:35svh;pointer-events:none;
+   background:url('../../1.3/preview/assets/aurora-wide.webp') center top/100% 100% no-repeat;
+   mix-blend-mode:screen;opacity:calc(1 - var(--hero-depart,0))
+  }
+ }
+ @media(min-height:536px) and (orientation:portrait){
+  html[data-renderer=poster] #night-sky::after{background-image:url('../../1.3/preview/assets/aurora-portrait.webp')}
+ }
+}
+
+/* The diagonal star clouds frame the headline. Their centre stays clear
+   as the visible viewport changes independently of the bottom flower bed. */
+html[data-navigation=continuous] #night-sky{
+ background:linear-gradient(180deg,#010416,#030827 50%,#132765 78%,#090f2a)
+}
+#night-sky .celestial-panorama{
+ background:radial-gradient(ellipse 32% 26% at 50% 49%,#010419ac,transparent),
+            linear-gradient(180deg,#01041bde 0%,transparent 21% 45%,#02071ce0 65%,transparent 86%),
+            url('./assets/star-river.webp') 50% -1.6svh / 100% 78svh no-repeat;
+ opacity:1
+}
+#night-sky .astral-depth,#night-sky .odyssey-nebula{opacity:.22}
+#night-sky .starlight-band{opacity:.22}
+html[data-navigation=continuous] #night-sky .lunar-disc{
+ background-size:26% auto,auto;
+ background-image:url('../../1.0/preview/assets/moon.webp'),
+  radial-gradient(circle closest-side at 53% 46%,#c2faffc7 4%,#71cbff83 19%,#506dff48 34%,#5f55e71f 55%,transparent 100%)
+}
+html[data-navigation=continuous] .celestial-panorama::after{
+ background:url('../../1.0/preview/assets/veil.webp') 56% 84%/141% 21% no-repeat,
+            radial-gradient(ellipse 66% 8% at 64% 79%,#5bafff52,transparent),
+            radial-gradient(ellipse 41% 15% at 74% 77%,#367aff7d,transparent),
+            radial-gradient(ellipse 27% 34% at 73% 27%,#476eff2a,transparent),
+            radial-gradient(ellipse 46% 16% at 16% 78%,#8645ef5e,transparent)
+}
+html[data-navigation=continuous] #night-sky .lunar-disc::after{
+ background:radial-gradient(ellipse 32% 30% at 73% 25%,#ebffff8a,#a8e8ff48 29%,#8c83fd24 65%,transparent),
+  radial-gradient(circle closest-side,#2636750c 10%,#4663aa1c 56%,#78b0f74c 68%,#5d97fb2d 74%,transparent 96%);
+ mix-blend-mode:screen
+}
+@media(min-height:501px){
+ html[data-navigation=continuous] #home .hero-content{transform:translateY(-13.7svh)}
+}
+@media(max-aspect-ratio:1/1){
+ #night-sky .celestial-panorama{
+  background:linear-gradient(180deg,#020417 0%,#020417b0 10%,transparent 23% 38%,#020622cf 55%,#040926e0 66%,transparent 86%),
+    url('./assets/star-river.webp') center 5.4svh/max(100%,81svh) 54svh no-repeat
+ }
+ html[data-navigation=continuous] #home .hero-content{transform:translateY(-11.9svh)}
+}
+/* Opening the navigation can reuse the sky already in the image cache. */
+@media(max-width:700px){
+ html.js[data-navigation=continuous] #site-nav.open{
+  background-image:linear-gradient(130deg,#081427f5 12%,#091733b3 58%,#0a1a34db),url('./assets/star-river.webp'),none
+ }
+}

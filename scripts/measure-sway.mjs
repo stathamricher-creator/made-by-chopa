@@ -4,6 +4,7 @@ import {createCinematicField,meadowCamera,meadowFlight,project} from '../release
 import {openingGroups} from '../release/1.3/lab/opening.mjs';
 import {fieldVertex as previous} from '../release/1.2/lab/field-shaders.mjs';
 import {fieldVertex as current} from '../release/1.3/lab/field-shaders.mjs';
+import {fieldVertex as luminous} from '../release/1.4/lab/field-shaders.mjs';
 
 const samples=121,rate=20;
 const camera=meadowFlight(meadowCamera(390,844,0,0,0,0,false,true),0,0);
@@ -69,7 +70,7 @@ function track(gl,plants,source){
   });
 }
 
-export function measureSway(){
+export function measureSway(release='1.3'){
   const gl=document.createElement('canvas').getContext('webgl2');
   if(!gl)throw Error('WebGL 2 required');
   try{
@@ -86,7 +87,8 @@ export function measureSway(){
     gl.vertexAttrib3f(1,0,1,0);
     gl.vertexAttrib1f(3,3);
     gl.enable(gl.RASTERIZER_DISCARD);
-    const before=track(gl,plants,previous),after=track(gl,plants,current);
+    const before=track(gl,plants,release==='1.4'?current:previous);
+    const after=track(gl,plants,release==='1.4'?luminous:current);
     const both=(_,j)=>before[j]!==null&&after[j]!==null;
     function median(values){
       const a=values.filter(both).sort((a,b)=>a-b);
